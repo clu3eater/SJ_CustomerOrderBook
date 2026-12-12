@@ -1,0 +1,107 @@
+# JCOMS — project reference
+
+**A simple order book for a jewellery shop's owner and staff** (PRD v2.0). Customers never see it: they get a handwritten slip, and staff enter the order from it. Development started on 11 Dec 2026. **Current milestone and status: [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md).**
+
+> **Easy before complete.** The user's standing direction: think like the shop owner and staff. Every screen must work without training. Prefer fewer fields, fewer taps and fewer features. When in doubt, leave it out and list it under "later, only if asked" (PRD §8).
+
+**Where it runs:**
+- **This laptop** is the developer's machine and stands in for the shop PC during development. Nothing here runs for real.
+- **The shop:** the app gets installed on the shop's own PC later (milestone M5). That PC runs **Windows 10 Home** (D14):
+  - never rely on Windows 11 or Pro-only features: BitLocker, Remote Desktop, Group Policy, Hyper-V, or winget being present;
+  - test anything Windows-specific on a Windows 10 setup.
+- **Devices:** 3 PCs and 1 iPad.
+- **Internet:** the shop has it, but it's used only for the online backup and owner-approved remote updates.
+- **Shop-only work** is listed in DEVELOPMENT_PLAN.md under "Work at the shop". If a task can only be done there, add it to that list and tell the user.
+
+## Where things are
+
+| File | What it is |
+|---|---|
+| [docs/PRD.md](docs/PRD.md) | **The spec (v2.0).** Requirements with IDs, screens, roles, open questions, decision log |
+| [docs/DEVELOPMENT_PLAN.md](docs/DEVELOPMENT_PLAN.md) | Milestones M0–M5, status checklist, shop visits, setup choices, definition of done |
+| [docs/project-summary.md](docs/project-summary.md) | One-page agreed scope, written for the shop owner |
+| [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | **The look** (D27, D28): colour tokens, Swiss rules, type, icons, step chips, shared parts, words |
+| [prototype/design-system.html](prototype/design-system.html) | The design system as a page: palette, parts and every screen in light and dark. Published as a private artifact |
+| [docs/technical-discovery-review.md](docs/technical-discovery-review.md) | Background only, mostly superseded. Don't treat it as current |
+| `Jewellery_Order_Management_Client_Review_v2.pdf` | The original wish list, since cut down by D20–D24. Read it with `pdftotext -layout` |
+| [prototype/index.html](prototype/index.html) | Clickable demo of the simple order book (PRD v2.0), one file, same as the published artifact. **Still in the earlier charcoal-and-brass look with IBM Plex**, not D28 |
+
+**Precedence:** PRD decision log (§12) → PRD → project-summary.md → PDF → review.
+
+## Rules that never bend
+
+- **Not included:** billing, bill numbers, printing, rates and rate locks, price calculator, old gold valuation, karigar metal tracking, design catalogue, customer messages, Hindi/Marathi, stock. Don't propose these back unless the user asks.
+- **Roles:** Owner and Staff only. Staff sign in with name + 4-digit PIN.
+- **Steps:**
+  - Booked → With karigar → Ready → Delivered, plus On hold and Cancelled;
+  - back one step to correct a mistake;
+  - Late is a flag, not a step.
+- **No desktop app** (D7). PCs install the web app from Edge; only the shop PC gets an installer.
+- **Weights exact to 0.001 g, money to the paisa, never floating point.**
+- **Payments are never edited or deleted;** undo is a new entry. A payment can't be saved twice.
+
+## Stack (decided)
+
+React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) · Node.js + Fastify · PostgreSQL + Kysely · Server-Sent Events · runs on the shop's Windows PC, no internet needed.
+
+## Code
+
+- npm workspaces:
+  - `packages/domain`: shared rules, pure functions with tests;
+  - `apps/server`: Fastify;
+  - `apps/web`: React + Vite.
+- **Commands:**
+  - `npm run check` (types + tests) must pass before every commit;
+  - `npm run dev:server` serves port 4000;
+  - `npm run dev:web` serves port 5173 and proxies `/api`.
+- **Development database** (laptop only; `scripts/db.mjs`):
+  - portable PostgreSQL 18.7 from the official EDB zip, all inside the git-ignored `data/`: binaries in `data/pg18/`, cluster in `data/pgdata/`, log in `data/postgres.log`;
+  - `npm run db:setup` once (idempotent), then `db:start` / `db:stop` / `db:status` / `db:psql`; `npm run db:migrate` applies migrations;
+  - listens on 127.0.0.1:**5433**; databases `jcoms` and `jcoms_test` (role `jcoms`); URLs and generated passwords in `data/dev.env`, which the server's dev, migrate and test scripts load;
+  - database tests need it running (`npm run db:start`); they skip on a PC without `data/dev.env`, and they wipe only a database whose name ends in `_test`.
+- **Database code** (`apps/server/src/db/`):
+  - `schema.ts` (Kysely types) mirrors the migrations; change both together. Migrations are listed in `migrate.ts`; never edit one that has run at the shop, add a new one;
+  - Kysely 0.29: `Migrator` comes from `kysely/migration`, not `kysely`;
+  - PostgreSQL enforces the money rules itself: `payments` and `order_history` are insert-only (error `JC001`); an undo must reverse its payment exactly, once (`JC002`, unique `reverses_payment_id`).
+- **Money and weights in code:**
+  - stored as branded whole numbers `Paise` and `Mg`;
+  - the database uses `NUMERIC`; convert with `paiseFromDecimal`/`paiseToDecimal` and `gramsFromDecimal`/`gramsToDecimal`;
+  - `numeric(12,2)` and `numeric(9,3)` round anything finer on the way in, so the server validates input with `parseRupees`/`parseGrams` before saving;
+  - DATE columns come back as `'YYYY-MM-DD'` text (`connect.ts`), never a JS Date.
+- **The look** (docs/DESIGN_SYSTEM.md):
+  - colours only through the tokens in `apps/web/src/styles/tokens.css`, never raw hex or Tailwind palette classes in components (a test checks this);
+  - show amounts and weights only through `<Money>` and `<Weight>`;
+  - Swiss rules: square corners, no shadows except menus and dialogs, lines instead of boxes, Oxblood the only strong colour;
+  - parts are in `apps/web/src/components/` (`ui/` restyled shadcn, `jcoms/` our own, `shell/` the frame); imports use `@/` for `src/`; every part in every state is on the dev-only page http://localhost:5173/#/design.
+- **Order steps:** change only through `applyStatus()`, with the actions `advance`, `back`, `hold`, `resume`, `cancel` and `reopen`. The codes are snake_case, e.g. `with_karigar`. Owner-only checks happen in the server, not in `domain`.
+- **Tooling quirks:**
+  - TypeScript is 7.x (native `tsc`);
+  - npm gates install scripts (esbuild's postinstall is not approved, and builds work without it);
+  - Vitest returns CSS files as "" unless `test.css` is on (it is, in `apps/web/vite.config.ts`), which the style tests need;
+  - a Tailwind colour must not share a name with a type size: `text-input` is the 16 px size, so there is no `input` colour.
+
+## Prototype and artifact
+
+- `prototype/index.html` is published as the artifact **"Jewellery order book"**:
+  - slug `6f82d29b-2939-4930-bb16-768b0db4fac1`;
+  - https://claude.ai/artifact/EmeoKX8CA9WYSagKnUfhLL
+- The artifact is **public**. Republish with `shared_live: "public"` and `artifact_title: "Jewellery order book"`, and tell the user that the change is live for anyone with the link.
+- Keep the file and the artifact in sync: edit the file, then republish it.
+- Structure (simple order book, since 11 Dec 2026):
+  - vanilla JS; state `st` in localStorage `jcoms-demo-v3`; `seed()` sample data with dates relative to today; `fromV2()` converts data saved by the older demo (`jcoms-demo-v2`);
+  - views `vToday`, `vOrders`, `vOrder`, `vNew`, `vCustomers`, `vCustomer`, `vKarigars`, `vKarigar`, `vSetup`, plus the `vSwitch` PIN dialog;
+  - `nextState()` mirrors `applyStatus()` in `packages/domain`; money in paise and weights in mg, never floats;
+  - `render()` redraws, `act()` handles every `data-a` action;
+  - demo PINs: Owner 1111, Asha 2222, Kiran 3333; the "Connected" pill pretends the shop PC is off.
+- `prototype/design-system.html` is published as the artifact **"JCOMS design system"**:
+  - slug `ccb27d97-fe95-43e5-88b1-4c5cafde62bc`;
+  - https://claude.ai/artifact/SH4Ssw652Xkh7UJEEYPvmH
+  - **private** (owner only); republish with `publish_files` after editing the file, with no `shared_live`. If the user shares it, ask for its new read mode first;
+  - one file, static: sample orders in `O`, tokens in `TOK` (contrast worked out on the page), mock-ups drawn by `shell()` inside `.frame` elements that use container queries, so a narrow frame shows the iPad and phone layouts;
+  - keep its colours equal to `docs/DESIGN_SYSTEM.md` and, once it exists, `apps/web/src/styles/tokens.css`.
+
+## Working habits
+
+- When a decision is made or changed, update the PRD decision log **and** project-summary.md in the same change.
+- When an open question is answered, move it out of PRD §11 into the relevant requirement.
+- New requirements get an ID in the PRD (e.g. `PAY-8`).

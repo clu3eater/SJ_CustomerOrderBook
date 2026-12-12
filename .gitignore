@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+*.local
+.vite/
+# Local database, uploaded photos and backups from development runs
+data/

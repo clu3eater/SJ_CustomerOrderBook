@@ -1,0 +1,67 @@
+/*
+ * JCOMS design tokens: docs/DESIGN_SYSTEM.md §2. The only file where colours are typed.
+ * Each colour is light-dark(light, dark). The theme follows the device unless
+ * <html data-theme="light|dark"> overrides it (the theme menu sets it, per device).
+ * tokens.test.ts checks every text pair for 4.5:1 and every mark for 3:1.
+ */
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#F8F4ED, #171413);
+  --surface: light-dark(#FDFBF7, #1F1B1A);
+  --surface-2: light-dark(#EFE8DF, #2A2523);
+  --rule: light-dark(#DDD3CA, #3A3431);
+  --field-border: light-dark(#8E847C, #7D736C);
+  --ink: light-dark(#292522, #F3EEE6);
+  --ink-2: light-dark(#625A54, #B3A99F);
+  --brand: light-dark(#542C36, #9C5466);
+  --brand-hover: light-dark(#45232C, #8A4657);
+  --on-brand: light-dark(#FDFBF7, #FFFFFF);
+  --sidebar: light-dark(#542C36, #2B161C);
+  --sidebar-current: light-dark(#45232C, #3D2028);
+  --sidebar-ink: light-dark(#F8F4ED, #F3EEE6);
+  --sidebar-ink-2: light-dark(#CDB9BE, #C2AEB3);
+  --gold: light-dark(#AD9363, #C9AF7E);
+  --gold-ink: light-dark(#7A6438, #D4BC8E);
+  --success: light-dark(#2F5E45, #8CC7A3);
+  --on-success: light-dark(#FDFBF7, #171413);
+  --warning: light-dark(#8A5A0B, #E2B15C);
+  --danger: light-dark(#B3261E, #F2877A);
+  /* the focus ring and the current step: oxblood in light, gold in dark */
+  --focus: light-dark(#542C36, #C9AF7E);
+  --step-current: light-dark(#542C36, #C9AF7E);
+
+  /* tints, mixed from the tokens above */
+  --scrim: color-mix(in srgb, var(--ink) 40%, transparent);
+  --warning-tint: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  --danger-tint: color-mix(in srgb, var(--danger) 10%, var(--surface));
+
+  /* sizes: 40 px controls with a mouse, 44 px on touch; big buttons 52 px */
+  --control-h: 40px;
+  --control-big-h: 52px;
+  --field-h: 44px;
+  --sidebar-w: 232px;
+
+  /* layers */
+  --z-sticky: 10;
+  --z-menu: 40;
+  --z-dialog: 50;
+  --z-toast: 60;
+
+  /* motion: colour and opacity only */
+  --motion: 120ms;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --control-h: 44px;
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}

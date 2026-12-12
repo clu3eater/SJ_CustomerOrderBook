@@ -1,0 +1,3 @@
+/* Inter, stored in the app (no internet at the shop). The opsz file carries the
+   weight and optical-size axes, so 32 px titles get Inter Display's shapes. */
+@import '@fontsource-variable/inter/opsz.css';

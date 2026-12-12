@@ -1,0 +1,138 @@
+import type { ColumnType } from 'kysely';
+import type { Category, MetalId, OpenStep, OrderStatus, PaymentMethod } from '@jcoms/domain';
+
+/**
+ * Table types for Kysely. They mirror migrations/0001-initial.ts; change both together.
+ *
+ * - NUMERIC comes back from PostgreSQL as a string, never a float. Convert with
+ *   paiseFromDecimal / gramsFromDecimal and back with paiseToDecimal / gramsToDecimal.
+ * - DATE comes back as 'YYYY-MM-DD' (see connect.ts), the shop's own date in India.
+ * - timestamptz comes back as a JS Date (an exact moment, stored in UTC).
+ */
+type Decimal = string;
+type IsoDate = string;
+/** GENERATED ALWAYS AS IDENTITY: read only. */
+type Id = ColumnType<number, never, never>;
+/** Has a database default; may be left out when inserting. */
+type Default<T> = ColumnType<T, T | undefined, T>;
+/** Set once, when the row is made. */
+type CreatedAt = ColumnType<Date, Date | undefined, never>;
+/** Insert-only tables: nothing may be updated. */
+type Fixed<T> = ColumnType<T, T, never>;
+type FixedDefault<T> = ColumnType<T, T | undefined, never>;
+
+export type StaffRole = 'owner' | 'staff';
+export type HistoryKind = 'created' | 'step' | 'edited' | 'payment' | 'payment_undone';
+
+export interface StaffTable {
+  id: Id;
+  name: string;
+  role: StaffRole;
+  pin_hash: string;
+  failed_pins: Default<number>;
+  locked_until: Date | null;
+  active: Default<boolean>;
+  created_at: CreatedAt;
+}
+
+export interface SessionsTable {
+  token_hash: ColumnType<string, string, never>;
+  staff_id: ColumnType<number, number, never>;
+  created_at: CreatedAt;
+  last_seen_at: Default<Date>;
+  ended_at: Date | null;
+}
+
+export interface CustomersTable {
+  id: Id;
+  name: string;
+  mobile: string;
+  notes: Default<string>;
+  created_by: ColumnType<number, number, never>;
+  created_at: CreatedAt;
+  updated_at: Default<Date>;
+}
+
+export interface KarigarsTable {
+  id: Id;
+  name: string;
+  phone: Default<string>;
+  active: Default<boolean>;
+  created_at: CreatedAt;
+}
+
+export interface OrdersTable {
+  id: Id;
+  order_no: ColumnType<number, never, never>;
+  customer_id: number;
+  karigar_id: number | null;
+  status: Default<OrderStatus>;
+  previous_step: OpenStep | null;
+  booked_on: IsoDate;
+  delivery_date: IsoDate;
+  urgent: Default<boolean>;
+  notes: Default<string>;
+  estimate: Default<Decimal>;
+  final_amount: Decimal | null;
+  from_paper_book: Default<boolean>;
+  created_by: ColumnType<number, number, never>;
+  created_at: CreatedAt;
+  updated_at: Default<Date>;
+}
+
+export interface OrderItemsTable {
+  id: Id;
+  order_id: number;
+  position: number;
+  category: Category;
+  metal: MetalId;
+  weight_g: Decimal | null;
+  size: Default<string>;
+  notes: Default<string>;
+}
+
+export interface PaymentsTable {
+  id: Id;
+  order_id: Fixed<number>;
+  /** Negative for money given back and for undo entries. */
+  amount: Fixed<Decimal>;
+  method: Fixed<PaymentMethod>;
+  reference: FixedDefault<string>;
+  received_on: Fixed<IsoDate>;
+  before_go_live: FixedDefault<boolean>;
+  reverses_payment_id: FixedDefault<number | null>;
+  created_by: Fixed<number>;
+  created_at: CreatedAt;
+}
+
+export interface OrderHistoryTable {
+  id: ColumnType<string, never, never>;
+  order_id: Fixed<number>;
+  kind: Fixed<HistoryKind>;
+  from_status: FixedDefault<OrderStatus | null>;
+  to_status: FixedDefault<OrderStatus | null>;
+  details: FixedDefault<Record<string, unknown>>;
+  staff_id: Fixed<number>;
+  at: CreatedAt;
+}
+
+export interface IdempotencyKeysTable {
+  key: Fixed<string>;
+  staff_id: Fixed<number>;
+  request_hash: Fixed<string>;
+  status_code: Fixed<number>;
+  response: Fixed<unknown>;
+  created_at: CreatedAt;
+}
+
+export interface Database {
+  staff: StaffTable;
+  sessions: SessionsTable;
+  customers: CustomersTable;
+  karigars: KarigarsTable;
+  orders: OrdersTable;
+  order_items: OrderItemsTable;
+  payments: PaymentsTable;
+  order_history: OrderHistoryTable;
+  idempotency_keys: IdempotencyKeysTable;
+}

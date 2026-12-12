@@ -1,0 +1,117 @@
+/*
+ * The Tailwind theme, built only from the JCOMS tokens (docs/DESIGN_SYSTEM.md §12).
+ * Tailwind's own palette, radii, shadows and type sizes are switched off: its colour,
+ * rounded, shadow and text-size classes produce nothing.
+ *
+ * Classes: bg-page, bg-surface, bg-surface-2, border-rule, border-field, text-ink,
+ * text-ink-2, bg-brand, text-on-brand, text-success, text-warning, text-danger, …
+ * Type: text-title, text-figure, text-heading, text-body, text-input, text-label, text-small.
+ * Breakpoints: tablet: (600 px and up), pc: (1000 px and up). touch: for coarse pointers.
+ */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+  --animate-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --breakpoint-*: initial;
+
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+
+  --text-title: 32px;
+  --text-title--line-height: 36px;
+  --text-title--letter-spacing: -0.02em;
+  --text-title--font-weight: 700;
+  --text-figure: 32px;
+  --text-figure--line-height: 36px;
+  --text-figure--letter-spacing: -0.01em;
+  --text-figure--font-weight: 600;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-heading--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-input: 16px;
+  --text-input--line-height: 24px;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-small--font-weight: 500;
+
+  --breakpoint-tablet: 600px;
+  --breakpoint-pc: 1000px;
+
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: ease-out;
+}
+
+@theme inline {
+  --color-transparent: transparent;
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-rule: var(--rule);
+  --color-field: var(--field-border);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-on-brand: var(--on-brand);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-current: var(--sidebar-current);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-ink-2: var(--sidebar-ink-2);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-success: var(--success);
+  --color-on-success: var(--on-success);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-focus: var(--focus);
+  --color-step-current: var(--step-current);
+  --color-scrim: var(--scrim);
+
+  /* shadcn/ui's names, so a part copied from shadcn looks right before it is restyled.
+     Not `input`: that is our 16 px type size, and a colour of the same name would
+     make `text-input` grey. Use border-field for field edges. */
+  --color-background: var(--page);
+  --color-foreground: var(--ink);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--ink);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--ink);
+  --color-primary: var(--brand);
+  --color-primary-foreground: var(--on-brand);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--ink);
+  --color-muted: var(--surface-2);
+  --color-muted-foreground: var(--ink-2);
+  --color-accent: var(--surface-2);
+  --color-accent-foreground: var(--ink);
+  --color-destructive: var(--danger);
+  --color-border: var(--rule);
+  --color-ring: var(--focus);
+}
+
+/* dark: follows the theme menu first, then the device */
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme='light']), :root:not([data-theme='light']) *) {
+      @slot;
+    }
+  }
+}
+
+@custom-variant touch (@media (pointer: coarse));

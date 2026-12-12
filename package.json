@@ -1,0 +1,33 @@
+{
+  "name": "jcoms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jewellery Customer Order Management System",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:server": "npm run dev -w @jcoms/server",
+    "dev:web": "npm run dev -w @jcoms/web",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run typecheck && npm run test",
+    "db:setup": "node scripts/db.mjs setup",
+    "db:start": "node scripts/db.mjs start",
+    "db:stop": "node scripts/db.mjs stop",
+    "db:status": "node scripts/db.mjs status",
+    "db:psql": "node scripts/db.mjs psql",
+    "db:migrate": "npm run migrate -w @jcoms/server"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

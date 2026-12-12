@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jewellery order book</title>
+<meta name="claude:search" content="A clickable demo of a jewellery shop's simple order book for the owner and staff. Copy an order from the handwritten slip, move it through Booked, With karigar, Ready and Delivered, take payments, and see what is late, what is ready to collect, who owes money and which karigar has each order. Looks like a desktop business app with a dark sidebar, ivory work area and brass highlights, and works on an iPad and a phone.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a calm counter tool used all day by owner and staff, simple enough to need no training
+   IDEA the shop's paper order book on a touchstone: dark stone, one brass streak marks where each order is
+   PICTURE the working app mid-day: today's late, due and ready orders, and each order's four-step bar
+   COLOUR ivory paper, touchstone charcoal, brass only for "current", forest for paid/done, vermilion for late
+   TYPE IBM Plex Sans throughout, Plex Mono for order numbers
+   LAYOUT laptop: sidebar + header + content; 900px: menu becomes a top row; phone: stacked, tables become cards */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#141719);--sf:light-dark(#fffdf8,#1c2023);--sf2:light-dark(#efe9dc,#252a2e);--ink:light-dark(#1d1c1a,#ece7dc);--ink2:light-dark(#57534c,#aaa497);--rule:light-dark(#e2dccf,#31373b);--side:light-dark(#1f2326,#0c0e0f);--pri:light-dark(#1f2326,#e9e3d6);--priink:light-dark(#f6f3ec,#15181a);--brass:light-dark(#9a7a35,#c9a55c);--brassink:light-dark(#7d5f22,#d8b66e);--forest:light-dark(#2e5a44,#86c9a3);--amber:light-dark(#8a5a00,#e3a94f);--red:light-dark(#a8382a,#f08c7c)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:210px minmax(0,1fr);height:100%}
+.side{background:var(--side);color:#e9e3d6;display:flex;flex-direction:column;padding:18px 12px;gap:6px;overflow:auto}
+.brand{font-weight:600;font-size:18px;padding:0 10px 12px;white-space:nowrap}
+.brand small{display:block;font-weight:400;font-size:13px;color:#a9a396}
+.newside{display:flex;justify-content:space-between;align-items:center;font:inherit;font-weight:600;font-size:14px;background:#e9e3d6;color:#1a1d1f;border:0;border-radius:5px;padding:9px 12px;margin:0 2px 10px;cursor:pointer;min-height:44px}
+.newside:disabled{opacity:.4;cursor:not-allowed}
+.newside kbd{border-color:#1a1d1f40;color:#1a1d1f}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{position:relative;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:5px;color:#d9d3c6;text-decoration:none;font-weight:500;white-space:nowrap;min-height:42px}
+.nav a:hover,.nav a[aria-current=page]{background:#2a2f33;color:#fff}
+.nav a[aria-current=page]::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:2px;background:#b08d45}
+.nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.nav .cnt{margin-left:auto;font-size:13px;color:#f0a596}
+.sidefoot{margin-top:auto;padding:10px;font-size:13px;color:#a9a396}
+.sidefoot .link{color:#d8b66e}
+.mainwrap{display:flex;flex-direction:column;height:100%;overflow:hidden}
+.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;padding:10px clamp(16px,3vw,28px);background:var(--sf);border-bottom:1px solid var(--rule)}
+.search{position:relative;flex:1 1 240px;max-width:440px}
+.results{position:absolute;z-index:30;top:calc(100% + 6px);left:0;right:0;background:var(--sf);border:1px solid var(--rule);border-radius:8px;box-shadow:0 10px 30px rgb(0 0 0/.14);max-height:360px;overflow:auto;padding:4px 0}
+.results .rh{font-size:13px;color:var(--ink2);padding:8px 14px 4px}
+.results button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;border:0;background:none;color:inherit;font:inherit;font-size:14px;padding:8px 14px;cursor:pointer;min-height:44px}
+.results button:hover,.results button:focus-visible{background:var(--sf2)}
+.pill,.who{display:inline-flex;align-items:center;gap:8px;font:inherit;font-size:13px;color:var(--ink);background:none;border:1px solid var(--rule);border-radius:99px;padding:5px 12px;cursor:pointer;min-height:38px;white-space:nowrap}
+.pill{margin-left:auto}
+.pill .dot,.bk .dot,.bkrow .dot{width:8px;height:8px;border-radius:50%;background:var(--forest);flex:none}
+.pill.off .dot{background:var(--red)}
+.who{padding:4px 12px 4px 4px;font-size:14px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--sf2);font-weight:600;font-size:14px;flex:none}
+.banner{padding:9px clamp(16px,3vw,28px);font-size:14px;background:color-mix(in srgb,var(--red) 13%,var(--sf));border-bottom:1px solid var(--rule)}
+.content{flex:1;overflow:auto;padding:22px clamp(16px,3vw,32px) 48px}
+h1{font-size:28px;line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:600;text-wrap:balance}
+h1 .chip,h1 .flag,h1 .urg{vertical-align:middle;margin-left:6px;letter-spacing:0}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.sub{color:var(--ink2);font-size:14px;margin:6px 0 0}
+.hint{color:var(--ink2);font-size:13px;font-weight:400}
+.err{color:var(--red);font-size:14px;margin:8px 0 0}
+.late{color:var(--red)}
+.nowrap{white-space:nowrap}
+.mono{font-family:"IBM Plex Mono",ui-monospace,Consolas,monospace;font-size:13px;white-space:nowrap}
+.bk{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2);margin:0}
+kbd{font:500 13px "IBM Plex Mono",monospace;border:1px solid var(--rule);border-radius:3px;padding:0 5px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--sf);border:1px solid color-mix(in srgb,var(--ink) 24%,transparent);border-radius:4px;padding:7px 10px;min-height:42px;width:100%}
+input:disabled,select:disabled{opacity:.55}
+input[type=file]{font-size:14px;border-style:dashed}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+label,.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:500;color:var(--ink2)}
+label.check{flex-direction:row;align-items:center;gap:10px;font-size:15px;font-weight:400;color:var(--ink);min-height:42px;cursor:pointer}
+label.check input{width:20px;height:20px;min-height:0;accent-color:var(--brass)}
+.btn{font:inherit;font-weight:500;font-size:14px;border-radius:4px;padding:8px 14px;min-height:42px;border:1px solid color-mix(in srgb,var(--ink) 26%,transparent);background:var(--sf);color:var(--ink);cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--sf2)}
+.btn.pri{background:var(--pri);color:var(--priink);border-color:var(--pri)}
+.btn.big{font-size:16px;padding:10px 22px;min-height:48px}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:4px 12px;min-height:36px;font-size:13px}
+.btn:disabled{opacity:.42;cursor:not-allowed}
+.link{font:inherit;font-size:inherit;background:none;border:0;padding:0;color:var(--brassink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.link.danger{color:var(--red)}
+.link:disabled{opacity:.42;cursor:not-allowed}
+.back{display:inline-block;margin-bottom:12px;font-size:14px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.panel{background:var(--sf);border:1px solid var(--rule);border-radius:8px}
+.panel>h2{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:15px;font-weight:600;margin:0;padding:12px 16px;border-bottom:1px solid var(--rule)}
+.panel>h2 .hint{margin-right:auto}
+.cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.stackcol{display:grid;gap:16px}
+.pad{padding:10px 16px;margin:0}
+.empty{padding:16px;margin:0;color:var(--ink2);font-size:14px}
+.foot{margin-top:20px}
+.kpis{display:flex;flex-wrap:wrap;background:var(--sf);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:18px}
+.kpi{flex:1 1 10em;text-align:left;font:inherit;color:inherit;background:none;border:0;border-left:1px solid var(--rule);border-top:1px solid var(--rule);margin:-1px 0 0 -1px;padding:12px 16px;cursor:pointer}
+button.kpi:hover{background:var(--sf2)}
+div.kpi{cursor:default}
+.kpi b{display:block;font-size:clamp(20px,2.4vw,26px);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--ink2)}
+.kpi.bad b{color:var(--red)}
+.kpi.warn b{color:var(--amber)}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;gap:2px 12px;align-items:center;width:100%;text-align:left;padding:10px 16px;border:0;border-top:1px solid var(--rule);background:none;color:inherit;font:inherit;cursor:pointer;min-height:56px}
+.panel>h2+.row{border-top:0}
+.row:hover{background:var(--sf2)}
+.row .mono{color:var(--ink2);margin-left:6px}
+.rt{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.when{font-size:14px;color:var(--ink2);white-space:nowrap}
+.when.late{color:var(--red);font-weight:500}
+.chip{display:inline-flex;align-items:center;font-size:13px;font-weight:500;line-height:1.5;padding:1px 8px;border-radius:4px;border:1px solid currentColor;white-space:nowrap}
+.s-booked{color:var(--ink2)}
+.s-with_karigar{color:var(--ink);background:var(--sf2);border-color:transparent}
+.s-ready{color:var(--forest)}
+.s-delivered{color:var(--sf);background:var(--forest);border-color:var(--forest)}
+.s-on_hold{color:var(--amber);background:color-mix(in srgb,var(--amber) 13%,transparent);border-color:transparent}
+.s-cancelled{color:var(--ink2);border-style:dashed;text-decoration:line-through}
+.flag{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:500;color:var(--red);white-space:nowrap}
+.flag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.urg{font-size:13px;font-weight:500;color:var(--red);white-space:nowrap}
+.filters,.chips{display:flex;flex-wrap:wrap;gap:6px}
+.filters{margin-bottom:12px}
+.fchip{font:inherit;font-size:14px;color:var(--ink);background:var(--sf);border:1px solid var(--rule);border-radius:99px;padding:5px 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.fchip span{opacity:.65;margin-left:5px;font-variant-numeric:tabular-nums}
+.fchip[aria-pressed=true]{background:var(--pri);color:var(--priink);border-color:var(--pri)}
+.fchip:disabled{opacity:.42;cursor:not-allowed}
+.listq{max-width:420px;margin-bottom:12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:13px;font-weight:500;color:var(--ink2);text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:last-child td{border-bottom:0}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--sf2)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.emptytd{text-align:center;color:var(--ink2);padding:22px}
+.statusp{padding:18px 16px 16px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.step{font-size:15px;color:var(--ink2);padding-top:10px;border-top:6px solid var(--rule)}
+.step small{display:block;font-size:13px;color:var(--ink2);font-weight:400;min-height:1.5em}
+.step.done{border-top-color:color-mix(in srgb,var(--brass) 45%,transparent);color:var(--ink)}
+.step.cur{border-top-color:var(--brass);color:var(--ink);font-weight:600}
+.note{background:var(--sf2);border-radius:6px;padding:10px 14px;font-size:14px;margin:14px 0 0}
+.note.bad{background:color-mix(in srgb,var(--red) 11%,var(--sf))}
+.statusp .actions{margin-top:16px}
+.inl{flex-direction:row;align-items:center;gap:8px;font-size:14px}
+.inl select{width:auto;min-width:12em}
+.subform{margin-top:16px;padding-top:14px;border-top:1px solid var(--rule)}
+.subform h3{font-size:15px;font-weight:600;margin:0 0 10px}
+.subform .form{padding:0 0 12px}
+.ogsum{background:var(--sf2);border-radius:6px;padding:10px 12px;font-size:14px;margin:0 0 12px}
+.confirm{margin-top:14px;padding:12px 14px;border-radius:6px;background:color-mix(in srgb,var(--red) 9%,var(--sf));font-size:14px}
+.confirm .actions{margin-top:10px}
+.money dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;margin:0;padding:14px 16px}
+.money dt{color:var(--ink2)}
+.money dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.money .duel{align-self:end;font-weight:600;color:var(--ink)}
+.money .due{font-size:28px;font-weight:600;line-height:1.1}
+.money .due.ok{color:var(--forest)}
+.money .due.warnc{color:var(--amber)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;padding:12px 16px;font-size:14px}
+.kv dt{color:var(--ink2)}
+.kv dd{margin:0}
+.hist{list-style:none;margin:0;padding:4px 16px 10px;font-size:14px}
+.hist li{padding:9px 0;border-top:1px solid var(--rule)}
+.hist li:first-child{border-top:0}
+.pays li{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pays li.rev .pt{text-decoration:line-through;color:var(--ink2)}
+.itm{display:flex;gap:12px;align-items:flex-start}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:12px 14px;padding:14px 16px;align-items:end}
+.full,.wide{grid-column:1/-1}
+.form p{margin:0}
+.item{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px 12px;padding:14px 16px;border-top:1px solid var(--rule);align-items:end}
+.panel>h2+.item{border-top:0}
+.ihead{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.phrow{display:flex;align-items:center;gap:10px;margin:0}
+.thumb{width:44px;height:44px;object-fit:cover;border-radius:4px;border:1px solid var(--rule)}
+.thumb.big{width:72px;height:72px}
+.newgrid{display:grid;gap:16px;max-width:820px}
+.bkrow{display:flex;align-items:center;gap:8px}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgb(0 0 0/.45)}
+.sheet{background:var(--sf);border-radius:10px;padding:20px;width:min(420px,100%);max-height:100%;overflow:auto;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.sheet h2{font-size:18px;margin:0 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;font:inherit;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:14px 8px;cursor:pointer;min-height:96px}
+.tile:hover{border-color:var(--brass)}
+.tile small{font-size:13px;color:var(--ink2);font-weight:400}
+.tile .av{width:40px;height:40px;font-size:17px}
+.pin{display:flex;justify-content:center;gap:14px;margin:6px 0 12px}
+.pin span{width:16px;height:16px;border-radius:50%;border:2px solid var(--ink2)}
+.pin span.on{background:var(--ink);border-color:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.key{font:inherit;font-size:20px;font-weight:500;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:8px;min-height:56px;cursor:pointer}
+.key:hover{background:var(--sf2)}
+.key.sm{font-size:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);opacity:0;background:var(--pri);color:var(--priink);padding:10px 16px;border-radius:6px;font-size:14px;z-index:60;pointer-events:none;transition:opacity .18s,transform .18s;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(pointer:coarse){.btn,input,select,.pill,.who,.fchip,.nav a,.newside{min-height:44px}}
+@media(max-width:1000px){.cols{display:flex;flex-direction:column;align-items:stretch;gap:16px}.cols>.stackcol{display:contents}.statusp{order:-2}.money{order:-1}}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.side{flex-direction:row;align-items:center;padding:6px 10px;gap:4px;overflow-x:auto;overflow-y:hidden}
+.brand{padding:0 10px 0 4px;font-size:16px;flex:none}
+.brand small,.sidefoot,.newside{display:none}
+.nav{flex-direction:row;flex:none}
+.nav a{padding:10px 12px;flex:none}
+.nav a[aria-current=page]::before{left:12px;right:12px;top:auto;bottom:2px;width:auto;height:3px}
+}
+@media(max-width:600px){
+.search{flex-basis:100%;max-width:none;order:5}
+.who .wn{display:none}
+.who{padding:4px}
+.nav svg{display:none}
+h1{font-size:24px}
+table{font-size:13px}
+th,td{padding:6px 4px}
+.stack thead{display:none}
+.stack tr{display:grid;padding:8px 12px;border-bottom:1px solid var(--rule)}
+.stack td{display:block;border:0;padding:3px 0;text-align:right}
+.stack td::before{content:attr(data-l);float:left;margin-right:12px;color:var(--ink2);font-weight:400}
+.stack td br{display:none}
+.stack td>.hint,.stack td>.mono,.stack td>.flag,.stack td>.urg{margin-left:8px}
+.stack td:empty,.stack td.emptytd::before{display:none}
+.stack td.emptytd{text-align:center}
+.steps{gap:5px}
+.step{font-size:13px}
+.step small{display:none}
+.row{grid-template-columns:minmax(0,1fr) auto}
+.row .when{grid-column:1/-1}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand">JCOMS<small>Shop order book</small></div>
+  <button class="newside" id="newside" data-a="new">New order <kbd>F2</kbd></button>
+  <nav class="nav" aria-label="Main">
+    <a href="#today" data-a="go" data-v="today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>Today<span class="cnt" id="lcnt"></span></a>
+    <a href="#orders" data-a="go" data-v="orders"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>Orders</a>
+    <a href="#customers" data-a="go" data-v="customers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Customers</a>
+    <a href="#karigars" data-a="go" data-v="karigars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 12-8.4 8.4a2.1 2.1 0 0 1-3-3L12 9"/><path d="M17.6 6.4 22 11l-3 3-4.5-4.5M14.5 9.5 12 7l3-3 2.6 2.4"/></svg>Karigars</a>
+    <a href="#setup" data-a="go" data-v="setup" id="setnav"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Settings</a>
+  </nav>
+  <div class="sidefoot">Sample data · <button class="link" data-a="reset">Reset</button></div>
+</aside>
+<div class="mainwrap">
+  <header class="top">
+    <div class="search"><input id="gq" type="search" placeholder="Search name, mobile or order no.  ( / )" autocomplete="off" aria-label="Search orders and customers"><div class="results" id="res" hidden></div></div>
+    <button class="pill" id="net" data-a="net" title="Demo: pretend the shop PC is switched off"><span class="dot"></span><span id="nett">Connected</span></button>
+    <button class="who" data-a="who" title="Switch staff"><span class="av" id="whoav"></span><span class="wn" id="whon"></span></button>
+  </header>
+  <div class="banner" id="banner" hidden>Can't reach the shop PC. You can look around, but saving is paused until it's back. <button class="link" data-a="net">Reconnect</button></div>
+  <main class="content" id="main"></main>
+</div>
+</div>
+<div class="modal" id="modal" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const now0=new Date(),TODAY=ymd(now0);
+const addDays=n=>ymd(new Date(now0.getFullYear(),now0.getMonth(),now0.getDate()+n));
+const dayDiff=s=>Math.round((parseD(s)-parseD(TODAY))/864e5);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const fmtD=s=>{const d=parseD(s);return `${d.getDate()} ${MON[d.getMonth()]}`};
+const fmtDY=s=>{const d=parseD(s);return `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`};
+const fmtStamp=s=>{const [d,t]=s.split(' ');return (d===TODAY?'Today':fmtD(d))+(t?', '+t:'')};
+const rel=s=>{const n=dayDiff(s);return n===0?'Today':n===1?'Tomorrow':n===-1?'1 day late':n>0?`in ${n} days`:`${-n} days late`};
+const nowStamp=()=>{const d=new Date();return `${ymd(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const INR=new Intl.NumberFormat('en-IN');
+const money=p=>{const n=p<0;p=Math.abs(p);const c=p%100;return (n?'−':'')+'₹'+INR.format((p-c)/100)+(c?'.'+pad(c):'')};
+const rupeesStr=p=>p%100?`${(p-p%100)/100}.${pad(p%100)}`:String(p/100);
+const parseMoney=s=>{s=String(s??'').replace(/[,\s₹]/g,'');if(s==='')return 0;if(!/^\d{1,12}(\.\d{1,2})?$/.test(s))return null;const [r,c='']=s.split('.');return Number(r)*100+Number(c.padEnd(2,'0'))};
+const parseWt=s=>{s=String(s??'').trim();if(s==='')return 0;if(!/^\d{1,6}(\.\d{1,3})?$/.test(s))return null;const [g,f='']=s.split('.');return Number(g)*1000+Number(f.padEnd(3,'0'))};
+const wt=mg=>`${(mg-mg%1000)/1000}.${String(mg%1000).padStart(3,'0')} g`;
+const digits=s=>String(s??'').replace(/\D/g,'');
+const fmtMob=s=>{const d=digits(s);return d.length===10?d.slice(0,5)+' '+d.slice(5):String(s??'').trim()};
+const cmp=(a,b)=>a<b?-1:a>b?1:0;
+
+const STEPS=['booked','with_karigar','ready','delivered'];
+const SL={booked:'Booked',with_karigar:'With karigar',ready:'Ready',delivered:'Delivered',on_hold:'On hold',cancelled:'Cancelled'};
+const METALS=[['g24','Gold 24K'],['g22','Gold 22K'],['g18','Gold 18K'],['silver','Silver']];
+const ML=Object.fromEntries(METALS);
+const CATS=['Ring','Chain','Necklace','Bangles','Earrings','Mangalsutra','Bracelet','Pendant','Anklet','Other'];
+const METHODS=['Cash','UPI','Card','Bank','Old gold'];
+const MAINV=['today','orders','customers','karigars','setup','new'];
+const TOP={order:'orders',customer:'customers',karigar:'karigars'};
+const topOf=v=>TOP[v]||v;
+const KEY='jcoms-demo-v3',OLDKEY='jcoms-demo-v2';
+
+let st,tt;
+const blankItem=()=>({cat:'Ring',metal:'g22',wt:'',size:'',note:'',photo:null});
+const newDraft=c=>({mobile:c?c.mobile:'',name:c?c.name:'',autoName:false,items:[blankItem()],due:addDays(14),urgent:false,kar:'',est:'',adv:'',advM:'Cash',advR:'',notes:'',err:''});
+const payBlank=()=>({dir:'in',amt:'',method:'Cash',ref:'',err:''});
+const ui={view:'today',id:null,filter:'open',lq:'',cq:'',draft:null,pay:payBlank(),showPay:false,delv:null,confirm:null,kpick:'',edit:null,kf:null,sf:null,sw:null,busy:false};
+
+const me=()=>st.staff.find(s=>s.id===st.me)||st.staff[0];
+const isOwner=()=>me().role==='owner';
+const who=()=>me().name;
+const dis=()=>st.online?'':' disabled';
+const cus=id=>st.customers.find(c=>c.id===id);
+const ord=id=>st.orders.find(o=>o.id===id);
+const kar=id=>st.karigars.find(k=>k.id===id);
+const paid=o=>o.pays.reduce((a,p)=>a+p.amt,0);
+const total=o=>o.status==='cancelled'?0:(o.final??o.est);
+const due=o=>total(o)-paid(o);
+const open=o=>o.status!=='delivered'&&o.status!=='cancelled';
+const late=o=>open(o)&&o.due<TODAY;
+const lateShop=o=>late(o)&&o.status!=='ready';
+const step=o=>o.status==='on_hold'||o.status==='cancelled'?(o.prev||'booked'):o.status;
+const itemsTxt=o=>o.items.map(i=>i.cat).join(', ');
+const undone=o=>new Set(o.pays.filter(p=>p.reverses).map(p=>p.reverses));
+const cmatch=(c,q)=>c.name.toLowerCase().includes(q)||(digits(q).length>2&&digits(c.mobile).includes(digits(q)));
+const match=(o,q)=>o.id.toLowerCase().includes(q)||cmatch(cus(o.cus),q)||itemsTxt(o).toLowerCase().includes(q)||!!kar(o.kar)?.name.toLowerCase().includes(q);
+const sortO=(a,b)=>(open(b)-open(a))||(open(a)?cmp(a.due,b.due):cmp(b.due,a.due));
+const ordersOf=c=>st.orders.filter(o=>o.cus===c.id);
+const openCount=c=>ordersOf(c).filter(open).length;
+const custDue=c=>ordersOf(c).reduce((a,o)=>a+Math.max(0,due(o)),0);
+const payTxt=(amt,m,ref)=>`${amt<0?'Money back':'Paid'} ${money(Math.abs(amt))} · ${m}${ref?' · '+ref:''}`;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(_){}};
+const toast=m=>{const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2800)};
+const log=(o,text,to)=>o.hist.push(to?{at:nowStamp(),by:who(),text,to}:{at:nowStamp(),by:who(),text});
+const done=m=>{persist();render();toast(m)};
+const empty=t=>`<p class="empty">${t}</p>`;
+
+function nextState(o,a){
+  const s=o.status,i=STEPS.indexOf(s);
+  if(a==='advance')return i>=0&&i<3?{status:STEPS[i+1],prev:null}:null;
+  if(a==='back')return i>0?{status:STEPS[i-1],prev:null}:null;
+  if(a==='hold')return i>=0&&i<3?{status:'on_hold',prev:s}:null;
+  if(a==='resume')return s==='on_hold'?{status:o.prev||'booked',prev:null}:null;
+  if(a==='cancel')return open(o)?{status:'cancelled',prev:s==='on_hold'?o.prev:s}:null;
+  if(a==='reopen')return s==='cancelled'?{status:o.prev||'booked',prev:null}:null;
+  return null;
+}
+
+function seed(){
+  const s={v:3,me:'S1',online:true,seq:{o:1014,c:8,k:4,s:3},staff:[{id:'S1',name:'Owner',role:'owner',pin:'1111'},{id:'S2',name:'Asha',role:'staff',pin:'2222'},{id:'S3',name:'Kiran',role:'staff',pin:'3333'}],customers:[],karigars:[],orders:[]};
+  [['Sunita Patil','98765 00101','Ring size 14, bangles 2-6. Likes antique finish'],['Rahul Kulkarni','98765 00102','Chain length 20 in'],['Meera Joshi','98765 00103','Calls before visiting'],['Anil Deshmukh','98765 00104','Ring size 19'],['Kavita Shinde','98765 00105',''],['Prakash Jadhav','98765 00106','Daughter’s wedding next month'],['Neha Gokhale','98765 00107','Ring size 12'],['Vikram More','98765 00108','']].forEach((c,i)=>s.customers.push({id:'C-'+String(i+1).padStart(4,'0'),name:c[0],mobile:c[1],notes:c[2]}));
+  [['Ramesh Sonar','98220 11001'],['Sanjay Pote','98220 11002'],['Imran Shaikh','98220 11003'],['Dattatray Kale','98220 11004']].forEach((k,i)=>s.karigars.push({id:'K-0'+(i+1),name:k[0],phone:k[1]}));
+  const O=[
+    [0,-18,5,'with_karigar',0,0,'Owner',[['Necklace','g22','32.540','18 in','Lakshmi temple necklace, antique finish'],['Ring','g22','6.250','14','Matching motif']],482000,[[-18,150000,'UPI','434512980021']]],
+    [1,-12,-1,'ready',1,0,'Asha',[['Chain','g22','15.000','20 in','Box chain, hook lock']],205000,[[-12,50000,'Cash'],[-4,100000,'UPI','434513440178']]],
+    [2,-3,0,'with_karigar',1,0,'Kiran',[['Bangles','g22','24.310','2-4','Repair: fix the clasp and polish, pair']],3500,[]],
+    [3,-9,12,'booked',2,0,'Owner',[['Ring','g18','4.800','19','Solitaire setting for the customer’s own stone']],52000,[[-9,25000,'Card','Slip 772910']]],
+    [4,-2,1,'booked',null,0,'Asha',[['Anklet','silver','118.400','','Ghungroo payal, pair, 21 bells each']],23500,[[-2,5000,'Cash']]],
+    [5,-15,-2,'with_karigar',0,1,'Owner',[['Mangalsutra','g22','18.500','24 in','Two lines of black beads, round pendant']],248000,[[-15,100000,'Bank','NEFT 552190']]],
+    [6,-6,1,'ready',2,0,'Asha',[['Earrings','g22','8.120','','Peacock jhumka, pair']],112000,[[-6,25000,'UPI','434513009922']]],
+    [7,-5,20,'on_hold',null,0,'Kiran',[['Bracelet','g22','20.000','7 in','Waiting for the customer to confirm the design']],260000,[[-5,120000,'Old gold','Old chain, 11.2 g'],[-5,40000,'UPI','434512770314']],{prev:'booked'}],
+    [0,-14,-7,'delivered',1,0,'Asha',[['Chain','g22','9.870','18 in','Repair: clasp replaced']],1200,[[-7,1200,'Cash']],{final:1200}],
+    [1,-30,-10,'delivered',1,0,'Owner',[['Ring','g22','4.950','17','Plain band']],66000,[[-30,20000,'UPI','434510020087'],[-10,47250,'Cash']],{final:67250}],
+    [2,-1,9,'booked',2,0,'Kiran',[['Pendant','g22','3.600','','Initial M']],48000,[[-1,10000,'UPI','434513550041']]],
+    [3,-20,-5,'cancelled',null,0,'Owner',[['Chain','g22','12.000','22 in','']],160000,[[-20,20000,'Cash'],[-8,-20000,'Cash','Refund on cancellation']],{prev:'booked'}],
+    [4,0,14,'booked',null,0,'Asha',[['Ring','g22','3.200','12','Plain ring for her daughter']],42000,[[0,10000,'UPI','434513771205']]],
+    [6,-10,0,'ready',0,0,'Owner',[['Bangles','g22','30.000','2-6','Plain kada, pair, high polish']],395000,[[-10,200000,'Bank','NEFT 553871']]]
+  ];
+  O.forEach((r,i)=>{
+    const [ci,bo,du,status,ki,urg,by,items,est,pays,ex={}]=r;
+    const id='ORD-'+(1001+i),k=ki==null?null:s.karigars[ki];
+    const o={id,cus:s.customers[ci].id,kar:k?k.id:null,booked:addDays(bo),due:addDays(du),urgent:!!urg,notes:'',status,prev:ex.prev||null,items:items.map(t=>({cat:t[0],metal:t[1],wt:parseWt(t[2]),size:t[3],note:t[4],photo:null})),est:est*100,final:ex.final?ex.final*100:null,pays:[],hist:[],by};
+    o.hist.push({at:`${o.booked} 11:20`,by,text:'Order entered'+(k&&status==='booked'?` · assigned to ${k.name}`:''),to:'booked'});
+    pays.forEach(([d,amt,m,ref],j)=>{const at=`${addDays(d)} 12:0${j}`;o.pays.push({id:`${id}-P${j+1}`,at,by,amt:amt*100,method:m,ref:ref||''});o.hist.push({at,by,text:payTxt(amt*100,m,ref)})});
+    const si=STEPS.indexOf(step(o)),span=Math.max(1,Math.min(du,0)-bo);
+    for(let n=1;n<=si;n++){const d=n===3?Math.min(du,0):Math.min(0,bo+Math.max(1,Math.round(span*n/(si+1))));o.hist.push({at:`${addDays(d)} 1${n+3}:45`,by,text:`${SL[STEPS[n-1]]} → ${SL[STEPS[n]]}`+(n===1&&k?` (${k.name})`:''),to:STEPS[n]})}
+    if(status==='on_hold')o.hist.push({at:`${addDays(-1)} 15:10`,by,text:'Put on hold'});
+    if(status==='cancelled')o.hist.push({at:`${addDays(-8)} 11:50`,by:'Owner',text:'Order cancelled'});
+    if(o.final&&o.final!==o.est)o.hist.push({at:`${o.due} 11:40`,by,text:`Final amount ${money(o.final)} (estimate was ${money(o.est)})`});
+    s.orders.push(o);
+  });
+  return s;
+}
+
+/* Data saved by the earlier, bigger demo (rates, calculator, karigar jobs) is converted, not lost. */
+function fromV2(o2){
+  const SM={booked:'booked',design:'booked',karigar:'with_karigar',qc:'with_karigar',ready:'ready',delivered:'delivered',hold:'on_hold',cancelled:'cancelled'};
+  const PM={booked:'booked',design:'booked',karigar:'with_karigar',qc:'with_karigar',ready:'ready'};
+  const base=seed(),jobs=o2.jobs||[],num=a=>Math.max(0,...a.map(x=>+String(x.id).replace(/\D/g,'')||0));
+  const s={...base,customers:o2.customers.map(c=>({id:c.id,name:c.name,mobile:c.mobile,notes:[c.notes,...(c.meas||[]).map(m=>`${m.kind} ${m.value}`)].filter(Boolean).join('. ')})),
+    karigars:o2.karigars.map(k=>({id:k.id,name:k.name,phone:k.phone||''})),
+    orders:o2.orders.map(o=>{const j=jobs.filter(x=>x.order===o.id).sort((a,b)=>cmp(a.on,b.on)).pop(),status=SM[o.status]||'booked';
+      return {id:o.id,cus:o.cus,kar:j?j.kar:null,booked:o.booked,due:o.due,urgent:o.pri==='Urgent',notes:'',status,prev:o.prev?PM[o.prev]||'booked':(status==='on_hold'?'booked':null),
+        items:o.items.map(i=>({cat:i.cat,metal:String(i.pur).startsWith('s')?'silver':(ML[i.pur]?i.pur:'g22'),wt:i.gross||0,size:i.size||'',note:i.note||'',photo:i.photo||null})),
+        est:o.est||0,final:o.final??null,
+        pays:o.pays.map(p=>({id:p.id,at:`${p.on} 12:00`,by:p.by||'',amt:p.amt,method:p.method==='Bank transfer'?'Bank':p.method,ref:p.ref||'',...(p.of?{reverses:p.of}:{})})),
+        hist:o.hist.map(h=>({at:h.at,by:h.by,text:h.text})),by:o.hist[0]?.by||''}})};
+  s.seq={o:num(s.orders),c:num(s.customers),k:num(s.karigars),s:3};
+  return s;
+}
+const valid=s=>s&&s.v===3&&Array.isArray(s.orders)&&Array.isArray(s.staff)&&Array.isArray(s.customers)&&Array.isArray(s.karigars);
+const validV2=s=>s&&Array.isArray(s.orders)&&Array.isArray(s.customers)&&Array.isArray(s.karigars)&&s.rates;
+const conv=s=>{try{return fromV2(s)}catch(_){return null}};
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(valid(s))return s;const o=JSON.parse(localStorage.getItem(OLDKEY));return validV2(o)?conv(o):null}catch(_){return null}};
+
+const getPath=k=>k.split('.').reduce((o,x)=>o==null?o:o[x],ui);
+const setPath=(k,v)=>{const ks=k.split('.');let o=ui;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=v};
+const fid=k=>k.replace(/\./g,'-');
+const inp=(lab,k,o={})=>`<label${o.cls?` class="${o.cls}"`:''}>${lab}<input id="${fid(k)}" data-k="${k}" value="${esc(getPath(k)??'')}"${o.ph?` placeholder="${esc(o.ph)}"`:''}${o.num?' inputmode="decimal"':''}${o.tel?' inputmode="tel"':''}${o.type?` type="${o.type}"`:''}${o.live?' data-live="1"':''}${dis()}></label>`;
+const sel=(lab,k,opts,o={})=>`<label${o.cls?` class="${o.cls}"`:''}>${lab}<select id="${fid(k)}" data-k="${k}"${dis()}>${opts.map(x=>{const [v,l]=Array.isArray(x)?x:[x,x];return `<option value="${esc(v)}"${String(getPath(k)??'')===String(v)?' selected':''}>${esc(l)}</option>`}).join('')}</select></label>`;
+const chips=(lab,k,opts,cls='')=>`<div class="fld${cls?' '+cls:''}">${lab?`<span>${lab}</span>`:''}<div class="chips" role="group"${lab?` aria-label="${esc(lab)}"`:''}>${opts.map(([v,l])=>`<button type="button" class="fchip" data-a="chip" data-k="${k}" data-v="${esc(v)}" aria-pressed="${getPath(k)===v}"${dis()}>${esc(l)}</button>`).join('')}</div></div>`;
+const karOpts=first=>[['',first],...st.karigars.map(k=>[k.id,k.name])];
+const chip=o=>`<span class="chip s-${o.status}">${SL[o.status]}</span>${lateShop(o)?' <span class="flag">Late</span>':''}${o.urgent&&open(o)?' <span class="urg">Urgent</span>':''}`;
+
+function row(o,m){
+  const c=cus(o.cus),k=kar(o.kar),d=due(o);
+  const left=m==='ready'?`<span class="when">${esc(fmtMob(c.mobile))}</span>`:`<span class="when${lateShop(o)?' late':''}">${open(o)?rel(o.due):fmtD(o.due)}</span>`;
+  const right=m==='due'?`<span class="num">${money(d)}</span>`:`<span class="rt"><span>${chip(o)}</span>${m==='full'&&d>0?`<span class="hint num">${money(d)} due</span>`:''}</span>`;
+  return `<button class="row" data-a="open" data-id="${o.id}">${left}<span><b>${esc(c.name)}</b><span class="mono">${o.id}</span><br><span class="hint">${esc(itemsTxt(o))}${k?' · '+esc(k.name):''}</span></span>${right}</button>`;
+}
+
+const F={open:['Open',open],late:['Late',lateShop],soon:['Due soon',o=>open(o)&&!late(o)&&o.status!=='ready'&&dayDiff(o.due)<=1],ready:['Ready',o=>o.status==='ready'],owed:['Money due',o=>o.status!=='cancelled'&&due(o)>0],on_hold:['On hold',o=>o.status==='on_hold'],delivered:['Delivered',o=>o.status==='delivered'],cancelled:['Cancelled',o=>o.status==='cancelled'],all:['All',()=>true]};
+
+function vToday(){
+  const byDue=(a,b)=>cmp(a.due,b.due),op=st.orders.filter(open);
+  const lt=op.filter(lateShop).sort(byDue),soon=op.filter(F.soon[1]).sort(byDue),rd=op.filter(o=>o.status==='ready').sort(byDue);
+  const ow=st.orders.filter(F.owed[1]).sort((a,b)=>due(b)-due(a)),owSum=ow.reduce((a,o)=>a+due(o),0),d=parseD(TODAY);
+  const k=(f,n,l,bad)=>`<button class="kpi${bad&&n?' bad':''}" data-a="filter" data-f="${f}"><b>${n}</b><span>${l}</span></button>`;
+  return `<div class="ph"><div><h1>Today</h1><p class="sub">${DAYS[d.getDay()]} ${d.getDate()} ${MONL[d.getMonth()]} · signed in as ${esc(who())}</p></div>${isOwner()?'<p class="bk"><span class="dot"></span>Backups OK · last copy 10:00 today</p>':''}</div>
+  <div class="kpis">${k('late',lt.length,'Late',1)}${k('soon',soon.length,'Due today or tomorrow')}${k('ready',rd.length,'Ready to collect')}<button class="kpi" data-a="filter" data-f="owed"><b>${money(owSum)}</b><span>Money due on ${ow.length} orders</span></button></div>
+  <div class="cols"><div class="stackcol">
+    <section class="panel"><h2>Late <span class="hint">delivery date passed, not ready yet</span></h2>${lt.map(o=>row(o)).join('')||empty('Nothing late.')}</section>
+    <section class="panel"><h2>Due today or tomorrow</h2>${soon.map(o=>row(o)).join('')||empty('Nothing due in the next two days.')}</section>
+  </div><div class="stackcol">
+    <section class="panel"><h2>Ready to collect <span class="hint">call the customer</span></h2>${rd.map(o=>row(o,'ready')).join('')||empty('Nothing waiting to be collected.')}</section>
+    <section class="panel"><h2>Money due</h2>${ow.slice(0,6).map(o=>row(o,'due')).join('')||empty('Nobody owes money.')}${ow.length>6?`<p class="pad"><button class="link" data-a="filter" data-f="owed">See all ${ow.length}</button></p>`:''}</section>
+  </div></div>`;
+}
+
+function vOrders(){
+  const q=ui.lq.trim().toLowerCase(),base=q?st.orders.filter(o=>match(o,q)):st.orders,fn=(F[ui.filter]||F.open)[1],list=base.filter(fn).sort(sortO);
+  return `<div class="ph"><h1>Orders</h1><button class="btn pri" data-a="new"${dis()}>New order</button></div>
+  <input class="listq" id="lq" data-k="lq" data-live="1" type="search" placeholder="Search name, mobile or order no." value="${esc(ui.lq)}" aria-label="Search orders">
+  <div class="filters">${Object.entries(F).map(([k,[l,f]])=>`<button class="fchip" data-a="filter" data-f="${k}" aria-pressed="${ui.filter===k}">${l}<span>${base.filter(f).length}</span></button>`).join('')}</div>
+  <div class="panel scroll"><table class="stack"><thead><tr><th>Delivery</th><th>Customer</th><th>Items</th><th>Karigar</th><th>Step</th><th class="num">Due</th></tr></thead><tbody>${list.map(o=>{const c=cus(o.cus),k=kar(o.kar),d=due(o);return `<tr class="click" data-a="open" data-id="${o.id}"><td class="nowrap${lateShop(o)?' late':''}">${fmtD(o.due)}${open(o)?`<br><span class="hint">${rel(o.due)}</span>`:''}</td><td><b>${esc(c.name)}</b><br><span class="mono hint">${o.id}</span></td><td>${esc(itemsTxt(o))}</td><td>${k?esc(k.name):'<span class="hint">Not yet</span>'}</td><td>${chip(o)}</td><td class="num">${d>0?money(d):d<0?`<span class="late">Refund ${money(-d)}</span>`:'—'}</td></tr>`}).join('')||'<tr><td colspan="6" class="emptytd">No orders here.</td></tr>'}</tbody></table></div>`;
+}
+
+function vOrder(){
+  const o=ord(ui.id);if(!o)return empty('Order not found.');
+  const c=cus(o.cus),k=kar(o.kar),cur=step(o),si=STEPS.indexOf(cur),isOpen=open(o),own=isOwner(),d=due(o),und=undone(o);
+  const when=s=>{if(s==='booked')return fmtD(o.booked);const h=o.hist.filter(x=>x.to===s).pop();return h?fmtStamp(h.at):''};
+  const steps=`<div class="steps">${STEPS.map((s,i)=>`<div class="step${i<si||o.status==='delivered'?' done':''}${i===si&&o.status!=='delivered'?' cur':''}">${SL[s]}<small>${i<=si?esc(when(s)):''}${s==='with_karigar'&&k&&i<=si?' · '+esc(k.name):''}</small></div>`).join('')}</div>`;
+  const msg=o.status==='ready'?`<p class="note">Call <b>${esc(c.name)}</b> on <b class="nowrap">${esc(fmtMob(c.mobile))}</b> to collect.</p>`
+    :o.status==='on_hold'?`<p class="note">On hold at <b>${SL[cur]}</b>. Tap Resume to carry on.</p>`
+    :o.status==='cancelled'?`<p class="note bad">Cancelled.${d<0?` ${money(-d)} should be given back.`:''}</p>`
+    :o.status==='delivered'?`<p class="note">Delivered${when('delivered')?' '+esc(when('delivered')):''}.${d>0?` <b>${money(d)}</b> still due.`:''}</p>`
+    :lateShop(o)?`<p class="note bad">Late: it was due on ${fmtD(o.due)}.</p>`:'';
+  let acts='';
+  if(o.status==='on_hold')acts=`<button class="btn pri" data-a="resume"${dis()}>Resume</button>`;
+  else if(isOpen){const nx=STEPS[si+1];
+    if(nx==='with_karigar')acts=k?`<button class="btn pri" data-a="adv"${dis()}>Send to ${esc(k.name)}</button>`:`${sel('Which karigar?','kpick',karOpts('Choose…'),{cls:'inl'})}<button class="btn pri" data-a="adv"${dis()}>Send to karigar</button>`;
+    else if(nx==='ready')acts=`<button class="btn pri" data-a="adv"${dis()}>Mark Ready</button>`;
+    else if(nx==='delivered'&&!ui.delv)acts=`<button class="btn pri" data-a="delv"${dis()}>Hand over to customer</button>`;}
+  if((isOpen&&o.status!=='on_hold'&&si>0)||(o.status==='delivered'&&own))acts+=`<button class="btn" data-a="back"${dis()}>Back one step</button>`;
+  if(isOpen&&o.status!=='on_hold')acts+=`<button class="btn" data-a="hold"${dis()}>Put on hold</button>`;
+  if(isOpen&&own)acts+=`<button class="btn danger" data-a="cancel"${dis()}>Cancel order</button>`;
+  if(o.status==='cancelled'&&own)acts+=`<button class="btn" data-a="reopen"${dis()}>Reopen</button>`;
+  const conf=ui.confirm==='cancel'?`<div class="confirm"><b>Cancel this order?</b> Payments stay on record. If you give money back, add it under Money as "Money back".<div class="actions"><button class="btn danger" data-a="cancelyes"${dis()}>Yes, cancel it</button><button class="btn" data-a="keep">Keep the order</button></div></div>`:'';
+  let dv='';
+  if(ui.delv){const x=ui.delv,f=x.final.trim()?parseMoney(x.final):total(o),a=parseMoney(x.amt),left=(f??total(o))-paid(o)-(a||0);
+    dv=`<div class="subform"><h3>Hand over to ${esc(c.name)}</h3><div class="form">${inp(`Final amount (estimate ${money(o.est)})`,'delv.final',{num:1,live:1,ph:'Leave empty if the same'})}${inp('Taking now (₹)','delv.amt',{num:1,live:1})}${chips('How','delv.method',METHODS.map(m=>[m,m]),'full')}${inp('Reference (optional)','delv.ref',{ph:'UPI ref, card slip…'})}</div><p class="ogsum">${left>0?`After this, <b>${money(left)}</b> will still be due. That's allowed: it stays on Money due.`:left<0?`That's <b>${money(-left)}</b> more than what's due. Check the amount.`:'After this the order is <b>fully paid</b>.'}</p>${x.err?`<p class="err">${esc(x.err)}</p>`:''}<div class="actions"><button class="btn pri" data-a="delvsave"${dis()}>Mark Delivered</button><button class="btn" data-a="delvno">Not now</button></div></div>`;}
+  const items=o.items.map(it=>`<li class="itm">${it.photo?`<img class="thumb big" src="${esc(it.photo)}" alt="Photo of the ${esc(it.cat.toLowerCase())}">`:''}<span><b>${esc(it.cat)}</b> · ${esc(ML[it.metal]||it.metal)}${it.wt?' · '+wt(it.wt):''}${it.size?' · size '+esc(it.size):''}${it.note?`<br><span class="hint">${esc(it.note)}</span>`:''}</span></li>`).join('');
+  const hist=o.hist.map((h,i)=>[h,i]).sort((a,b)=>cmp(b[0].at,a[0].at)||b[1]-a[1]).map(([h])=>`<li>${esc(h.text)}<br><span class="hint">${fmtStamp(h.at)} · ${esc(h.by)}</span></li>`).join('');
+  const pays=o.pays.filter(p=>!p.reverses).map(p=>`<li class="${und.has(p.id)?'rev':''}"><span><span class="pt">${esc(payTxt(p.amt,p.method,p.ref))}</span><br><span class="hint">${fmtStamp(p.at)} · ${esc(p.by)}${und.has(p.id)?' · undone':''}</span></span>${own&&!und.has(p.id)?`<button class="link danger" data-a="undo" data-p="${p.id}"${dis()}>Undo</button>`:''}</li>`).join('')||'<li class="hint">No payments yet.</li>';
+  const p=ui.pay,pf=ui.showPay?`<div class="subform pad">${chips('','pay.dir',[['in','Money in'],['back','Money back']])}<div class="form" style="padding:12px 0">${inp('Amount (₹)','pay.amt',{num:1})}${chips('How','pay.method',METHODS.filter(m=>p.dir==='in'||m!=='Old gold').map(m=>[m,m]),'full')}${inp('Reference (optional)','pay.ref',{ph:'UPI ref, card slip…'})}</div>${p.err?`<p class="err">${esc(p.err)}</p>`:''}<div class="actions"><button class="btn pri" data-a="paysave"${ui.busy||!st.online?' disabled':''}>${ui.busy?'Saving…':p.dir==='back'?'Save money back':'Save payment'}</button><button class="btn" data-a="payclose">Cancel</button></div></div>`:`<p class="pad"><button class="btn" data-a="payopen"${dis()}>Add payment</button></p>`;
+  const e=ui.edit,det=e?`<section class="panel"><h2>Details</h2><div class="form">${inp('Delivery date','edit.due',{type:'date'})}${sel('Karigar','edit.kar',karOpts('Not yet'))}<label class="check"><input type="checkbox" id="edit-urgent" data-k="edit.urgent"${e.urgent?' checked':''}${dis()}> Urgent</label>${inp('Notes','edit.notes',{cls:'wide'})}${e.err?`<p class="err full">${esc(e.err)}</p>`:''}<div class="actions full"><button class="btn pri" data-a="editsave"${dis()}>Save details</button><button class="btn" data-a="editno">Cancel</button></div></div></section>`
+    :`<section class="panel"><h2>Details${isOpen?` <button class="link" data-a="edit"${dis()}>Edit</button>`:''}</h2><dl class="kv"><dt>Delivery</dt><dd>${fmtDY(o.due)}${isOpen?` <span class="${lateShop(o)?'late':'hint'}">(${rel(o.due)})</span>`:''}</dd><dt>Karigar</dt><dd>${k?`${esc(k.name)} · ${esc(k.phone)}`:'Not yet'}</dd><dt>Urgent</dt><dd>${o.urgent?'Yes':'No'}</dd><dt>Mobile</dt><dd>${esc(fmtMob(c.mobile))}</dd><dt>Entered</dt><dd>${fmtDY(o.booked)} by ${esc(o.by)}</dd>${o.notes?`<dt>Notes</dt><dd>${esc(o.notes)}</dd>`:''}</dl></section>`;
+  return `<a href="#orders" class="link back" data-a="go" data-v="orders">← Orders</a>
+  <div class="ph"><div><h1>${esc(c.name)} ${chip(o)}</h1><p class="sub"><span class="mono">${o.id}</span> · ${esc(itemsTxt(o))} · <button class="link" data-a="cus" data-id="${c.id}">Customer page</button></p></div></div>
+  <div class="cols"><div class="stackcol">
+    <section class="panel statusp">${steps}${msg}<div class="actions">${acts}</div>${conf}${dv}</section>
+    <section class="panel"><h2>Items</h2><ul class="hist">${items}</ul></section>
+    <section class="panel"><h2>History</h2><ul class="hist">${hist}</ul></section>
+  </div><div class="stackcol">
+    <section class="panel money"><h2>Money</h2><dl><dt>${o.status==='cancelled'?'Cancelled order':o.final!=null?'Final amount':'Estimate'}</dt><dd>${money(total(o))}</dd><dt>Paid</dt><dd>${money(paid(o))}</dd><dt class="duel">${d>0?'Due':d<0?'Refund due':'Fully paid'}</dt><dd class="due ${d===0?'ok':'warnc'}">${money(Math.abs(d))}</dd></dl><ul class="hist pays">${pays}</ul>${pf}</section>
+    ${det}
+  </div></div>`;
+}
+
+function vNew(){
+  if(!ui.draft)ui.draft=newDraft();
+  const d=ui.draft,m=digits(d.mobile),known=m.length===10?st.customers.find(c=>digits(c.mobile)===m):null;
+  const cinfo=m.length===10?(known?`<p class="ogsum full">Known customer${openCount(known)?` · ${openCount(known)} open order${openCount(known)>1?'s':''}`:''}${custDue(known)>0?` · owes ${money(custDue(known))}`:''}${known.notes?` · ${esc(known.notes)}`:''}</p>`:'<p class="hint full">New customer. They are saved with the order.</p>'):'';
+  const items=d.items.map((it,i)=>`<div class="item"><div class="ihead full"><b>Item ${i+1}</b>${d.items.length>1?`<button class="link danger" data-a="rmitem" data-i="${i}">Remove</button>`:''}</div>${sel('What','draft.items.'+i+'.cat',CATS)}${sel('Metal','draft.items.'+i+'.metal',METALS)}${inp('Weight in grams (rough)','draft.items.'+i+'.wt',{num:1,ph:'e.g. 10.5'})}${inp('Size or length','draft.items.'+i+'.size',{ph:'e.g. 14, 2-6, 18 in'})}${inp('Notes','draft.items.'+i+'.note',{cls:'wide',ph:'Design, stones, engraving…'})}<label>Photo (optional)<input type="file" accept="image/*" id="ph-${i}" data-photo="draft.items.${i}.photo"${dis()}></label>${it.photo?`<p class="phrow"><img class="thumb" src="${esc(it.photo)}" alt="Photo of item ${i+1}"><button class="link danger" data-a="rmphoto" data-i="${i}">Remove photo</button></p>`:''}</div>`).join('');
+  return `<a href="#today" class="link back" data-a="cancelnew">← Back without saving</a>
+  <div class="ph"><div><h1>New order</h1><p class="sub">Copy it from the slip you've just written. Only the mobile, name and delivery date are needed.</p></div></div>
+  <div class="newgrid">
+    <section class="panel"><h2>Customer</h2><div class="form">${inp('Mobile','draft.mobile',{tel:1,live:1,ph:'10 digits'})}${inp('Name','draft.name')}${cinfo}</div></section>
+    <section class="panel"><h2>Items</h2>${items}<p class="pad"><button class="btn sm" data-a="additem"${dis()}>Add another item</button></p></section>
+    <section class="panel"><h2>Delivery and karigar</h2><div class="form">${inp('Delivery date','draft.due',{type:'date'})}<div class="fld"><span>Quick pick</span><div class="chips">${[[7,'1 week'],[14,'2 weeks'],[30,'1 month']].map(([n,l])=>`<button type="button" class="fchip" data-a="duein" data-n="${n}" aria-pressed="${d.due===addDays(n)}"${dis()}>${l}</button>`).join('')}</div></div><label class="check"><input type="checkbox" id="draft-urgent" data-k="draft.urgent"${d.urgent?' checked':''}${dis()}> Urgent</label>${sel('Karigar (can be set later)','draft.kar',karOpts('Not yet'))}</div></section>
+    <section class="panel"><h2>Money</h2><div class="form">${inp('Estimated total (₹)','draft.est',{num:1,ph:'As written on the slip'})}${inp('Advance taken (₹)','draft.adv',{num:1,ph:'0'})}${chips('Advance paid by','draft.advM',METHODS.map(x=>[x,x]),'full')}${inp('Reference (optional)','draft.advR',{ph:'UPI ref, card slip…'})}${inp('Order notes (optional)','draft.notes',{cls:'wide'})}</div></section>
+  </div>
+  ${d.err?`<p class="err" role="alert">${esc(d.err)}</p>`:''}
+  <div class="actions foot"><button class="btn pri big" data-a="save"${dis()}>Save order</button><button class="btn" data-a="cancelnew">Cancel</button></div>`;
+}
+
+function vCustomers(){
+  const q=ui.cq.trim().toLowerCase(),list=st.customers.filter(c=>!q||cmatch(c,q)).sort((a,b)=>custDue(b)-custDue(a)||openCount(b)-openCount(a)||cmp(a.name,b.name));
+  return `<div class="ph"><h1>Customers</h1></div><input class="listq" id="cq" data-k="cq" data-live="1" type="search" placeholder="Search name or mobile" value="${esc(ui.cq)}" aria-label="Search customers">
+  <div class="panel scroll"><table class="stack"><thead><tr><th>Name</th><th>Mobile</th><th class="num">Open orders</th><th class="num">Owes</th></tr></thead><tbody>${list.map(c=>`<tr class="click" data-a="cus" data-id="${c.id}"><td><b>${esc(c.name)}</b>${c.notes?`<br><span class="hint">${esc(c.notes)}</span>`:''}</td><td class="nowrap">${esc(fmtMob(c.mobile))}</td><td class="num">${openCount(c)||'—'}</td><td class="num">${custDue(c)>0?money(custDue(c)):'—'}</td></tr>`).join('')||'<tr><td colspan="4" class="emptytd">No customers match.</td></tr>'}</tbody></table></div>
+  <p class="hint foot">New customers are added from the New order screen.</p>`;
+}
+
+function vCustomer(){
+  const c=cus(ui.id);if(!c)return empty('Customer not found.');
+  const os=ordersOf(c).sort(sortO),owes=custDue(c);
+  return `<a href="#customers" class="link back" data-a="go" data-v="customers">← Customers</a>
+  <div class="ph"><div><h1>${esc(c.name)}</h1><p class="sub">${esc(fmtMob(c.mobile))}${c.notes?' · '+esc(c.notes):''}</p></div><button class="btn pri" data-a="newfor" data-id="${c.id}"${dis()}>New order for ${esc(c.name.split(' ')[0])}</button></div>
+  <div class="kpis"><div class="kpi"><b>${openCount(c)}</b><span>Open orders</span></div><div class="kpi${owes>0?' warn':''}"><b>${money(owes)}</b><span>Owes</span></div><div class="kpi"><b>${os.length}</b><span>Orders in all</span></div></div>
+  <section class="panel"><h2>Orders</h2>${os.map(o=>row(o,'full')).join('')||empty('No orders yet.')}</section>`;
+}
+
+const withNow=k=>st.orders.filter(o=>o.kar===k.id&&(o.status==='with_karigar'||(o.status==='on_hold'&&o.prev==='with_karigar'))).sort((a,b)=>cmp(a.due,b.due));
+const notSent=k=>st.orders.filter(o=>o.kar===k.id&&o.status==='booked').sort((a,b)=>cmp(a.due,b.due));
+function vKarigars(){
+  const f=ui.kf,form=f?`<section class="panel" style="margin-bottom:16px"><h2>Add karigar</h2><div class="form">${inp('Name','kf.name')}${inp('Phone','kf.phone',{tel:1})}${f.err?`<p class="err full">${esc(f.err)}</p>`:''}<div class="actions full"><button class="btn pri" data-a="karsave"${dis()}>Save karigar</button><button class="btn" data-a="karno">Cancel</button></div></div></section>`:'';
+  return `<div class="ph"><h1>Karigars</h1>${isOwner()&&!f?`<button class="btn" data-a="karopen"${dis()}>Add karigar</button>`:''}</div>${form}
+  <div class="panel scroll"><table class="stack"><thead><tr><th>Karigar</th><th>Phone</th><th class="num">Has now</th><th class="num">Late</th><th class="num">Not sent yet</th></tr></thead><tbody>${st.karigars.map(k=>{const n=withNow(k),lt=n.filter(lateShop).length;return `<tr class="click" data-a="kar" data-id="${k.id}"><td><b>${esc(k.name)}</b></td><td class="nowrap">${esc(k.phone)}</td><td class="num">${n.length||'—'}</td><td class="num${lt?' late':''}">${lt||'—'}</td><td class="num">${notSent(k).length||'—'}</td></tr>`}).join('')||'<tr><td colspan="5" class="emptytd">No karigars yet.</td></tr>'}</tbody></table></div>`;
+}
+function vKarigar(){
+  const k=kar(ui.id);if(!k)return empty('Karigar not found.');
+  return `<a href="#karigars" class="link back" data-a="go" data-v="karigars">← Karigars</a>
+  <div class="ph"><div><h1>${esc(k.name)}</h1><p class="sub">${esc(k.phone)}</p></div></div>
+  <div class="cols"><section class="panel"><h2>Has now</h2>${withNow(k).map(o=>row(o)).join('')||empty('Nothing with this karigar right now.')}</section><section class="panel"><h2>Assigned, not sent yet</h2>${notSent(k).map(o=>row(o)).join('')||empty('Nothing waiting to be sent.')}</section></div>`;
+}
+
+function vSetup(){
+  if(!isOwner())return empty('Only the owner can open Settings.');
+  const f=ui.sf,form=f?`<div class="form">${inp('Name','sf.name')}${inp('4-digit PIN','sf.pin',{num:1})}${f.err?`<p class="err full">${esc(f.err)}</p>`:''}<div class="actions full"><button class="btn pri" data-a="staffsave"${dis()}>Save</button><button class="btn" data-a="staffno">Cancel</button></div></div>`:'';
+  return `<div class="ph"><h1>Settings</h1></div>
+  <div class="cols"><section class="panel"><h2>Staff${f?'':` <button class="link" data-a="staffopen"${dis()}>Add staff</button>`}</h2>${form}<div class="scroll"><table><thead><tr><th>Name</th><th>Role</th><th>PIN</th><th></th></tr></thead><tbody>${st.staff.map(p=>`<tr><td><b>${esc(p.name)}</b></td><td>${p.role==='owner'?'Owner':'Staff'}</td><td class="mono">••••</td><td class="num">${p.role==='owner'?'':`<button class="link danger" data-a="staffrm" data-id="${p.id}"${dis()}>Remove</button>`}</td></tr>`).join('')}</tbody></table></div></section>
+  <section class="panel"><h2>Backups</h2><ul class="hist">${[['On this PC','10:00 today'],['USB drive','10:00 today'],['Online copy','07:30 today'],['Restore test','passed on Monday']].map(([a,b])=>`<li class="bkrow"><span class="dot"></span><span><b>${a}</b> · ${b}</span></li>`).join('')}</ul><p class="hint pad">Sample status. In the real app this comes from the shop PC.</p></section></div>`;
+}
+
+function vSwitch(){
+  const s=ui.sw;if(!s)return '';
+  if(!s.pick)return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Switch staff"><h2>Who's using this device?</h2><div class="tiles">${st.staff.map(p=>`<button class="tile" data-a="swpick" data-id="${p.id}"><span class="av">${esc(p.name[0])}</span>${esc(p.name)}${p.role==='owner'?'<small>Owner</small>':''}</button>`).join('')}</div><p class="hint">Demo PINs: ${st.staff.map(p=>esc(p.name)+' '+esc(p.pin)).join(' · ')}</p><div class="actions"><button class="btn" data-a="swclose">Close</button></div></div>`;
+  const p=st.staff.find(x=>x.id===s.pick),key=n=>`<button class="key" data-a="swkey" data-n="${n}">${n}</button>`;
+  return `<div class="sheet" role="dialog" aria-modal="true" aria-label="Enter PIN"><h2>${esc(p.name)}, enter your PIN</h2><div class="pin" aria-label="${s.entry.length} of 4 digits">${[0,1,2,3].map(i=>`<span class="${i<s.entry.length?'on':''}"></span>`).join('')}</div>${s.err?`<p class="err" style="text-align:center">${esc(s.err)}</p>`:''}<div class="keys">${[1,2,3,4,5,6,7,8,9].map(key).join('')}<button class="key sm" data-a="swback">Delete</button>${key(0)}<button class="key sm" data-a="swclose">Cancel</button></div></div>`;
+}
+
+function render(){
+  const ae=document.activeElement,fo=ae&&ae.id;let ss=null,se=null;try{ss=ae.selectionStart;se=ae.selectionEnd}catch(_){}
+  const top=topOf(ui.view);
+  document.querySelectorAll('.nav a').forEach(a=>a.dataset.v===top?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('#setnav').hidden=!isOwner();
+  const nl=st.orders.filter(lateShop).length;$('#lcnt').textContent=nl?nl+' late':'';
+  $('#whoav').textContent=who()[0];$('#whon').textContent=who();
+  $('#net').classList.toggle('off',!st.online);$('#nett').textContent=st.online?'Connected':'Shop PC off';$('#banner').hidden=st.online;$('#newside').disabled=!st.online;
+  const V={today:vToday,orders:vOrders,order:vOrder,new:vNew,customers:vCustomers,customer:vCustomer,karigars:vKarigars,karigar:vKarigar,setup:vSetup};
+  $('#main').innerHTML=(V[ui.view]||vToday)();
+  const m=$('#modal');m.innerHTML=vSwitch();m.hidden=!ui.sw;
+  if(fo){const el=document.getElementById(fo);if(el&&el!==document.body){el.focus({preventScroll:true});try{if(ss!=null)el.setSelectionRange(ss,se)}catch(_){}}}
+}
+const reset=()=>Object.assign(ui,{confirm:null,delv:null,showPay:false,edit:null,kpick:'',kf:null,sf:null,busy:false});
+function go(v){reset();ui.view=v;if(MAINV.includes(v)&&location.hash.slice(1)!==v){try{location.hash=v}catch(_){}}render();$('#main').scrollTop=0}
+function openOrder(id){reset();ui.view='order';ui.id=id;ui.pay=payBlank();render();$('#main').scrollTop=0}
+
+function addPay(o,amt,method,ref){
+  const p={id:`${o.id}-P${o.pays.length+1}`,at:nowStamp(),by:who(),amt,method,ref:ref||''};
+  o.pays.push(p);log(o,payTxt(amt,method,ref));
+}
+const refUsed=(ref,m)=>{const r=ref.toLowerCase();for(const o of st.orders)for(const p of o.pays)if(!p.reverses&&p.method===m&&p.ref.trim().toLowerCase()===r)return o;return null};
+
+function saveOrder(){
+  const d=ui.draft;d.err='';
+  if(!st.online)return;
+  const m=digits(d.mobile);
+  if(m.length!==10){d.err="Enter the customer's 10-digit mobile number.";return render()}
+  if(!d.name.trim()){d.err="Enter the customer's name.";return render()}
+  if(!d.due){d.err='Choose a delivery date.';return render()}
+  const ws=d.items.map(i=>parseWt(i.wt));if(ws.some(w=>w==null)){d.err='A weight can have up to 3 decimals, like 10.456.';return render()}
+  const est=parseMoney(d.est),adv=parseMoney(d.adv);
+  if(est==null||adv==null){d.err='Amounts are numbers like 48500 or 48500.50.';return render()}
+  const ref=d.advR.trim();
+  if(adv>0&&ref&&d.advM!=='Cash'&&refUsed(ref,d.advM)){d.err=`This ${d.advM} reference is already saved on ${refUsed(ref,d.advM).id}. Not saved twice.`;return render()}
+  let c=st.customers.find(x=>digits(x.mobile)===m);
+  if(!c){c={id:'C-'+String(++st.seq.c).padStart(4,'0'),name:d.name.trim(),mobile:fmtMob(m),notes:''};st.customers.push(c)}
+  const o={id:'ORD-'+(++st.seq.o),cus:c.id,kar:d.kar||null,booked:TODAY,due:d.due,urgent:!!d.urgent,notes:d.notes.trim(),status:'booked',prev:null,items:d.items.map((it,i)=>({cat:it.cat,metal:it.metal,wt:ws[i],size:it.size.trim(),note:it.note.trim(),photo:it.photo})),est,final:null,pays:[],hist:[],by:who()};
+  log(o,'Order entered'+(o.kar?` · assigned to ${kar(o.kar).name}`:''),'booked');
+  if(adv>0)addPay(o,adv,d.advM,ref);
+  st.orders.push(o);ui.draft=null;reset();ui.view='order';ui.id=o.id;ui.pay=payBlank();
+  done(`${o.id} saved · shows on all devices`);
+}
+
+function stepTo(o,a){
+  if(!st.online||!o)return;
+  if((a==='cancel'||a==='reopen'||(a==='back'&&o.status==='delivered'))&&!isOwner())return toast('Only the owner can do that.');
+  if(a==='advance'&&o.status==='booked'&&!o.kar){if(!ui.kpick)return toast('Choose the karigar first.');o.kar=ui.kpick}
+  const n=nextState(o,a);if(!n)return;
+  const from=o.status;o.status=n.status;o.prev=n.prev;
+  const txt={advance:`${SL[from]} → ${SL[n.status]}`,back:`Moved back: ${SL[from]} → ${SL[n.status]}`,hold:'Put on hold',resume:`Resumed at ${SL[n.status]}`,cancel:'Order cancelled',reopen:`Reopened at ${SL[n.status]}`}[a];
+  log(o,txt+(a==='advance'&&n.status==='with_karigar'?` (${kar(o.kar).name})`:''),STEPS.includes(n.status)?n.status:null);
+  reset();
+  done(a==='advance'&&n.status==='ready'?'Ready. Call the customer.':'Saved · shows on all devices');
+}
+
+function deliver(o){
+  const x=ui.delv;x.err='';if(!st.online)return;
+  const f=x.final.trim()?parseMoney(x.final):null;
+  if(x.final.trim()&&!f){x.err='The final amount looks wrong. Use numbers like 48500 or 48500.50.';return render()}
+  const a=parseMoney(x.amt);if(a==null){x.err='The amount taken looks wrong.';return render()}
+  const ref=x.ref.trim();if(a>0&&ref&&x.method!=='Cash'&&refUsed(ref,x.method)){x.err=`This ${x.method} reference is already saved on ${refUsed(ref,x.method).id}. Not saved twice.`;return render()}
+  if(f&&f!==total(o)){log(o,`Final amount ${money(f)} (estimate was ${money(o.est)})`);o.final=f}
+  if(a>0)addPay(o,a,x.method,ref);
+  o.status='delivered';o.prev=null;log(o,'Ready → Delivered','delivered');
+  reset();const left=due(o);
+  done(left>0?`Delivered · ${money(left)} still due`:'Delivered · fully paid');
+}
+
+function savePay(o){
+  const p=ui.pay;p.err='';if(ui.busy||!st.online)return;
+  const a=parseMoney(p.amt);if(!a){p.err='Enter an amount, like 25000 or 25000.50.';return render()}
+  if(p.dir==='back'&&a>paid(o)){p.err=`Money back can't be more than what was paid (${money(paid(o))}).`;return render()}
+  const ref=p.ref.trim();if(ref&&p.method!=='Cash'&&refUsed(ref,p.method)){p.err=`This ${p.method} reference is already saved on ${refUsed(ref,p.method).id}. Not saved twice.`;return render()}
+  ui.busy=true;render();
+  setTimeout(()=>{addPay(o,p.dir==='back'?-a:a,p.method,ref);reset();done(p.dir==='back'?'Money back saved':'Payment saved · shows on all devices')},350);
+}
+
+function undoPay(o,pid){
+  if(!isOwner()||!st.online)return;
+  const p=o.pays.find(x=>x.id===pid);if(!p||undone(o).has(pid))return;
+  o.pays.push({id:`${o.id}-P${o.pays.length+1}`,at:nowStamp(),by:who(),amt:-p.amt,method:p.method,ref:'',reverses:pid});
+  log(o,`Undid ${payTxt(p.amt,p.method,p.ref)} (entered ${fmtStamp(p.at)})`);
+  done('Payment undone · the original stays on record');
+}
+
+function saveEdit(o){
+  const e=ui.edit;e.err='';if(!st.online)return;
+  if(!e.due){e.err='Choose a delivery date.';return render()}
+  if(e.due!==o.due){log(o,`Delivery date ${fmtD(o.due)} → ${fmtD(e.due)}`);o.due=e.due}
+  if((e.kar||null)!==o.kar){log(o,`Karigar: ${kar(o.kar)?.name||'not set'} → ${kar(e.kar)?.name||'not set'}`);o.kar=e.kar||null}
+  if(!!e.urgent!==o.urgent){o.urgent=!!e.urgent;log(o,o.urgent?'Marked urgent':'No longer urgent')}
+  if(e.notes.trim()!==o.notes){o.notes=e.notes.trim();log(o,'Notes changed')}
+  reset();done('Details saved');
+}
+
+function saveKar(){
+  const f=ui.kf;f.err='';if(!isOwner()||!st.online)return;
+  if(!f.name.trim()){f.err="Enter the karigar's name.";return render()}
+  st.karigars.push({id:'K-'+String(++st.seq.k).padStart(2,'0'),name:f.name.trim(),phone:fmtMob(f.phone)});
+  reset();done('Karigar added');
+}
+function saveStaff(){
+  const f=ui.sf;f.err='';if(!isOwner()||!st.online)return;
+  if(!f.name.trim()){f.err='Enter a name.';return render()}
+  if(st.staff.some(p=>p.name.toLowerCase()===f.name.trim().toLowerCase())){f.err='Someone already has that name. Add a surname or initial.';return render()}
+  if(!/^\d{4}$/.test(f.pin.trim())){f.err='The PIN is 4 digits.';return render()}
+  st.staff.push({id:'S'+(++st.seq.s),name:f.name.trim(),role:'staff',pin:f.pin.trim()});
+  reset();done(`${f.name.trim()} can now sign in`);
+}
+function pinKey(n){
+  const s=ui.sw;if(!s||!s.pick||s.entry.length>=4)return;
+  s.entry+=n;s.err='';
+  if(s.entry.length<4)return render();
+  const p=st.staff.find(x=>x.id===s.pick);
+  if(p&&p.pin===s.entry){st.me=p.id;ui.sw=null;if(ui.view==='setup'&&p.role!=='owner')ui.view='today';done(`Signed in as ${p.name}`)}
+  else{s.entry='';s.err='Wrong PIN. Try again.';render()}
+}
+function photo(el){
+  const f=el.files&&el.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{const img=new Image();img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),cv=document.createElement('canvas');cv.width=Math.round(img.width*k);cv.height=Math.round(img.height*k);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);setPath(el.dataset.photo,cv.toDataURL('image/jpeg',.8));render()};img.onerror=()=>toast("That file isn't a photo this browser can open.");img.src=r.result};
+  r.readAsDataURL(f);
+}
+function search(v){
+  const q=v.trim().toLowerCase(),r=$('#res');if(q.length<2){r.hidden=true;return}
+  const os=st.orders.filter(o=>match(o,q)).sort(sortO).slice(0,6),cs=st.customers.filter(c=>cmatch(c,q)).slice(0,4);
+  r.innerHTML=((os.length?'<div class="rh">Orders</div>'+os.map(o=>`<button data-a="open" data-id="${o.id}"><span><b>${esc(cus(o.cus).name)}</b> <span class="mono">${o.id}</span><br><span class="hint">${esc(itemsTxt(o))}</span></span><span>${chip(o)}</span></button>`).join(''):'')+(cs.length?'<div class="rh">Customers</div>'+cs.map(c=>`<button data-a="cus" data-id="${c.id}"><span><b>${esc(c.name)}</b><br><span class="hint">${esc(fmtMob(c.mobile))}</span></span><span class="hint">${openCount(c)} open</span></button>`).join(''):''))||'<div class="rh">Nothing found.</div>';
+  r.hidden=false;
+}
+
+function act(a,t){
+  const o=ui.view==='order'?ord(ui.id):null,ds=t?t.dataset:{};
+  switch(a){
+    case 'go':go(ds.v);break;
+    case 'new':ui.draft=newDraft();go('new');break;
+    case 'newfor':ui.draft=newDraft(cus(ds.id));go('new');break;
+    case 'open':openOrder(ds.id);break;
+    case 'cus':reset();ui.view='customer';ui.id=ds.id;render();$('#main').scrollTop=0;break;
+    case 'kar':reset();ui.view='karigar';ui.id=ds.id;render();$('#main').scrollTop=0;break;
+    case 'filter':ui.filter=ds.f;go('orders');break;
+    case 'net':st.online=!st.online;persist();render();toast(st.online?'Back in touch with the shop PC':'Demo: the shop PC is off. Saving is paused.');break;
+    case 'reset':st=seed();Object.assign(ui,{view:'today',id:null,draft:null,filter:'open',lq:'',cq:'',sw:null});reset();done('Sample data restored');break;
+    case 'who':ui.sw={pick:null,entry:'',err:''};render();break;
+    case 'swpick':ui.sw.pick=ds.id;ui.sw.entry='';ui.sw.err='';render();break;
+    case 'swkey':pinKey(ds.n);break;
+    case 'swback':ui.sw.entry=ui.sw.entry.slice(0,-1);render();break;
+    case 'swclose':ui.sw=null;render();break;
+    case 'additem':ui.draft.items.push(blankItem());render();break;
+    case 'rmitem':ui.draft.items.splice(+ds.i,1);render();break;
+    case 'rmphoto':ui.draft.items[+ds.i].photo=null;render();break;
+    case 'duein':ui.draft.due=addDays(+ds.n);render();break;
+    case 'chip':setPath(ds.k,ds.v);if(ds.k==='pay.dir'&&ui.pay.dir==='back'&&ui.pay.method==='Old gold')ui.pay.method='Cash';render();break;
+    case 'save':saveOrder();break;
+    case 'cancelnew':ui.draft=null;go('today');break;
+    case 'adv':stepTo(o,'advance');break;
+    case 'back':stepTo(o,'back');break;
+    case 'hold':stepTo(o,'hold');break;
+    case 'resume':stepTo(o,'resume');break;
+    case 'reopen':stepTo(o,'reopen');break;
+    case 'cancel':ui.confirm='cancel';render();break;
+    case 'cancelyes':stepTo(o,'cancel');break;
+    case 'keep':ui.confirm=null;render();break;
+    case 'delv':ui.delv={final:'',amt:due(o)>0?rupeesStr(due(o)):'',method:'Cash',ref:'',err:''};render();break;
+    case 'delvno':ui.delv=null;render();break;
+    case 'delvsave':deliver(o);break;
+    case 'payopen':ui.showPay=true;ui.pay=payBlank();render();break;
+    case 'payclose':ui.showPay=false;render();break;
+    case 'paysave':savePay(o);break;
+    case 'undo':undoPay(o,ds.p);break;
+    case 'edit':ui.edit={due:o.due,kar:o.kar||'',urgent:o.urgent,notes:o.notes||'',err:''};render();break;
+    case 'editno':ui.edit=null;render();break;
+    case 'editsave':saveEdit(o);break;
+    case 'karopen':ui.kf={name:'',phone:'',err:''};render();break;
+    case 'karno':ui.kf=null;render();break;
+    case 'karsave':saveKar();break;
+    case 'staffopen':ui.sf={name:'',pin:'',err:''};render();break;
+    case 'staffno':ui.sf=null;render();break;
+    case 'staffsave':saveStaff();break;
+    case 'staffrm':if(isOwner()&&st.online){const p=st.staff.find(x=>x.id===ds.id);if(p&&p.role!=='owner'){st.staff=st.staff.filter(x=>x!==p);done(`${p.name} removed`)}}break;
+  }
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a]');
+  if(!e.target.closest('.search'))$('#res').hidden=true;
+  if(!t||t.disabled)return;
+  if(t.tagName==='A')e.preventDefault();
+  if(t.closest('#res')){$('#gq').value='';$('#res').hidden=true}
+  act(t.dataset.a,t);
+});
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.id==='gq'){search(el.value);return}
+  const k=el.dataset.k;if(!k)return;
+  setPath(k,el.type==='checkbox'?el.checked:el.value);
+  if(k==='draft.mobile'){const d=ui.draft,m=digits(d.mobile),c=m.length===10?st.customers.find(x=>digits(x.mobile)===m):null;if(c&&(!d.name.trim()||d.autoName)){d.name=c.name;d.autoName=true}else if(!c&&d.autoName){d.name='';d.autoName=false}}
+  if(k==='draft.name')ui.draft.autoName=false;
+  if(el.dataset.live||el.tagName==='SELECT')render();
+});
+document.addEventListener('change',e=>{if(e.target.dataset.photo)photo(e.target)});
+addEventListener('keydown',e=>{
+  if(ui.sw){if(ui.sw.pick&&/^\d$/.test(e.key)){e.preventDefault();pinKey(e.key)}else if(ui.sw.pick&&e.key==='Backspace'){ui.sw.entry=ui.sw.entry.slice(0,-1);render()}else if(e.key==='Escape'){ui.sw=null;render()}return}
+  const tag=document.activeElement?.tagName||'';
+  if(e.key==='F2'){e.preventDefault();if(st.online)act('new',null)}
+  else if(e.key==='/'&&!/INPUT|SELECT|TEXTAREA/.test(tag)){e.preventDefault();$('#gq').focus()}
+  else if(e.key==='Escape')$('#res').hidden=true;
+  else if(e.key==='Enter'&&e.target.id==='gq'){const b=$('#res button');if(b)b.click()}
+});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(MAINV.includes(h)&&h!==topOf(ui.view)){reset();ui.view=h;render()}});
+
+function start(data){
+  const hs=data&&data.st?(valid(data.st)?data.st:validV2(data.st)?conv(data.st):null):null;
+  st=hs||load()||seed();
+  if(hs&&valid(data.st)&&data.ui)Object.assign(ui,{view:data.ui.view||'today',id:data.ui.id??null,filter:data.ui.filter||'open',draft:data.ui.draft??null});
+  else{const h=location.hash.slice(1);if(MAINV.includes(h))ui.view=h}
+  if(ui.view==='setup'&&!isOwner())ui.view='today';
+  if(['order','customer','karigar'].includes(ui.view)&&!ui.id)ui.view='today';
+  persist();render();
+}
+window.claude?.hot?.snapshot?.(()=>({st,ui:{view:ui.view,id:ui.id,filter:ui.filter,draft:ui.draft}}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

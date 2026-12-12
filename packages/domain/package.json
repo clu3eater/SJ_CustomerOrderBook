@@ -1,0 +1,14 @@
+{
+  "name": "@jcoms/domain",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared business rules: money, weights, rates, order status, balances. Used by both the server and the screens.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  }
+}

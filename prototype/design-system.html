@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JCOMS design system</title>
+<meta name="claude:search" content="A design system reference for a jewellery shop's internal order book app. It shows the Royal Burgundy colour tokens in light and dark with their contrast ratios, the Inter type scale, Lucide icons, step chips and every shared part, then each screen (Today, order, new order, orders, customer, karigars, settings, sign-in) as a working mock-up. Swiss-modernist style: oxblood menu, warm ivory pages, antique gold accents, lines instead of boxes. Similar to a style guide or UI kit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&display=swap">
+<style>
+/* VOICE work: a calm reference the developer builds from and the owner can look through
+   IDEA a Swiss type-specimen sheet for the shop's order book: grid, rules, big figures
+   PICTURE the working Today screen at full size first, then every screen and part
+   COLOUR warm ivory ground, ink, Oxblood as the one strong colour, antique gold only on oxblood
+   TYPE Inter throughout (Display optical size for titles and figures)
+   LAYOUT oxblood title band, Today screen full width, section links, then screens, colour, type, parts, icons, words */
+:root{color-scheme:light dark;
+--page:light-dark(#F8F4ED,#171413);--surface:light-dark(#FDFBF7,#1F1B1A);--surface-2:light-dark(#EFE8DF,#2A2523);
+--rule:light-dark(#DDD3CA,#3A3431);--field:light-dark(#8E847C,#7D736C);--ink:light-dark(#292522,#F3EEE6);--ink-2:light-dark(#625A54,#B3A99F);
+--brand:light-dark(#542C36,#9C5466);--brand-hover:light-dark(#45232C,#8A4657);--on-brand:light-dark(#FDFBF7,#FFFFFF);--sidebar:light-dark(#542C36,#2B161C);--side-current:light-dark(#45232C,#3D2028);
+--side-ink:light-dark(#F8F4ED,#F3EEE6);--side-ink-2:light-dark(#CDB9BE,#C2AEB3);--gold:light-dark(#AD9363,#C9AF7E);--gold-ink:light-dark(#7A6438,#D4BC8E);
+--success:light-dark(#2F5E45,#8CC7A3);--on-success:light-dark(#FDFBF7,#171413);--warning:light-dark(#8A5A0B,#E2B15C);--danger:light-dark(#B3261E,#F2877A);
+--focus:light-dark(#542C36,#C9AF7E);--current:light-dark(#542C36,#C9AF7E)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4,h5,p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.wrap{max-width:1272px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px))}
+.hero{background:var(--sidebar);color:var(--side-ink);padding:40px 0 32px}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:32px;align-items:end}
+.hero h1{font-size:clamp(36px,5vw,52px);line-height:1.05;letter-spacing:-.02em;font-weight:700}
+.hero p{color:var(--side-ink-2);margin-top:12px;max-width:34em}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px 24px;margin:0;border-top:2px solid var(--gold);padding-top:12px}
+.facts dt{font-size:13px;color:var(--side-ink-2)}
+.facts dd{margin:2px 0 0;font-weight:600}
+.bar{position:sticky;top:0;z-index:20;background:var(--page);border-bottom:1px solid var(--rule)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-block:10px}
+.links{display:flex;gap:4px 20px;overflow-x:auto;flex:1 1 auto}
+.links a{flex:none;color:var(--ink);text-decoration:none;font-weight:500;padding:6px 0;border-bottom:2px solid transparent}
+.links a:hover{border-bottom-color:var(--brand)}
+.mode{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.opt{height:40px;padding:0 14px;border:1px solid var(--field);background:var(--surface);color:var(--ink);cursor:pointer;font-weight:500}
+.opt[aria-checked=true],.opt[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.opt.sm{height:32px;padding:0 10px;font-size:13px}
+.band{padding:48px 0}
+.band+.band{padding-top:0}
+.sh{border-top:2px solid var(--ink);padding-top:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px 32px;margin-bottom:24px}
+.sh h2{font-size:28px;line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.sh p{color:var(--ink-2);max-width:44em}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:4px 32px;margin:40px 0 12px}
+.cap h3{font-size:18px;line-height:1.3;font-weight:600}
+.cap p{color:var(--ink-2);font-size:14px}
+.note-s{font-size:13px;color:var(--ink-2);margin-top:12px}
+/* figures line up; only on numbers, because Inter's tabular set also widens hyphens */
+.num,.amt,.when,.kpi b,.ms dd,.pa,.inp,.sw,.tel,.fig{font-variant-numeric:tabular-nums}
+/* ---------- the app, inside a frame that answers to its own width ---------- */
+.frame{container-type:inline-size;border:1px solid var(--field)}
+.frame[data-mode=light]{color-scheme:light}
+.frame[data-mode=dark]{color-scheme:dark}
+.frame.ipad{max-width:820px}
+.frame.dialog-f{max-width:560px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--page);color:var(--ink);min-height:560px}
+.side{background:var(--sidebar);color:var(--side-ink);display:flex;flex-direction:column;gap:2px;padding:20px 12px}
+.brand{padding:0 8px;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.brand span{display:block;font-size:13px;font-weight:400;color:var(--side-ink-2);letter-spacing:0}
+.newb{display:flex;align-items:center;gap:8px;height:44px;margin:16px 0 12px;padding:0 12px;border:0;background:var(--side-ink);color:var(--sidebar);font-weight:600;cursor:pointer}
+.newb kbd{margin-left:auto;font:500 13px Inter,sans-serif;color:var(--sidebar);opacity:.75}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{position:relative;display:flex;align-items:center;gap:10px;height:40px;padding:0 12px;color:var(--side-ink);text-decoration:none;font-weight:500;white-space:nowrap}
+.nav a:hover{background:var(--side-current)}
+.nav a[aria-current=page]{background:var(--side-current);font-weight:600}
+.nav a[aria-current=page]::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:var(--gold)}
+.nav a:focus-visible,.newb:focus-visible{outline-color:var(--gold)}
+.who{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--side-current);font-size:13px;color:var(--side-ink-2)}
+.who b{display:block;color:var(--side-ink);font-size:15px}
+.who button{margin-top:8px;display:inline-flex;gap:6px;align-items:center;height:32px;padding:0 10px;background:none;border:1px solid var(--side-ink-2);color:var(--side-ink);cursor:pointer}
+.main{display:flex;flex-direction:column;min-width:0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 32px;background:var(--surface);border-bottom:1px solid var(--rule)}
+.search{flex:1 1 220px;max-width:480px;display:flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--field);background:var(--surface);color:var(--ink-2)}
+.search kbd{margin-left:auto;font:500 13px Inter,sans-serif;border:1px solid var(--rule);padding:0 6px}
+.conn{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink-2);margin-left:auto}
+.conn .ic{color:var(--success)}
+.conn.off .ic{color:var(--danger)}
+.btn.newtop{display:none}
+.offline{display:flex;gap:8px;align-items:center;padding:10px 32px;font-size:14px;background:color-mix(in srgb,var(--danger) 10%,var(--surface));border-bottom:1px solid var(--rule)}
+.offline .ic{color:var(--danger)}
+.body{padding:28px 32px 40px;display:grid;gap:28px;align-content:start}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px 24px}
+.ph .t{font-size:32px;line-height:1.1;letter-spacing:-.02em;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.ph .t .chip{letter-spacing:0}
+.sub{color:var(--ink-2);font-size:14px;margin-top:6px}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-size:14px;font-weight:500;text-decoration:none;margin-bottom:-16px}
+.bk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--success);font-weight:500}
+.cols{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 40px;align-items:start}
+.col{display:grid;gap:28px}
+.sec{border-top:2px solid var(--ink);padding-top:8px}
+.sec>h5{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;font-weight:600;margin-bottom:4px}
+.sec>h5 .h{font-weight:400;color:var(--ink-2);margin-right:auto}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:2px solid var(--ink)}
+.kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 16px 14px 0;border:0;border-right:1px solid var(--rule);background:none;text-align:left;cursor:pointer}
+.kpi+.kpi{padding-left:16px}
+.kpi:last-child{border-right:0}
+.kpi b{font-size:clamp(24px,3vw,32px);line-height:1.1;font-weight:600;letter-spacing:-.01em;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.kpi span{font-size:13px;color:var(--ink-2)}
+.kpi.bad b{color:var(--danger)}
+.kpi.bad .ic{width:22px;height:22px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 16px;padding:11px 0;border-bottom:1px solid var(--rule);color:inherit;text-decoration:none}
+.row:hover{background:var(--surface-2)}
+.row .nm{font-weight:600}
+.row .nm small{font-weight:400;color:var(--ink-2);font-size:13px;margin-left:6px}
+.row .meta{font-size:13px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.row .rt{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.row .amt{font-weight:600;white-space:nowrap}
+.tel{display:inline-flex;align-items:center;gap:4px}
+.tel .ic{width:16px;height:16px}
+.row .when{font-size:13px;color:var(--ink-2);white-space:nowrap}
+.empty{padding:12px 0;color:var(--ink-2);font-size:14px}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;font-size:13px;font-weight:500;line-height:1;border:1px solid transparent;white-space:nowrap}
+.c-booked{color:var(--ink-2);border-color:var(--field)}
+.c-with_karigar{color:var(--ink);background:var(--surface-2)}
+.c-ready{color:var(--success);border-color:var(--success)}
+.c-delivered{color:var(--on-success);background:var(--success)}
+.c-on_hold{color:var(--warning);background:color-mix(in srgb,var(--warning) 12%,var(--surface))}
+.c-cancelled{color:var(--ink-2);border:1px dashed var(--field);text-decoration:line-through}
+.late{display:inline-flex;align-items:center;gap:4px;color:var(--danger);font-size:13px;font-weight:500;white-space:nowrap}
+.late .ic{width:16px;height:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:1px solid var(--field);background:var(--surface);color:var(--ink);font-weight:500;white-space:nowrap;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--surface-2)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.btn.pri:hover{background:var(--brand-hover);border-color:var(--brand-hover)}
+.btn.dan{color:var(--danger);border-color:var(--danger)}
+.btn.q{border-color:transparent;background:none;padding:0 8px}
+.btn.big{height:52px;padding:0 24px;font-size:16px;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.busy{cursor:progress}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.acts .apart{margin-left:auto}
+.link{background:none;border:0;padding:0;color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--brand);text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer}
+.link.dan{text-decoration-color:currentColor}
+.link.dan{color:var(--danger)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.steps li{border-top:4px solid var(--rule);padding-top:8px;font-size:14px;color:var(--ink-2)}
+.steps li small{display:block;font-size:13px;color:var(--ink-2);margin-top:2px}
+.steps li.done{border-top-color:var(--ink);color:var(--ink)}
+.steps li.cur{border-top-color:var(--current);color:var(--ink);font-weight:600}
+.steps li.cur small{font-weight:400}
+.steps li.held{border-top-color:var(--warning);border-top-style:dashed}
+.note{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;font-size:14px;background:var(--surface-2)}
+.note .ic{margin-top:1px}
+.note.bad{background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
+.note.bad .ic{color:var(--danger)}
+.note.warn{background:color-mix(in srgb,var(--warning) 12%,var(--surface))}
+.note.warn .ic{color:var(--warning)}
+.ms{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 0;margin:4px 0 0}
+.ms dt{color:var(--ink-2)}
+.ms dd{margin:0;padding-left:16px;text-align:right;white-space:nowrap}
+.ms .dl{display:flex;align-items:flex-end;font-weight:600;color:var(--ink);padding-top:8px;border-top:1px solid var(--rule)}
+.ms .dv{font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-.01em;padding-top:8px;border-top:1px solid var(--rule)}
+.ms .dv.ok,.ms .dl.ok{color:var(--success)}
+.ms .dv.bad,.ms .dl.bad{color:var(--danger)}
+.pays{list-style:none;margin:12px 0 0;padding:0}
+.pays li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule);font-size:14px}
+.pays .pa{font-weight:600;white-space:nowrap}
+.pays .h{display:block;font-size:13px;color:var(--ink-2)}
+.pays li.undone .pa{text-decoration:line-through;color:var(--ink-2)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 20px;margin:4px 0 0;font-size:14px}
+.kv dt{color:var(--ink-2)}
+.kv dd{margin:0}
+.hist{list-style:none;margin:0;padding:0;font-size:14px}
+.hist li{padding:8px 0;border-top:1px solid var(--rule)}
+.hist li:first-child{border-top:0}
+.hist .h{display:block;font-size:13px;color:var(--ink-2)}
+.item{display:flex;gap:12px;align-items:flex-start;padding:10px 0}
+.thumb{width:64px;height:64px;flex:none;display:grid;place-items:center;background:var(--surface-2);color:var(--gold-ink)}
+.thumb svg{width:36px;height:36px;fill:none;stroke:currentColor;stroke-width:1.5}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:16px 20px;align-items:start;padding-top:8px}
+.form .full{grid-column:1/-1}
+.fld{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.inp{display:flex;align-items:center;height:44px;border:1px solid var(--field);background:var(--surface);color:var(--ink);font-size:16px;font-weight:400}
+.inp span{padding:0 12px;flex:1;white-space:nowrap;overflow:hidden}
+.inp .af{flex:none;padding:0 0 0 12px;color:var(--ink-2)}
+.inp .af.suf{padding:0 12px 0 0}
+.inp.num span{text-align:right}
+.inp.ph span{color:var(--ink-2)}
+.inp.sel::after{content:"";width:8px;height:8px;margin-right:14px;border-right:1.5px solid var(--ink-2);border-bottom:1.5px solid var(--ink-2);transform:rotate(45deg) translateY(-3px)}
+.inp.err{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.inp.focus{outline:2px solid var(--focus);outline-offset:2px}
+.fld .opt,.fld .btn{font-size:15px;font-weight:500}
+.msg{font-size:13px;font-weight:400;color:var(--ink-2)}
+.msg.err{color:var(--danger);display:flex;gap:4px;align-items:center}
+.msg.err .ic{width:16px;height:16px}
+.chk{display:flex;align-items:center;gap:10px;height:44px;font-size:15px;font-weight:400;color:var(--ink)}
+.box{width:20px;height:20px;border:1.5px solid var(--field);background:var(--surface);display:grid;place-items:center}
+.box.on{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.box .ic{width:14px;height:14px;stroke-width:2.5}
+.known{grid-column:1/-1;font-size:14px;padding:8px 12px;background:var(--surface-2)}
+.sum{font-size:14px;padding:10px 12px;background:var(--surface-2)}
+.foot{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters .opt span{font-weight:400;margin-left:6px}
+.tblw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:13px;font-weight:600;color:var(--ink-2);padding:8px 12px 8px 0;border-bottom:1px solid var(--ink);white-space:nowrap}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+tbody tr:hover td{background:var(--surface-2)}
+.num{text-align:right;white-space:nowrap}
+td .h{display:block;font-size:13px;color:var(--ink-2)}
+td.dl{color:var(--danger)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border:1px solid var(--field);background:var(--surface);cursor:pointer;text-align:left;font-weight:600}
+.tile[aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.tile .av{width:40px;height:40px;display:grid;place-items:center;background:var(--brand);color:var(--on-brand);font-size:18px}
+.tile small{font-weight:400;color:var(--ink-2);font-size:13px}
+.pin{display:flex;gap:16px;justify-content:center;margin:16px 0}
+.pin i{width:16px;height:16px;border:1.5px solid var(--ink);border-radius:50%}
+.pin i.on{background:var(--ink)}
+.keys{display:grid;grid-template-columns:repeat(3,64px);gap:10px;justify-content:center}
+.key{height:64px;border:1px solid var(--field);background:var(--surface);font-size:24px;font-weight:500;cursor:pointer}
+.key.sm{font-size:14px}
+.sheet{background:var(--surface);border:1px solid var(--ink);padding:24px;display:grid;gap:16px;align-content:start}
+.sheet h5{font-size:18px;font-weight:600}
+.scrim{background:color-mix(in srgb,var(--ink) 40%,transparent);padding:32px 16px;display:grid;place-items:center;min-height:520px}
+@container (max-width:999px){
+.app{grid-template-columns:minmax(0,1fr);min-height:0}
+.side{flex-direction:row;align-items:center;gap:4px;padding:0 8px;overflow-x:auto;min-height:56px}
+.brand{padding:0 12px 0 8px;font-size:16px}
+.brand span,.newb,.who{display:none}
+.nav{flex-direction:row;flex:none}
+.nav a,.brand{flex:none}
+.nav a{height:56px}
+.nav a[aria-current=page]::before{left:12px;right:12px;top:auto;bottom:0;width:auto;height:3px}
+.top{padding:10px 20px}
+.btn.newtop{display:inline-flex}
+.conn{margin-left:0}
+.body{padding:20px}
+.offline{padding:10px 20px}
+.cols{display:flex;flex-direction:column;align-items:stretch}
+.cols>.col{display:contents}
+.first{order:-1}
+}
+@container (max-width:599px){
+.nav a{padding:0 10px}
+.nav a .ic{display:none}
+.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi:nth-child(2){border-right:0}
+.kpi:nth-child(3){padding-left:0}
+.kpi:nth-child(n+3){border-top:1px solid var(--rule)}
+.steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}
+.stack thead{display:none}
+.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--rule)}
+.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}
+.stack td .h{display:inline;margin-left:8px}
+.stack td::before{content:attr(data-l);color:var(--ink-2);font-size:13px;text-align:left;flex:none}
+}
+/* ---------- reference parts of this page ---------- */
+.pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--field)}
+.pal div{padding:96px 12px 12px;font-size:13px}
+.pal b{display:block;font-size:15px}
+.tokw{overflow-x:auto}
+.tok td{vertical-align:middle}
+.sw{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px}
+.sw i{width:28px;height:28px;border:1px solid var(--rule)}
+.pass{color:var(--success);font-weight:600}
+.fail{color:var(--danger);font-weight:600}
+.typ{display:grid;gap:0}
+.typ div{display:grid;grid-template-columns:10em minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--rule)}
+.typ dt,.typ .k{font-size:13px;color:var(--ink-2)}
+.space{display:grid;gap:6px}
+.space div{display:grid;grid-template-columns:4em minmax(0,1fr);gap:12px;align-items:center;font-size:13px;color:var(--ink-2)}
+.space i{display:block;height:16px;background:var(--brand)}
+.lines{display:grid;gap:18px;font-size:13px;color:var(--ink-2)}
+.lines div{padding-top:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:40px 40px}
+.part{border-top:2px solid var(--ink);padding-top:8px;display:grid;gap:12px;align-content:start}
+.part>h3{font-size:13px;font-weight:600}
+.part>p{font-size:13px;color:var(--ink-2)}
+.toast{justify-self:start;display:inline-flex;align-items:center;gap:8px;padding:12px 16px;background:var(--ink);color:var(--page);font-size:14px;border:1px solid var(--ink)}
+.toast .ic{color:var(--page)}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));border-top:1px solid var(--rule)}
+.icons div{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.icons .ic{width:24px;height:24px}
+.icons small{display:block;font-size:13px;color:var(--ink-2)}
+.words td:first-child{font-weight:600}
+.end{border-top:2px solid var(--ink);padding:16px 0 48px;color:var(--ink-2);font-size:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px}
+@media(max-width:900px){.hero .wrap,.sh,.cap,.grid2,.end{grid-template-columns:minmax(0,1fr)}.pal{grid-template-columns:repeat(3,minmax(0,1fr))}.pal div{padding-top:64px}}
+@media(max-width:600px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.typ div{grid-template-columns:minmax(0,1fr);gap:4px}.band{padding:32px 0}table{font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.btn,.opt,.row,.nav a,.kpi{transition:background-color .12s ease-out,color .12s ease-out}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-calendar-check" viewBox="0 0 24 24"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="m9 15 2 2 4-4"/></symbol><symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol><symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="i-hammer" viewBox="0 0 24 24"><path d="m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol><symbol id="i-indian-rupee" viewBox="0 0 24 24"><path d="m14 20-8-8h4c5.333 0 5.333-8 0-8"/><path d="M6 4h12"/><path d="M6 8h12"/></symbol><symbol id="i-hand-coins" viewBox="0 0 24 24"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z"/><circle cx="12" cy="13" r="3"/></symbol><symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol><symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></symbol><symbol id="i-users-round" viewBox="0 0 24 24"><path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/></symbol><symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 9-5.5 5.5L8 12"/></symbol><symbol id="i-package-check" viewBox="0 0 24 24"><path d="M12 22V12"/><path d="m16 17 2 2 4-4"/><path d="M21 11.127V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.729l7 4a2 2 0 0 0 2 .001l1.32-.753"/><path d="M3.29 7 12 12l8.71-5"/><path d="m7.5 4.27 8.997 5.148"/></symbol><symbol id="i-undo-2" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></symbol><symbol id="i-circle-pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/></symbol><symbol id="i-circle-play" viewBox="0 0 24 24"><path d="M9 9.003a1 1 0 0 1 1.517-.859l4.997 2.997a1 1 0 0 1 0 1.718l-4.997 2.997A1 1 0 0 1 9 14.996z"/><circle cx="12" cy="12" r="10"/></symbol><symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol><symbol id="i-rotate-ccw" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="i-clock-alert" viewBox="0 0 24 24"><path d="M12 6v6l4 2"/><path d="M20 12v5"/><path d="M20 21h.01"/><path d="M21.25 8.2A10 10 0 1 0 16 21.16"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/></symbol><symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol><symbol id="i-database-backup" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 12a9 3 0 0 0 5 2.69"/><path d="M21 9.3V5"/><path d="M3 5v14a9 3 0 0 0 6.47 2.88"/><path d="M12 12v4h4"/><path d="M13 20a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L12 16"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></symbol><symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol><symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></symbol><symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol></defs></svg>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>JCOMS design system</h1>
+      <p>The look of the shop's order book on the 3 PCs and the iPad: Royal Burgundy colours in a Swiss-modernist style. Every screen below is drawn with the same tokens and parts the app is built from.</p>
+    </div>
+    <dl class="facts">
+      <div><dt>Palette</dt><dd>Royal Burgundy</dd></div>
+      <div><dt>Style</dt><dd>Swiss modernism</dd></div>
+      <div><dt>Typeface</dt><dd>Inter, stored in the app</dd></div>
+      <div><dt>Icons</dt><dd>Lucide, 1.5 stroke</dd></div>
+      <div><dt>Built with</dt><dd>Tailwind v4 + shadcn/ui</dd></div>
+      <div><dt>Contrast</dt><dd>WCAG AA, light and dark</dd></div>
+    </dl>
+  </div>
+</header>
+
+<nav class="bar" aria-label="Sections">
+  <div class="wrap">
+    <div class="links">
+      <a href="#screens">Screens</a><a href="#colour">Colour</a><a href="#type">Type</a><a href="#space">Space and lines</a><a href="#parts">Parts</a><a href="#icons">Icons</a><a href="#words">Words</a>
+    </div>
+    <div class="mode"><span id="mode-l">Screens shown in</span>
+      <div class="seg" role="radiogroup" aria-labelledby="mode-l">
+        <button class="opt sm" role="radio" aria-checked="true" data-mode="">Page theme</button>
+        <button class="opt sm" role="radio" aria-checked="false" data-mode="light">Light</button>
+        <button class="opt sm" role="radio" aria-checked="false" data-mode="dark">Dark</button>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<main>
+<section class="band" id="screens" aria-labelledby="screens-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="screens-h">Screens</h2><p>Every screen of the order book, drawn with the parts further down. Use Light and Dark at the top to see them in either theme.</p></div>
+    <div class="cap" style="margin-top:0"><h3>Today, on a shop PC</h3><p>The owner's morning view. Four big figures across the top, then the lists they open. Oxblood is the only strong colour; Late is the clock sign and its words.</p></div>
+    <div class="frame" id="f-today"></div>
+
+    <div class="cap"><h3>Order page</h3><p>The step bar is information; the button under it always names the next action. Money sits beside the steps, and an undone payment stays visible, struck through.</p></div>
+    <div class="frame" id="f-order"></div>
+
+    <div class="cap"><h3>New order, copied from the slip</h3><p>One page, top to bottom by keyboard. Only the mobile, name and delivery date are needed. A known mobile number fills in the name and shows what they owe.</p></div>
+    <div class="frame" id="f-new"></div>
+
+    <div class="cap"><h3>Orders</h3><p>One search box and the filters staff ask for, each with its count. Delivery date first, because that's how the shop sorts its day.</p></div>
+    <div class="frame" id="f-orders"></div>
+
+    <div class="cap"><h3>iPad held upright: handing over</h3><p>Under 1000 px the menu moves to the top and the money comes first. Buttons are 44 px or more for touch.</p></div>
+    <div class="frame ipad" id="f-ipad"></div>
+
+    <div class="cap"><h3>Customer</h3><p>Their orders and what they owe, with a New order button for them.</p></div>
+    <div class="frame" id="f-customer"></div>
+
+    <div class="cap"><h3>Karigars</h3><p>Who has what now, and how much of it is late.</p></div>
+    <div class="frame" id="f-karigars"></div>
+
+    <div class="cap"><h3>Settings (owner only)</h3><p>Staff and their PINs, and the backups.</p></div>
+    <div class="frame" id="f-settings"></div>
+
+    <div class="cap"><h3>Switching staff</h3><p>Tap your name, then the 4-digit PIN. The only centred thing in the app.</p></div>
+    <div class="frame dialog-f" id="f-pin"></div>
+    <p class="note-s">Sample data: names, mobile numbers, orders and amounts are made up. Today is Friday 11 December 2026.</p>
+  </div>
+</section>
+
+<section class="band" id="colour" aria-labelledby="colour-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="colour-h">Colour</h2><p>Six palette colours, and the tokens built from them for both themes. Every text pair passes WCAG AA. Antique gold is too faint on light grounds (2.85:1), so in light mode it lives only on the oxblood menu.</p></div>
+    <div class="pal" id="pal"></div>
+    <div class="tokw" style="margin-top:32px"><table class="tok"><thead><tr><th>Token</th><th>Light</th><th>Dark</th><th>Use</th><th class="num">Contrast, light</th><th class="num">Contrast, dark</th></tr></thead><tbody id="toks"></tbody></table></div>
+    <p class="note-s">Contrast is worked out on this page from the hex values against the ground each token sits on. Text needs 4.5:1; borders, focus rings and bars need 3:1.</p>
+  </div>
+</section>
+
+<section class="band" id="type" aria-labelledby="type-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="type-h">Type</h2><p>Inter only: neutral like Helvetica, free, with equal-width figures so amounts line up. Large sizes use its Display cut. Nothing smaller than 13 px; inputs are 16 px so the iPad doesn't zoom.</p></div>
+    <div class="typ" id="typ"></div>
+  </div>
+</section>
+
+<section class="band" id="space" aria-labelledby="space-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="space-h">Space and lines</h2><p>Every gap is a step on a 4 px scale. Sections open with a 2 px ink line instead of sitting in boxes; rows are split by 1 px stone hairlines. Corners are square, and nothing has a shadow.</p></div>
+    <div class="grid2">
+      <div class="space" id="spc"></div>
+      <div class="lines">
+        <div style="border-top:2px solid var(--ink)">2 px ink: opens a section</div>
+        <div style="border-top:1px solid var(--rule)">1 px stone: between rows</div>
+        <div style="border-top:1px solid var(--field)">1 px field border: inputs, outline buttons, chips</div>
+        <div style="border-top:4px solid var(--current)">4 px current: the step the order is at</div>
+        <div style="border-top:3px solid var(--gold);background:var(--sidebar);color:var(--side-ink);padding:8px">3 px gold on oxblood: the screen you're on</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="parts" aria-labelledby="parts-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="parts-h">Parts</h2><p>Each part with its states. In code they are shadcn/ui parts restyled square and flat, plus the JCOMS parts for money, weights and steps.</p></div>
+    <div class="parts" id="partsg"></div>
+  </div>
+</section>
+
+<section class="band" id="icons" aria-labelledby="icons-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="icons-h">Icons</h2><p>Lucide at 18 px with a 1.5 stroke, always next to a word. Only search, close and theme are icon-only, with a label for screen readers.</p></div>
+    <div class="icons" id="icg"></div>
+  </div>
+</section>
+
+<section class="band" id="words" aria-labelledby="words-h">
+  <div class="wrap">
+    <div class="sh"><h2 id="words-h">Words</h2><p>Plain shop English, in sentence case. Buttons start with a verb and say what happens. Errors say what to do.</p></div>
+    <div class="grid2">
+      <div class="tblw"><table class="words"><thead><tr><th>Say</th><th>Not</th></tr></thead><tbody id="wd"></tbody></table></div>
+      <div class="tblw"><table><thead><tr><th>Where</th><th>Words</th></tr></thead><tbody id="ex"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<footer class="wrap">
+  <div class="end">
+    <p>In code: tokens in <b>apps/web/src/styles/tokens.css</b>, parts in <b>apps/web/src/components/</b>, and the development page at <b>#/design</b> in the running app. The written rules are in <b>docs/DESIGN_SYSTEM.md</b>.</p>
+    <p>Decisions D27 (Tailwind CSS v4 + shadcn/ui) and D28 (Royal Burgundy, Swiss modernism), 11 December 2026.</p>
+  </div>
+</footer>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const ic=(n,c='')=>`<svg class="ic ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const INR=new Intl.NumberFormat('en-IN');
+const money=p=>{const n=p<0,a=Math.abs(p),r=a%100;return (n?'−':'')+'₹'+INR.format((a-r)/100)+(r?'.'+String(r).padStart(2,'0'):'')};
+const TODAY='2026-12-11';
+const D=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fd=s=>{const d=D(s);return `${DAY[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]}${d.getFullYear()===2026?'':' '+d.getFullYear()}`};
+const diff=s=>Math.round((D(s)-D(TODAY))/864e5);
+const rel=s=>{const n=diff(s);return n===0?'today':n===1?'tomorrow':n>1?`in ${n} days`:`${-n} day${n===-1?'':'s'} late`};
+const LABEL={booked:'Booked',with_karigar:'With karigar',ready:'Ready',delivered:'Delivered',on_hold:'On hold',cancelled:'Cancelled'};
+const STEPS=['booked','with_karigar','ready','delivered'];
+const chip=s=>`<span class="chip c-${s}">${LABEL[s]}</span>`;
+const open=o=>o.st!=='delivered'&&o.st!=='cancelled';
+const isLate=o=>open(o)&&diff(o.due)<0;
+const lateF=o=>isLate(o)?`<span class="late">${ic('clock-alert')}${rel(o.due)}</span>`:'';
+const total=o=>o.st==='cancelled'?0:o.est;
+const due=o=>total(o)-o.paid;
+
+const O=[
+ {id:'1042',c:'Priya Shah',m:'98200 12345',it:'Ring',st:'with_karigar',k:'Ramesh',due:'2026-12-09',est:6240000,paid:4400000},
+ {id:'1040',c:'Deepak Verma',m:'98330 51872',it:'Bracelet',st:'with_karigar',k:'Salim',due:'2026-12-08',est:3480000,paid:2500000},
+ {id:'1039',c:'Rakesh Mehta',m:'98201 44310',it:'Bangles ×2',st:'ready',k:'Ramesh',due:'2026-12-11',est:14215000,paid:10000000},
+ {id:'1031',c:'Sneha Kulkarni',m:'99675 20418',it:'Chain',st:'ready',k:'Prakash',due:'2026-12-12',est:5860000,paid:5000000},
+ {id:'1045',c:'Anita Rao',m:'98920 77105',it:'Necklace',st:'booked',k:'Salim',due:'2026-12-12',est:16500000,paid:10000000},
+ {id:'1047',c:'Farah Khan',m:'98190 33467',it:'Earrings',st:'with_karigar',k:'Prakash',due:'2026-12-18',est:3200000,paid:2000000},
+ {id:'1036',c:'Meena Iyer',m:'97690 11834',it:'Anklets',st:'on_hold',prev:'with_karigar',k:'Ramesh',due:'2026-12-20',est:1850000,paid:1850000},
+ {id:'1050',c:'Kavita Desai',m:'98210 66092',it:'Mangalsutra',st:'booked',k:null,due:'2026-12-24',est:11550000,paid:3000000},
+ {id:'1028',c:'Vikram Joshi',m:'98450 27716',it:'Ring (repair)',st:'delivered',k:'Prakash',due:'2026-12-10',est:180000,paid:180000},
+ {id:'1021',c:'Sunita Patil',m:'98673 40951',it:'Pendant',st:'cancelled',k:null,due:'2026-12-05',est:2400000,paid:500000}];
+const K=[{n:'Ramesh',p:'98923 40117'},{n:'Salim',p:'98676 21093'},{n:'Prakash',p:'99301 58824'}];
+const byDue=(a,b)=>a.due<b.due?-1:a.due>b.due?1:0;
+
+const NAV=[['Today','calendar-check'],['Orders','clipboard-list'],['Customers','users'],['Karigars','hammer'],['Settings','settings']];
+const shell=(cur,body,{offline=false,who='Owner'}={})=>`<div class="app">
+ <div class="side"><div class="brand">JCOMS<span>Order book</span></div>
+  <button class="newb" type="button">${ic('plus')}New order<kbd>F2</kbd></button>
+  <div class="nav">${NAV.filter(([n])=>who==='Owner'||n!=='Settings').map(([n,i])=>`<a href="#screens"${n===cur?' aria-current="page"':''}>${ic(i)}${n}</a>`).join('')}</div>
+  <div class="who">Signed in as<b>${who}</b><button type="button">${ic('users-round')}Switch</button></div></div>
+ <div class="main"><div class="top"><div class="search">${ic('search')}Search name, mobile or order no.<kbd>/</kbd></div>
+  <span class="conn${offline?' off':''}">${ic(offline?'wifi-off':'wifi')}${offline?'Not connected':'Connected'}</span>
+  <button class="btn pri newtop" type="button">${ic('plus')}New order</button></div>
+  ${offline?`<div class="offline" role="status">${ic('wifi-off')}Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</div>`:''}
+  <div class="body">${body}</div></div></div>`;
+
+const row=(o,mode)=>`<a class="row" href="#screens"><div><div class="nm">${mode==='cust'?o.it:o.c}<small>#${o.id}</small></div><div class="meta"><span>${mode==='cust'?'':o.it}${o.k&&mode!=='ready'?(mode==='cust'?'':' · ')+o.k:''}</span>${mode==='ready'?`<span class="tel">${ic('phone')}${o.m}</span>`:''}${chip(o.st)}${lateF(o)}</div></div>
+ <div class="rt">${mode==='due'?`<span class="amt">${money(due(o))}</span><span class="when">${fd(o.due)}</span>`:`<span class="when">${fd(o.due)}</span>${due(o)>0?`<span class="amt">${money(due(o))} due</span>`:''}`}</div></a>`;
+const sec=(t,h,body)=>`<div class="sec"><h5>${t}${h?`<span class="h">${h}</span>`:''}</h5>${body}</div>`;
+
+function today(){
+ const op=O.filter(open),lt=op.filter(isLate).sort(byDue),soon=op.filter(o=>diff(o.due)>=0&&diff(o.due)<=1).sort(byDue),rd=op.filter(o=>o.st==='ready').sort(byDue);
+ const ow=O.filter(o=>o.st!=='cancelled'&&due(o)>0).sort((a,b)=>due(b)-due(a)),sum=ow.reduce((a,o)=>a+due(o),0);
+ return shell('Today',`<div class="ph"><div><h4 class="t">Today</h4><p class="sub">Friday 11 December · signed in as Owner</p></div><span class="bk">${ic('database-backup')}Backups OK · last copy 10:00 today</span></div>
+ <div class="kpis"><button class="kpi bad"><b>${ic('clock-alert')}${lt.length}</b><span>Late</span></button><button class="kpi"><b>${soon.length}</b><span>Due today or tomorrow</span></button><button class="kpi"><b>${rd.length}</b><span>Ready to collect</span></button><button class="kpi"><b>${money(sum)}</b><span>Money due on ${ow.length} orders</span></button></div>
+ <div class="cols"><div class="col">${sec('Late','delivery date passed, not ready yet',lt.map(o=>row(o)).join(''))}${sec('Due today or tomorrow','',soon.map(o=>row(o)).join(''))}</div>
+ <div class="col">${sec('Ready to collect','call the customer',rd.map(o=>row(o,'ready')).join(''))}${sec('Money due','',ow.slice(0,5).map(o=>row(o,'due')).join(''))}</div></div>`);
+}
+
+const stepBar=(o,dates)=>{const cur=o.st==='on_hold'?o.prev:o.st,si=STEPS.indexOf(cur),dl=o.st==='delivered',cx=o.st==='cancelled';
+ return `<ol class="steps">${STEPS.map((s,i)=>{const cls=cx?'':(i<si||dl?'done':i===si?'cur'+(o.st==='on_hold'?' held':''):'');return `<li class="${cls}"${cls.startsWith('cur')?' aria-current="step"':''}>${LABEL[s]}<small>${dates[i]||'&nbsp;'}</small></li>`}).join('')}</ol>`};
+
+const moneySec=(o,pays,owner)=>{const d=due(o);return `<div class="sec first"><h5>Money</h5><dl class="ms"><dt>${o.st==='cancelled'?'Cancelled order':'Estimate'}</dt><dd>${money(total(o))}</dd><dt>Paid</dt><dd>${money(o.paid)}</dd>
+ <dt class="dl${d<0?' bad':d===0?' ok':''}">${d>0?'Due':d<0?'Refund due':'Fully paid'}</dt><dd class="dv${d<0?' bad':d===0?' ok':''}">${money(Math.abs(d))}</dd></dl>
+ <ul class="pays">${pays.map(p=>`<li class="${p.u?'undone':''}"><span><span class="pa">${money(p.a)}</span> ${p.how}${p.ref?' · ref '+p.ref:''}<span class="h">${p.at} · ${p.by}${p.u?' · undone by Owner':''}</span></span>${owner&&!p.u?'<button class="link dan" type="button">Undo</button>':''}</li>`).join('')}</ul>
+ <p style="margin-top:12px"><button class="btn" type="button">${ic('indian-rupee')}Add payment</button></p></div>`};
+
+function order(){
+ const o=O[0];
+ const body=`<a class="back" href="#screens">${ic('chevron-left')}Orders</a>
+ <div class="ph"><div><h4 class="t">${o.c} ${chip(o.st)} ${lateF(o)}</h4><p class="sub">#${o.id} · Ring · <a class="link" href="#screens">Customer page</a></p></div></div>
+ <div class="cols"><div class="col"><div class="sec" style="display:grid;gap:14px;padding-top:12px">${stepBar(o,['Sat 28 Nov','Wed 2 Dec · Ramesh','',''])}
+  <p class="note bad">${ic('clock-alert')}Late: it was due on Wed 9 Dec. Ramesh has it.</p>
+  <div class="acts"><button class="btn pri" type="button">${ic('circle-check')}Mark Ready</button><button class="btn" type="button">${ic('undo-2')}Back one step</button><button class="btn" type="button">${ic('circle-pause')}Put on hold</button><button class="btn dan apart" type="button">${ic('circle-x')}Cancel order</button></div></div>
+  ${sec('Items','',`<div class="item"><span class="thumb"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="29" r="12"/><path d="M18 14l6-7 6 7-6 5z"/></svg></span><span><b>Ring</b> · Gold 22K · 6.250 g · size 14<span class="h" style="display:block;color:var(--ink-2);font-size:13px">Matte finish, initials P &amp; A inside</span></span></div>`)}
+  ${sec('History','',`<ul class="hist"><li>Payment of ₹5,000 undone<span class="h">Wed 2 Dec, 16:10 · Owner</span></li><li>Sent to Ramesh<span class="h">Wed 2 Dec, 11:20 · Asha</span></li><li>Payment ₹5,000 cash, then ₹4,000 cash<span class="h">Wed 2 Dec, 11:05 · Ravi</span></li><li>Order entered from slip<span class="h">Sat 28 Nov, 17:42 · Asha</span></li></ul>`)}</div>
+ <div class="col">${moneySec(o,[{a:4000000,how:'UPI',ref:'4417',at:'Sat 28 Nov, 17:42',by:'Asha'},{a:500000,how:'Cash',at:'Wed 2 Dec, 11:05',by:'Ravi',u:1},{a:400000,how:'Cash',at:'Wed 2 Dec, 11:06',by:'Ravi'}],true)}
+  ${sec('Details','',`<dl class="kv"><dt>Delivery</dt><dd>Wed 9 Dec 2026 <span class="late">(${rel(o.due)})</span></dd><dt>Karigar</dt><dd>Ramesh · 98923 40117</dd><dt>Urgent</dt><dd>No</dd><dt>Mobile</dt><dd>${o.m}</dd><dt>Entered</dt><dd>Sat 28 Nov by Asha</dd></dl><p style="margin-top:8px"><button class="link" type="button">Edit details</button></p>`)}</div></div>`;
+ return shell('Orders',body);
+}
+
+const fld=(label,val,{cls='',pre='',post='',msg='',err=false,sel=false,ph=false,full=false,focus=false}={})=>`<div class="fld${full?' full':''}">${label}<span class="inp${cls?' '+cls:''}${err?' err':''}${sel?' sel':''}${ph?' ph':''}${focus?' focus':''}">${pre?`<b class="af">${pre}</b>`:''}<span>${val}</span>${post?`<b class="af suf">${post}</b>`:''}</span>${msg?`<span class="msg${err?' err':''}">${err?ic('circle-x'):''}${msg}</span>`:''}</div>`;
+const seg=(opts,on)=>`<div class="seg" role="radiogroup">${opts.map(x=>`<button class="opt" type="button" role="radio" aria-checked="${x===on}">${x}</button>`).join('')}</div>`;
+const chk=(l,on)=>`<span class="chk"><span class="box${on?' on':''}">${on?'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>':''}</span>${l}</span>`;
+
+function newOrder(){
+ const body=`<a class="back" href="#screens">${ic('chevron-left')}Back without saving</a>
+ <div class="ph"><div><h4 class="t">New order</h4><p class="sub">Copy it from the slip you've just written. Only the mobile, name and delivery date are needed.</p></div></div>
+ <div class="cols"><div class="col">
+  ${sec('Customer','',`<div class="form">${fld('Mobile','98201 44310',{focus:true})}${fld('Name','Rakesh Mehta')}<p class="known">Known customer · 1 open order · owes ₹42,150</p></div>`)}
+  ${sec('Items','',`<div class="form">${fld('What','Ring',{sel:true})}${fld('Metal','Gold 22K',{sel:true})}${fld('Weight in grams (rough)','4.500',{cls:'num',post:'g'})}${fld('Size or length','12')}${fld('Notes','Plain band, comfort fit',{full:true})}<div class="fld full">Photo (optional)<span class="acts"><button class="btn" type="button">${ic('camera')}Add photo</button></span></div></div><p style="margin-top:12px"><button class="btn q" type="button">${ic('plus')}Add another item</button></p>`)}</div>
+ <div class="col">
+  ${sec('Delivery and karigar','',`<div class="form">${fld('Delivery date','Fri 18 Dec 2026')}<div class="fld">Quick pick${seg(['1 week','2 weeks','1 month'],'1 week')}</div>${chk('Urgent',false)}${fld('Karigar (can be set later)','Not yet',{sel:true,ph:true})}</div>`)}
+  ${sec('Money','',`<div class="form">${fld('Estimated total','28,000',{cls:'num',pre:'₹'})}${fld('Advance taken','10,000',{cls:'num',pre:'₹'})}<div class="fld full">Advance paid by${seg(['Cash','UPI','Card','Bank','Old gold'],'UPI')}</div>${fld('Reference (optional)','UPI ref, card slip…',{ph:true,full:true})}</div>`)}</div></div>
+ <div class="foot"><button class="btn pri big" type="button">Save order</button><button class="btn" type="button">Back without saving</button></div>`;
+ return shell('Orders',body,{who:'Asha'});
+}
+
+function orders(){
+ const F=[['Open',open],['Late',isLate],['Ready',o=>o.st==='ready'],['Due this week',o=>open(o)&&diff(o.due)>=0&&diff(o.due)<=7],['On hold',o=>o.st==='on_hold'],['Delivered',o=>o.st==='delivered'],['Cancelled',o=>o.st==='cancelled'],['All',()=>true]];
+ const list=O.filter(open).sort(byDue);
+ const body=`<div class="ph"><h4 class="t">Orders</h4></div>
+ <div class="search" style="max-width:520px;height:44px">${ic('search')}Search name, mobile or order no.</div>
+ <div class="filters">${F.map(([n,f],i)=>`<button class="opt" type="button" aria-pressed="${i===0}">${n}<span>${O.filter(f).length}</span></button>`).join('')}</div>
+ <div class="tblw"><table class="stack"><thead><tr><th>Delivery</th><th>Customer</th><th>Items</th><th>Karigar</th><th>Step</th><th class="num">Due</th></tr></thead><tbody>${list.map(o=>`<tr><td class="${isLate(o)?'dl':''}" style="white-space:nowrap">${fd(o.due)}<span class="h">${isLate(o)?`<span class="late">${ic('clock-alert')}${rel(o.due)}</span>`:rel(o.due)}</span></td><td><b>${o.c}</b><span class="h">#${o.id}</span></td><td>${o.it}</td><td>${o.k||'<span class="h">Not yet</span>'}</td><td>${chip(o.st)}</td><td class="num">${due(o)>0?money(due(o)):'—'}</td></tr>`).join('')}</tbody></table></div>`;
+ return shell('Orders',body);
+}
+
+function ipad(){
+ const o=O[2];
+ const body=`<a class="back" href="#screens">${ic('chevron-left')}Today</a>
+ <div class="ph"><div><h4 class="t">${o.c} ${chip(o.st)}</h4><p class="sub">#${o.id} · ${o.it} · Gold 22K</p></div></div>
+ <div class="cols"><div class="col"><div class="sec" style="display:grid;gap:14px;padding-top:12px">${stepBar(o,['Tue 24 Nov','Thu 26 Nov · Ramesh','Thu 10 Dec',''])}
+  <p class="note">${ic('phone')}Call Rakesh Mehta on ${o.m} to collect.</p>
+  <div style="display:grid;gap:14px;border-top:1px solid var(--rule);padding-top:14px"><h5 style="font-size:18px;font-weight:600">Hand over to Rakesh Mehta</h5>
+  <div class="form">${fld('Final amount','Same as estimate',{ph:true,pre:'₹',msg:'Estimate ₹1,42,150. Change it only if the price changed.'})}${fld('Taking now','42,150',{cls:'num',pre:'₹'})}<div class="fld full">How${seg(['Cash','UPI','Card','Bank','Old gold'],'UPI')}</div></div>
+  <p class="sum">After this the order is <b>fully paid</b>.</p>
+  <div class="acts"><button class="btn pri big" type="button">${ic('package-check')}Mark Delivered</button><button class="btn" type="button">Not now</button></div></div></div></div>
+ <div class="col">${moneySec(o,[{a:6000000,how:'Cash',at:'Tue 24 Nov, 12:30',by:'Asha'},{a:4000000,how:'UPI',ref:'88213',at:'Mon 7 Dec, 18:05',by:'Ravi'}],false)}</div></div>`;
+ return shell('Today',body,{who:'Ravi'});
+}
+
+function customer(){
+ const c=O[0],mine=[O[0],{id:'0961',c:'Priya Shah',it:'Earrings',st:'delivered',k:'Prakash',due:'2026-03-14',est:4600000,paid:4600000},{id:'0877',c:'Priya Shah',it:'Chain',st:'delivered',k:'Ramesh',due:'2025-11-02',est:8800000,paid:8800000}];
+ const owes=mine.reduce((a,o)=>a+Math.max(due(o),0),0);
+ const body=`<a class="back" href="#screens">${ic('chevron-left')}Customers</a>
+ <div class="ph"><div><h4 class="t">Priya Shah</h4><p class="sub">${c.m} · ring size 14 · prefers matte finish</p></div><button class="btn pri" type="button">${ic('plus')}New order for Priya</button></div>
+ <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="kpi"><b>1</b><span>Open orders</span></div><div class="kpi"><b>${money(owes)}</b><span>Owes</span></div><div class="kpi"><b>${mine.length}</b><span>Orders in all</span></div></div>
+ ${sec('Orders','',mine.map(o=>row(o,'cust')).join(''))}`;
+ return shell('Customers',body);
+}
+
+function karigars(){
+ const has=k=>O.filter(o=>o.k===k.n&&(o.st==='with_karigar'||(o.st==='on_hold'&&o.prev==='with_karigar')));
+ const ns=k=>O.filter(o=>o.k===k.n&&o.st==='booked');
+ const body=`<div class="ph"><h4 class="t">Karigars</h4><button class="btn" type="button">${ic('plus')}Add karigar</button></div>
+ <div class="tblw"><table class="stack"><thead><tr><th>Karigar</th><th>Phone</th><th class="num">Has now</th><th class="num">Late</th><th class="num">Not sent yet</th></tr></thead><tbody>${K.map(k=>{const h=has(k),l=h.filter(isLate).length;return `<tr><td><b>${k.n}</b></td><td style="white-space:nowrap">${k.p}</td><td class="num">${h.length||'—'}</td><td class="num">${l?`<span class="late">${ic('clock-alert')}${l}</span>`:'—'}</td><td class="num">${ns(k).length||'—'}</td></tr>`}).join('')}</tbody></table></div>`;
+ return shell('Karigars',body);
+}
+
+function settings(){
+ const body=`<div class="ph"><h4 class="t">Settings</h4></div>
+ <div class="cols"><div class="col">${sec('Staff','',`<div class="tblw"><table><thead><tr><th>Name</th><th>Role</th><th>PIN</th><th></th></tr></thead><tbody>${[['Owner','Owner'],['Asha','Staff'],['Ravi','Staff']].map(([n,r])=>`<tr><td><b>${n}</b></td><td>${r}</td><td>••••</td><td class="num">${r==='Owner'?'':'<button class="link dan" type="button">Remove</button>'}</td></tr>`).join('')}</tbody></table></div><p style="margin-top:12px"><button class="btn" type="button">${ic('plus')}Add staff</button></p>`)}</div>
+ <div class="col">${sec('Backups','',`<ul class="hist">${[['On this PC','10:00 today'],['USB drive','10:00 today'],['Online copy','07:30 today'],['Restore test','passed on Monday']].map(([a,b])=>`<li style="display:flex;gap:8px;align-items:center"><span style="color:var(--success);display:flex">${ic('circle-check')}</span><span><b>${a}</b> · ${b}</span></li>`).join('')}</ul>`)}</div></div>`;
+ return shell('Settings',body);
+}
+
+function pin(){
+ return `<div class="scrim"><div class="sheet" style="width:min(100%,420px)">
+ <h5>Who's using this device?</h5><div class="tiles">${[['O','Owner'],['A','Asha'],['R','Ravi']].map(([a,n])=>`<button class="tile" type="button" aria-pressed="${n==='Asha'}"><span class="av">${a}</span>${n}</button>`).join('')}</div>
+ <h5 style="text-align:center;margin-top:8px">Asha, enter your PIN</h5><div class="pin" role="img" aria-label="2 of 4 digits entered"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+ <div class="keys">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" type="button">${n}</button>`).join('')}<button class="key sm" type="button">Delete</button><button class="key" type="button">0</button><button class="key sm" type="button">Cancel</button></div></div></div>`;
+}
+
+$('#f-today').innerHTML=today();
+$('#f-order').innerHTML=order();
+$('#f-new').innerHTML=newOrder();
+$('#f-orders').innerHTML=orders();
+$('#f-ipad').innerHTML=ipad();
+$('#f-customer').innerHTML=customer();
+$('#f-karigars').innerHTML=karigars();
+$('#f-settings').innerHTML=settings();
+$('#f-pin').innerHTML=pin();
+
+/* colour */
+const PAL=[['Oxblood','#542C36','#FDFBF7'],['Warm ivory','#F8F4ED','#292522'],['Porcelain','#FDFBF7','#292522'],['Antique gold','#AD9363','#292522'],['Stone','#DDD3CA','#292522'],['Ink','#292522','#F8F4ED']];
+$('#pal').innerHTML=PAL.map(([n,h,t])=>`<div style="background:${h};color:${t}"><b>${n}</b>${h}</div>`).join('');
+const TOK=[
+ ['page','#F8F4ED','#171413','Page background',null],
+ ['surface','#FDFBF7','#1F1B1A','Tables, forms, dialogs',null],
+ ['surface-2','#EFE8DF','#2A2523','Hover, selected row, quiet fills',null],
+ ['rule','#DDD3CA','#3A3431','Hairlines between rows (decoration)',null],
+ ['field-border','#8E847C','#7D736C','Edges of inputs, outline buttons',['surface',3]],
+ ['ink','#292522','#F3EEE6','Text, the 2 px section line',['surface',4.5]],
+ ['ink-2','#625A54','#B3A99F','Labels, hints, secondary text',['surface-2',4.5]],
+ ['brand','#542C36','#9C5466','Main buttons, current step, selected filter',['page',3]],
+ ['brand-hover','#45232C','#8A4657','Main button under the pointer',null],
+ ['on-brand','#FDFBF7','#FFFFFF','Text on brand and brand-hover',['brand',4.5]],
+ ['sidebar','#542C36','#2B161C','The menu',null],
+ ['sidebar-ink','#F8F4ED','#F3EEE6','Menu text',['sidebar',4.5]],
+ ['sidebar-ink-2','#CDB9BE','#C2AEB3','Menu secondary text',['sidebar',4.5]],
+ ['gold','#AD9363','#C9AF7E','"You are here" bar on the menu',['sidebar',3]],
+ ['gold-ink','#7A6438','#D4BC8E','Gold used as text',['surface-2',4.5]],
+ ['success','#2F5E45','#8CC7A3','Paid, Ready, Delivered, Backups OK',['surface-2',4.5]],
+ ['on-success','#FDFBF7','#171413','Text on a solid success chip',['success',4.5]],
+ ['warning','#8A5A0B','#E2B15C','On hold, still owing at hand-over',['surface-2',4.5]],
+ ['danger','#B3261E','#F2877A','Late, Refund due, errors, Cancel',['surface-2',4.5]]];
+const hexOf=(t,i)=>TOK.find(x=>x[0]===t)[i];
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const cr=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const cell=(t,i)=>{if(!t[4])return '<td class="num"><span class="h">—</span></td>';const r=cr(t[i],hexOf(t[4][0],i)),ok=r>=t[4][1];return `<td class="num"><span class="${ok?'pass':'fail'}">${r.toFixed(2)}</span><span class="h">on ${t[4][0]}, needs ${t[4][1]}</span></td>`};
+$('#toks').innerHTML=TOK.map(t=>`<tr><td><b>${t[0]}</b></td><td><span class="sw"><i style="background:${t[1]}"></i>${t[1]}</span></td><td><span class="sw"><i style="background:${t[2]}"></i>${t[2]}</span></td><td>${t[3]}</td>${cell(t,1)}${cell(t,2)}</tr>`).join('');
+
+/* type */
+const TY=[['Title · 32 / 700','font-size:32px;line-height:1.1;font-weight:700;letter-spacing:-.02em','Priya Shah'],['Figure · 32 / 600','font-size:32px;line-height:1.1;font-weight:600','₹2,41,450'],['Heading · 18 / 600','font-size:18px;font-weight:600','Hand over to Rakesh Mehta'],['Body · 15 / 400','font-size:15px','Ring · Gold 22K · 6.250 g · size 14. Matte finish, initials inside.'],['Input · 16 / 400','font-size:16px','98201 44310'],['Label · 13 / 600','font-size:13px;font-weight:600','Due today or tomorrow'],['Small · 13 / 500','font-size:13px;font-weight:500;color:var(--ink-2)','Wed 2 Dec, 11:20 · Asha']];
+$('#typ').innerHTML=TY.map(([k,s,t])=>`<div><span class="k">${k}</span><span style="${s}">${t}</span></div>`).join('');
+$('#spc').innerHTML=[4,8,12,16,24,32,48,64].map(n=>`<div><span>${n} px</span><i style="width:${n*4}px;max-width:100%"></i></div>`).join('');
+
+/* parts */
+const P=[
+ ['Buttons','The main button names the action. Disabled buttons say why, next to them.',`<div class="acts"><button class="btn pri" type="button">${ic('indian-rupee')}Save payment</button><button class="btn" type="button">Back one step</button><button class="btn q" type="button">${ic('pencil')}Edit</button><button class="btn dan" type="button">${ic('circle-x')}Cancel order</button></div><div class="acts"><button class="btn pri big" type="button">Save order</button><button class="btn pri busy" type="button" aria-busy="true">Saving…</button></div><div class="acts"><button class="btn pri" type="button" disabled>Save payment</button><span class="msg">Can't reach the shop PC</span></div>`],
+ ['Money and weight inputs','₹ and g sit outside the text. Amounts are rewritten the Indian way when you leave the field.',`<div class="form" style="padding:0">${fld('Amount','1,13,300.50',{cls:'num',pre:'₹'})}${fld('Weight','10.456',{cls:'num',post:'g'})}${fld('Amount','12,50.5.0',{cls:'num',pre:'₹',err:true,msg:'Enter an amount like 12,500 or 12,500.50.',full:true})}</div>`],
+ ['Mobile, select, checkbox','A known number shows who it is straight away. Selects are native, so the iPad shows its own picker.',`<div class="form" style="padding:0">${fld('Mobile','98200 12345',{msg:'Priya Shah · owes ₹18,400'})}${fld('Metal','Gold 22K',{sel:true})}${chk('Urgent',true)}</div>`],
+ ['Choice chips','One choice from a few. Arrow keys move between them.',`${seg(['Money in','Money back'],'Money in')}${seg(['Cash','UPI','Card','Bank','Old gold'],'Cash')}`],
+ ['Step chips and Late','Each step has its own name and shape. Late is a flag beside the chip, never a colour on its own.',`<div class="acts">${['booked','with_karigar','ready','delivered','on_hold','cancelled'].map(chip).join('')}</div><div class="acts">${chip('with_karigar')}<span class="late">${ic('clock-alert')}2 days late</span></div>`],
+ ['Step bar','Done in ink, the current step in oxblood (gold in dark), what\'s left in stone. On hold turns the current bar amber.',`${stepBar({st:'with_karigar'},['Sat 28 Nov','Wed 2 Dec · Ramesh','',''])}${stepBar({st:'on_hold',prev:'with_karigar'},['Sat 28 Nov','Wed 2 Dec · Ramesh','',''])}${stepBar({st:'delivered'},['Tue 24 Nov','Thu 26 Nov','Thu 10 Dec','Fri 11 Dec'])}`],
+ ['Big figures','Flush left, equal-width figures, label underneath.',`<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="kpi bad"><b>${ic('clock-alert')}2</b><span>Late</span></div><div class="kpi"><b>₹2,41,450</b><span>Money due on 7 orders</span></div></div>`],
+ ['Money summary','Due, Refund due or Fully paid: the word changes, not only the colour.',`<div style="display:grid;gap:24px"><dl class="ms"><dt>Estimate</dt><dd>₹62,400</dd><dt>Paid</dt><dd>₹44,000</dd><dt class="dl">Due</dt><dd class="dv">₹18,400</dd></dl><dl class="ms"><dt>Cancelled order</dt><dd>₹0</dd><dt>Paid</dt><dd>₹5,000</dd><dt class="dl bad">Refund due</dt><dd class="dv bad">₹5,000</dd></dl></div>`],
+ ['Payments','Never edited or deleted. An undone payment stays, struck through, with who undid it.',`<ul class="pays" style="margin:0"><li><span><span class="pa">₹40,000</span> UPI · ref 4417<span class="h">Sat 28 Nov, 17:42 · Asha</span></span><button class="link dan" type="button">Undo</button></li><li class="undone"><span><span class="pa">₹5,000</span> Cash<span class="h">Wed 2 Dec, 11:05 · Ravi · undone by Owner</span></span></li></ul>`],
+ ['Notes under the step bar','One line that says what to do next.',`<p class="note">${ic('phone')}Call Rakesh Mehta on 98201 44310 to collect.</p><p class="note warn">${ic('circle-pause')}On hold at With karigar. Tap Resume to carry on.</p><p class="note bad">${ic('clock-alert')}Late: it was due on Wed 9 Dec.</p>`],
+ ['Filters','Each with its count. The selected one is filled oxblood.',`<div class="filters"><button class="opt" type="button" aria-pressed="true">Open<span>8</span></button><button class="opt" type="button" aria-pressed="false">Late<span>2</span></button><button class="opt" type="button" aria-pressed="false">Ready<span>2</span></button><button class="opt" type="button" aria-pressed="false">All<span>10</span></button></div>`],
+ ['Connection, toast, empty list','Saving pauses when the shop PC can\'t be reached; nothing typed is lost.',`<div class="acts"><span class="conn" style="margin:0">${ic('wifi')}Connected</span><span class="conn off" style="margin:0">${ic('wifi-off')}Not connected</span></div><div class="offline" style="padding:10px 12px">${ic('wifi-off')}Can't reach the shop PC. Saving is paused until it's back.</div><span class="toast" role="status">${ic('circle-check')}Payment saved</span><p class="empty" style="border-top:1px solid var(--rule)">Nothing late.</p>`]];
+$('#partsg').innerHTML=P.map(([h,p,b])=>`<div class="part"><h3>${h}</h3><p>${p}</p>${b}</div>`).join('');
+
+/* icons */
+const IC=[['calendar-check','Today'],['clipboard-list','Orders'],['users','Customers'],['hammer','Karigars, Send to karigar'],['settings','Settings'],['plus','New order, Add'],['search','Search'],['indian-rupee','Add payment'],['hand-coins','Money back'],['camera','Photo'],['circle-check','Mark Ready'],['package-check','Hand over'],['undo-2','Back one step, Undo'],['circle-pause','Put on hold'],['circle-play','Resume'],['circle-x','Cancel order'],['rotate-ccw','Reopen'],['clock-alert','Late'],['phone','Call the customer'],['history','History'],['wifi','Connected'],['wifi-off','Not connected'],['database-backup','Backups'],['users-round','Switch staff'],['pencil','Edit'],['sun','Light theme'],['moon','Dark theme'],['x','Close']];
+$('#icg').innerHTML=IC.map(([n,u])=>`<div>${ic(n)}<span>${u}<small>${n}</small></span></div>`).join('');
+
+/* words */
+$('#wd').innerHTML=[['Delivery date','Promised date, due date'],['Due, Refund due, Fully paid','Balance, outstanding, credit'],['Advance, Payment, Money back','Deposit, transaction, refund entry'],['Undo (a payment)','Delete, reverse, void'],['Late','Overdue'],['Karigar','Craftsman, vendor, assignee'],['Hand over to customer','Complete, close, fulfil'],['Save order, Mark Ready','Submit, OK, Confirm']].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+$('#ex').innerHTML=[['Error','Enter the 10-digit mobile number.'],['Error','Choose a karigar first.'],['Empty list','Nothing late. Nobody owes money.'],['Confirm','Cancel this order? Payments stay on record. If you give money back, add it under Money as Money back. [Yes, cancel it] [Keep the order]'],['Offline',"Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost."],['Numbers','₹1,13,300 · 10.456 g · Wed 9 Dec · 98200 12345']].map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+
+/* mock-ups are pictures of screens: named by their caption, nothing inside takes focus */
+for(const fr of document.querySelectorAll(".frame")){const c=fr.previousElementSibling?.querySelector("h3");if(c){c.id=c.id||fr.id+"-cap";fr.setAttribute("role","figure");fr.setAttribute("aria-labelledby",c.id)}
+ for(const el of fr.querySelectorAll("a,button"))el.tabIndex=-1}
+const rove=g=>{const bs=[...g.querySelectorAll("[role=radio]")];const on=bs.find(x=>x.getAttribute("aria-checked")==="true")||bs[0];for(const x of bs)x.tabIndex=x===on?0:-1};
+const groups=[...document.querySelectorAll("[role=radiogroup]")].filter(g=>!g.closest(".frame"));groups.forEach(rove);
+/* screens light / dark */
+for(const b of document.querySelectorAll('.mode .opt'))b.addEventListener('click',()=>{
+ for(const x of document.querySelectorAll('.mode .opt'))x.setAttribute('aria-checked',String(x===b));rove(b.parentElement);
+ for(const f of document.querySelectorAll('.frame'))b.dataset.mode?f.setAttribute('data-mode',b.dataset.mode):f.removeAttribute('data-mode');
+});
+const segKeys=e=>{const g=e.target.closest('[role=radiogroup]');if(!g||!['ArrowLeft','ArrowRight'].includes(e.key))return;const bs=[...g.querySelectorAll('[role=radio]')],i=bs.indexOf(e.target);const n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.focus();n.click()};
+document.addEventListener('keydown',segKeys);
+for(const g of document.querySelectorAll('main [role=radiogroup]'))g.addEventListener('click',e=>{const b=e.target.closest('[role=radio]');if(!b)return;for(const x of g.querySelectorAll('[role=radio]'))x.setAttribute('aria-checked',String(x===b));if(!g.closest('.frame'))rove(g)});
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
+for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}
+}
+</script>
+</body>
+</html>

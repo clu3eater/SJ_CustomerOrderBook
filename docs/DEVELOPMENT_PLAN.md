@@ -1,0 +1,160 @@
+# JCOMS — Development plan
+
+**v2.0 · 11 December 2026** · Builds what [PRD.md](PRD.md) v2.0 specifies: the simple order book. Requirement IDs (e.g. `PAY-5`) point there.
+
+## How we build
+
+1. **Easy before complete.** Every screen is checked against one question: could a new staff member use it without training? If not, simplify it before adding anything.
+2. **Thin slices, end to end.** Each milestone ends with something working from the database to the screen that can be shown to the owner.
+3. **Rules before screens.** The rules for steps, money due, weights and dates live in `packages/domain`, are unit-tested, and are shared by the server and the screens.
+4. **Build on the laptop, install at the shop.** All development and most testing happen on the developer's laptop, which stands in for the shop PC. The shop's own PC, network and iPad are used on planned visits (see [Work at the shop](#work-at-the-shop)).
+5. **Nothing about money is ever edited or deleted.** Payments and step changes are insert-only from the first database migration.
+
+## Code layout
+
+```
+package.json            npm workspaces; root scripts
+tsconfig.base.json      strict TypeScript settings shared by every package
+packages/
+  domain/               shared rules: money, weights, metals, steps, money due, dates  (+ tests)
+apps/
+  server/               Fastify API on the shop PC                                     (+ tests)
+    src/db/             Kysely schema types, migrations, database tests
+  web/                  React screens for the PCs and the iPad (Vite)
+docs/                   PRD, plan, summary, design system, background review
+prototype/              the clickable demo (index.html; simple order book, earlier look)
+                        and the design-system page (design-system.html)
+scripts/db.mjs          development database on the laptop (portable PostgreSQL 18 in data/)
+data/                   git-ignored: PostgreSQL binaries, the dev cluster, dev.env
+```
+
+Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end tests (M2).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm install` | Install everything (first time, or after pulling changes) |
+| `npm run dev:server` | Start the server on http://127.0.0.1:4000, restarting on changes |
+| `npm run dev:web` | Start the screens on http://localhost:5173 (passes `/api` to the server) |
+| `npm test` | Run all tests |
+| `npm run typecheck` | Check types in every package |
+| `npm run check` | Types + tests. **Must pass before every commit** |
+| `npm run build` | Production build of the screens |
+
+Run the two `dev` commands in two terminals.
+
+## Milestones: one simple release (~13 weeks ≈ 3 months)
+
+Estimates assume one developer working full-time. Weeks are working weeks.
+
+| # | Weeks | What gets built | Done when | Settle first |
+|---|---|---|---|---|
+| **M0** Setup and checks | 2 | ✅ Repository, tooling, shared rules, server and screen skeletons, development database, Visit 1. **Still on the laptop:** server as a Windows service that starts by itself; HTTPS; install from Edge; live updates surviving a restart; forced-stop test; backup → restore | The laptop runs the app the way the shop PC will | — |
+| **M1** Foundations | 3 | Database; staff sign-in with name + PIN, owner/staff permissions (AUTH-1…3); order history (AUD-1); protection against saving twice; live updates; the app frame built from the design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): menu, search box, "can't reach the shop PC" banner, light/dark | Two devices signed in as different people see each other's changes live; staff don't see owner-only buttons | — |
+| **M2** Orders and steps | 3 | New order with items and iPad photos (ORD-1…6); customers created from it (CUS-1…3); karigar list (KAR-1); the order page with the step bar, back one step, on hold, cancel (STA-1…6) | A staff member enters an order from a slip in under a minute; a step tapped on the iPad shows on the PCs straight away | — |
+| **M3** Money | 2 | Payments, undo, refunds, money due, final amount at delivery (PAY-1…7) | Double taps and Wi-Fi drops never save a payment twice; any order's money due can be explained line by line | — |
+| **M4** Today and finding things | 1 | Today screen (TOD-1…2), search (SRCH-1), order filters (LIST-1), karigar page (KAR-2) | The owner can run the day from the Today screen | — |
+| **M5** Install, backups, go-live | 2 + pilot | Backups (BAK-1…5); shop PC installer and safe updates, **tested on a Windows 10 Home VM**; entering the open paper orders (MIG-1…2); staff training; a short time alongside the paper book | A backup restored onto a different PC works; the paper book is retired | Q18 (Windows 11 or new PC), which online storage and remote-access tool |
+
+**After go-live, only if the shop asks** (PRD §8): simple reports, karigar metal tracking, price calculator, old gold valuation, design catalogue. Each one is a small milestone of its own.
+
+## Status
+
+**Now: M0, setup and checks.**
+
+- [x] Git repository, npm workspaces, strict TypeScript, Vitest
+- [x] `packages/domain`: money (paise), weights (mg), metals and item types, order steps (including back one step), money due, Indian business dates. 78 tests, including the PDF's worked example
+- [x] `apps/server`: Fastify with a health check that reports the shop date. 2 tests
+- [x] `apps/web`: screen skeleton with the prototype's colours, menu and connection indicator
+- [x] Shop Visit 1, 11 Dec 2026
+- [x] Scope simplified to the plain order book (PRD v2.0, D20–D24)
+- [x] Design system decided: Royal Burgundy palette, Swiss modernism, Tailwind + shadcn/ui (D27, D28). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
+- [x] Design-system page with every screen in light and dark, checked for contrast and keyboard use, published as the private artifact "JCOMS design system" ([prototype/design-system.html](../prototype/design-system.html))
+- [x] Design foundations in `apps/web`: tokens, Inter stored locally, Tailwind + shadcn/ui, the shared parts, the app frame, the app icon, the `#/design` reference page, and the contrast and no-raw-colour tests. Parts that belong to one screen come with it (DESIGN_SYSTEM.md §12)
+- [ ] Show the design-system page to the owner
+- [x] Development database on the laptop: portable PostgreSQL 18.7 in `data/` (`npm run db:setup`, `db:start`, `db:stop`), 11 Dec 2026
+- [x] First schema (migration `0001-initial`): staff, sessions, customers, karigars, orders, items, payments and order history (both insert-only, enforced by PostgreSQL), save keys. 12 database tests
+- [ ] Laptop checks: Windows service, HTTPS, Edge install, restart, forced stop, backup → restore
+- [x] Prototype simplified to PRD v2.0 and republished (11 Dec 2026). Still in the earlier look, not D28
+
+## Work at the shop
+
+The laptop is for development only; the app never runs for real on it. These are the things that **can only be done at the shop**. Everything else is done on the laptop.
+
+### Visit 1 — Site check ✅ done 11 Dec 2026
+
+Everything checked out. Findings:
+- **Shop PC:** Windows 10 Home. What that changes is under [Windows 10 Home on the shop PC](#windows-10-home-on-the-shop-pc).
+- **Devices:** 3 PCs (the main one + 2 others) and 1 iPad.
+- **Internet:** the shop PC has internet (D18).
+- **Orders:** about 8–10 new orders a day. That means roughly 100–300 open at go-live, if orders take 2–4 weeks.
+- **Billing:** ACME Pro. The app has no link to it (D20).
+
+### Visit 2 — Demo (after M3, optional but recommended, about 1 hour)
+
+Show the working app on the laptop to the owner and staff. Let them enter an order from a real slip, move it along, and take a payment. Anything that confuses them gets simplified before go-live.
+
+### Visit 3 — Install and go-live (M5, about 1 day, plus data entry)
+
+1. Install the database, the server and the certificate on the shop PC; set the fixed address on the router; open the firewall for the shop network only.
+2. Restore a backup made on the laptop onto the shop PC, which also proves the restore works on a different PC.
+3. Set up the hourly and shutdown backup schedule; plug in the backup USB drive; set up the daily online copy in the shop's own storage account; hand the owner the sealed backup password.
+4. Set up the other 2 PCs (install from Edge) and the iPad (certificate + add to home screen).
+5. Add the owner, staff and their PINs, and the karigar list.
+6. Enter the open paper orders with the New order screen. Roughly 100–300 orders at under a minute each is about 2–5 hours of typing: start a few days before go-live, sharing the work across all 4 devices.
+7. Show the staff the app, then run alongside the paper book for a short time.
+
+### Windows 10 Home on the shop PC
+
+| What | Effect on the plan |
+|---|---|
+| **Security updates end 12 Oct 2027.** Only with the free consumer ESU enrolment, and only on version 22H2 | Go-live is around March–April 2027, so the PC would lose updates about 6 months later. **Owner's decision (Q18):** upgrade to Windows 11 if the PC qualifies (check with Microsoft's PC Health Check app), or move to a new PC. Either is much easier **before** go-live than after. Until then: make sure the PC is on 22H2 and enrolled in ESU |
+| **PostgreSQL 18's installer is officially tested on Windows Server only** | It is expected to work on desktop Windows, but we test it ourselves. The shop installer sets up PostgreSQL from its zip files and registers it as a service, so it doesn't depend on the official installer's checks |
+| **Node.js** | The installer bundles one fixed Node.js version, chosen after testing it on Windows 10. The code works on Node 24 or newer |
+| **No BitLocker** | Turn on Device Encryption if the PC supports it (Settings → Update & Security → Device encryption). Backups are encrypted either way |
+| **No Remote Desktop, no Group Policy** | Remote support uses a separate remote-access tool (see Updates below). Windows Update is controlled through active hours, set to cover shop hours |
+| **Testing before Visit 3** | The laptop runs Windows 11, so in M5 the installer is tested on a **Windows 10 Home 22H2 virtual machine** (VirtualBox, since Hyper-V isn't on Home editions) |
+
+### Updates after go-live
+
+The shop PC has internet (D18), so updates and support can be done **remotely**:
+- **The tool:** a remote-access tool installed at Visit 3, set so the owner approves each session (no unattended access). It's chosen in M5.
+- **The update itself:** the update runs the installer's safe update procedure: automatic backup first, then automatic roll-back if anything fails.
+- **The app stays offline:** it never needs the internet itself.
+
+## Choices made while setting up
+
+Say if you want any changed.
+
+| Choice | Why |
+|---|---|
+| **npm workspaces**, not pnpm | Comes with Node; nothing extra to install |
+| **Vitest** for tests | Fast, works with TypeScript and Vite without setup |
+| **Money and weights in code** as whole paise and milligrams | Exact. The database stores `NUMERIC` (D4); converters in `domain` turn one into the other with no rounding |
+| **Step codes** `booked`, `with_karigar`, `ready`, `delivered`, `on_hold`, `cancelled` | PRD STA-1…4 (D21) |
+| **Node 24 or newer** | The laptop has Node 26 |
+| **Tailwind CSS v4 + shadcn/ui**, restyled to the design system (D27) | shadcn's Radix parts handle keyboard and focus correctly for dialogs, menus and search; any future developer will know it. The colours and sizes live in CSS variables, so the look is changed in one place |
+
+**To confirm at the start of M1:** TanStack Query for server data; React Hook Form + Zod for forms; Kysely migrations; restic for backups.
+
+## Definition of done (every feature)
+
+- **No training needed:** a new staff member could use it. Fewer fields and fewer taps beat more options.
+- **PRD matches the code:** it has a requirement ID in the PRD, and the PRD says the same thing as the code.
+- **Rules are tested:** any rule lives in `packages/domain` with tests.
+- **Server is tested:** the main path **and** the owner/staff permission check.
+- **Works everywhere:** mouse and keyboard on a PC, touch at iPad width, light and dark themes.
+- **Looks right:** built from the parts and colours in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md), with no colours typed straight into a screen. Checked with the keyboard alone and at 200% zoom.
+- **Checks pass:** `npm run check`.
+- **Decisions recorded:** if a decision changed, the PRD decision log and project-summary.md are updated in the same change.
+
+## Risks to watch
+
+| Risk | What we do |
+|---|---|
+| The app grows complicated again | Every new request is checked against "easy before complete"; extras wait until after go-live (PRD §8) |
+| The shop PC is switched off by mistake during the day | Clear "can't reach the shop PC" banner; unsaved entries are kept; staff told at go-live |
+| Open orders in the paper book at go-live | Entered with the normal New order screen over a few days before go-live |
+| The iPad certificate setup confuses staff | Done once by the developer at Visit 3; a one-page guide with screenshots |
+| The shop PC's Windows 10 loses security updates in Oct 2027 | Owner decides on Q18 before go-live; the installer and backup/restore make moving to a new PC a routine job |

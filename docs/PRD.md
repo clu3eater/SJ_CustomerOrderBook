@@ -1,0 +1,264 @@
+# JCOMS — Product Requirements
+
+**v2.0 · 11 December 2026** · Replaces v1.0. Simplified on the owner's direction (D20–D24): the app is the shop's order book on screen, and nothing more.
+
+| | |
+|---|---|
+| **Status** | Agreed scope. The one open question is in [§11](#11-open-questions). |
+| **Owner of this document** | The developer. Update it whenever a decision changes. |
+| **Sources** | [project-summary.md](project-summary.md) (one page for the shop owner), [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md), `Jewellery_Order_Management_Client_Review_v2.pdf` (the original wish list, now cut down by D20–D24), [technical-discovery-review.md](technical-discovery-review.md) (background, mostly superseded), [prototype/index.html](../prototype/index.html) (the clickable demo of this scope, in the earlier look), [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) (the look and the shared screen parts). |
+| **Precedence** | Decision log ([§12](#12-decision-log)) → this PRD → project-summary.md → the PDF → the review. |
+
+## 1. What it is
+
+**The shop's order book, on the shop's computers and iPad.** Staff use it to:
+- write down a new order;
+- move it along as the work happens;
+- see what's due, what's late and what's ready;
+- see which karigar has it;
+- see how much the customer still owes.
+
+It is **not** a billing system:
+- the customer gets the handwritten slip, as today;
+- final bills stay outside the app;
+- there's no printing at all.
+
+> **Guiding rule: easy before complete.** A new staff member must be able to use every screen without training. If a feature needs explaining, it's too complicated: simplify it or leave it out.
+
+## 2. How it fits the shop day
+
+1. **The customer orders.** Staff write the paper slip as today, take any advance, and hand the slip over.
+2. **Staff enter the order** in the app from the slip, in under a minute.
+3. **As the work happens,** anyone taps the next step: *With karigar → Ready → Delivered*. Every device sees it straight away.
+4. **When it's Ready,** the app shows the customer's mobile number so someone can call them.
+5. **The customer comes back with the slip.** Staff search the customer's mobile number or name, see the money due, take the balance and tap *Delivered*.
+6. **Each morning, the owner opens Today:** what's due, what's late, what's ready, and who owes money.
+
+## 3. Users and signing in
+
+| Role | Can do |
+|---|---|
+| **Staff** | Everything day to day: new orders, steps, payments, assign a karigar, edit order details |
+| **Owner** | Everything staff can, plus the owner-only actions below |
+
+**Owner-only actions:**
+- cancel an order;
+- undo a payment;
+- reopen a delivered or cancelled order;
+- manage staff and karigars;
+- see backups.
+
+- **Signing in:** tap your name and enter a 4-digit PIN. The device stays signed in, and switching to another staff member takes two taps.
+- **History:** everything saved records who did it and when.
+- **No Accountant role (D23).** The owner can add anyone as Staff.
+
+## 4. Screens
+
+| Screen | What's on it |
+|---|---|
+| **Today** | Due today and tomorrow · Late · Ready to collect · Money due. A big **New order** button |
+| **New order** | One page: customer, items, delivery date, karigar, amount and advance |
+| **Order** | The steps as a big progress bar (one tap to move on), which karigar has it, money (total / paid / due), add payment, history |
+| **Orders** | A search box plus filters: Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All |
+| **Customer** | Name, mobile, notes, their orders, total they owe |
+| **Karigars** | The karigar list; each one shows the orders they have now, with late ones highlighted |
+| **Settings** (owner) | Staff and PINs, karigar list, backup status |
+
+## 5. Requirements
+
+Priority: **Must** (needed for go-live), **Should**, **Could**.
+
+### 5.1 New order
+
+| ID | Requirement | Priority |
+|---|---|---|
+| ORD-1 | Fields: customer (mobile + name), delivery date, Urgent yes/no, karigar (optional, can be set later), notes. The app gives each order its own number. There is no slip number field (D25). The staff member who entered the order is recorded automatically. | Must |
+| ORD-2 | One or more items: what it is (Ring, Chain, Necklace, Bangles, Earrings, Mangalsutra, Bracelet, Pendant, Anklet, Other), metal (Gold 24K / 22K / 18K, Silver), approximate weight in grams (optional), size (optional), notes, photo (optional, from the iPad camera). | Must |
+| ORD-3 | Money: the estimated total as written on the slip, and the advance with how it was paid. Both optional (a repair may have no advance). | Must |
+| ORD-4 | Typing a known customer's mobile number fills in the name and shows their open orders. A new number creates the customer. | Must |
+| ORD-5 | Entering an order from a slip takes **under a minute**. | Must |
+| ORD-6 | Order details can be edited later (everything except payments); each edit is recorded in the history. | Must |
+
+### 5.2 Steps
+
+| ID | Requirement | Priority |
+|---|---|---|
+| STA-1 | Steps: **Booked → With karigar → Ready → Delivered**, shown as a big progress bar on the order. | Must |
+| STA-2 | One tap moves to the next step. Moving to *With karigar* asks which karigar if none is set. *Ready* shows the customer's mobile to call. *Delivered* shows the money due first. | Must |
+| STA-3 | A step can go back one, to correct a mistake. Going back from *Delivered* is owner-only. | Must |
+| STA-4 | **On hold** (remembers the step it was at) and **Cancelled** (owner-only; the owner can reopen it). | Must |
+| STA-5 | **Late** shows automatically when the delivery date has passed and the order isn't delivered or cancelled. It's a flag, not a step. | Must |
+| STA-6 | Every change appears on every device straight away and is kept in the order's history with who and when. | Must |
+
+### 5.3 Money
+
+| ID | Requirement | Priority |
+|---|---|---|
+| PAY-1 | Add a payment at any time: amount, how it was paid (Cash, UPI, Card, Bank, Old gold), optional reference number. | Must |
+| PAY-2 | **Due = total − paid**, worked out automatically. The total is the final amount if entered, otherwise the estimate. | Must |
+| PAY-3 | At delivery, a final amount can be entered if it differs from the estimate. | Must |
+| PAY-4 | Payments are **never edited or deleted**. The owner can undo a wrong one; it stays visible, struck through. | Must |
+| PAY-5 | A payment can't be saved twice, even on a double tap or slow Wi-Fi. | Must |
+| PAY-6 | Money given back (e.g. on a cancelled order) is entered as a refund. If the customer paid more than the total, the order shows **Refund due**. | Must |
+| PAY-7 | The app is the shop's only record of advances and dues. | Must |
+
+### 5.4 Today, search and lists
+
+| ID | Requirement | Priority |
+|---|---|---|
+| TOD-1 | Today shows: due today and tomorrow, late, ready to collect, money due. Each line opens the order. | Must |
+| TOD-2 | The **New order** button is on every screen (F2 on the PCs). | Must |
+| SRCH-1 | One search box on every screen: mobile number, name or order number. | Must |
+| LIST-1 | The order list has filters (Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All) and is sorted by delivery date. | Must |
+
+### 5.5 Customers and karigars
+
+| ID | Requirement | Priority |
+|---|---|---|
+| CUS-1 | Customer: name, mobile, notes (e.g. ring size). Created from the New order screen. | Must |
+| CUS-2 | The customer page shows their orders and the total they owe. | Must |
+| CUS-3 | Warn when a mobile number already belongs to another customer (families share numbers, so it's allowed after the warning). | Should |
+| KAR-1 | Karigars: name and phone, added by the owner. | Must |
+| KAR-2 | The karigar page shows the orders they have now, with late ones highlighted. | Must |
+
+### 5.6 Staff and history
+
+| ID | Requirement | Priority |
+|---|---|---|
+| AUTH-1 | The owner adds and removes staff and sets their PINs. | Must |
+| AUTH-2 | Sign in with name + 4-digit PIN; switch staff in two taps; the device stays signed in. | Must |
+| AUTH-3 | Staff don't see owner-only buttons. | Must |
+| AUD-1 | Every order keeps a simple history: what changed, who, when. | Must |
+
+### 5.7 Backups
+
+The owner sees one line on Today; nobody else has to think about backups.
+
+| ID | Requirement | Priority |
+|---|---|---|
+| BAK-1 | Automatic backup every hour during shop hours, and when the PC shuts down. | Must |
+| BAK-2 | Three encrypted copies: on the shop PC, on a USB drive left plugged in, and a daily online copy in the shop's own account (D17, D18). | Must |
+| BAK-3 | Restore is tested automatically every week. | Must |
+| BAK-4 | The owner's Today screen shows "Backups OK", or a warning if the USB drive is missing or the online copy is out of date. | Must |
+| BAK-5 | The owner keeps the backup password written down and sealed. | Must |
+
+### 5.8 Go-live: open orders from the paper book
+
+There are about 8–10 new orders a day, so roughly 100–300 will be open at go-live.
+
+| ID | Requirement | Priority |
+|---|---|---|
+| MIG-1 | The open paper-book orders are entered with the normal New order screen, plus two extra fields: the step it's at now, and the advance already paid (marked "paid before go-live"). | Must |
+| MIG-2 | Entry can start a few days before go-live, from all 4 devices at once. | Should |
+
+## 6. Rules behind the scenes
+
+Nobody sees these, and the code never breaks them.
+
+1. **Weights are exact to 0.001 g; money is exact to the paisa.** No floating-point numbers anywhere.
+2. **Payments are never edited or deleted.** Undo is a new entry.
+3. **A payment can't be saved twice.**
+4. **Times** are stored in UTC, dates are in Indian time, and only the shop PC's clock is used.
+
+## 7. Not included
+
+| Not included | Instead |
+|---|---|
+| Billing, invoices, GST bills, bill numbers | Billing stays outside the app (D20) |
+| Printing of any kind | The customer gets the handwritten slip (D5, D20) |
+| Daily gold/silver rates, rate locks | A promised rate is written on the slip, or in the order notes (D22) |
+| Price calculator | Staff work out the estimate as they do today |
+| Old gold valuation | Old gold is a payment method with an amount |
+| Karigar metal issued/returned, labour payments | Later, only if asked |
+| Design catalogue | Later, only if asked |
+| Messages to customers (WhatsApp/SMS) | Staff call from the number shown (D5) |
+| Hindi/Marathi | English only (D10) |
+| Stock / inventory | — |
+| Accountant role | Owner and Staff only (D23) |
+
+## 8. Later, only if the shop asks (after go-live)
+
+Each would be a small milestone of its own:
+- **Simple reports:** orders per month, a list of money due with Excel export, karigar workload.
+- **Karigar metal tracking:** metal issued and returned, and labour payments.
+- **Price calculator** and **old gold valuation**.
+- **Design catalogue.**
+
+## 9. Where it runs
+
+- **The shop PC (main computer)** holds all the data and runs the app.
+  - It runs **Windows 10 Home** (D14), so nothing may rely on Windows 11 or Pro features.
+  - It's on during shop hours and plugged into the UPS, and it starts the app by itself.
+- **Devices (D15):** the main PC plus 2 other PCs, which use the app installed from Microsoft Edge; and 1 iPad, which uses it from the home screen. There's no desktop app (D7).
+- **No internet needed to use the app.** The shop PC's internet is used only for the online backup and remote updates, and the owner approves each remote session (D18).
+- **If the shop PC is off, the other devices can't use the app.** They show "Can't reach the shop PC" and keep any unsaved entry.
+
+**Quality:**
+- **Speed:** instant with years of orders (~3,000 a year, D19).
+- **Input:** works by touch on the iPad (buttons at least 44 px) and by keyboard on the PCs.
+- **Display:** light and dark themes; readable contrast (WCAG AA); meaning never shown by colour alone.
+
+## 10. Technology and data
+
+| Part | Choice | Decision |
+|---|---|---|
+| Screens | One web app: React + TypeScript (Vite), for the PCs and the iPad | — |
+| Look | Tailwind CSS v4 + shadcn/ui, restyled to the JCOMS design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)); Lucide icons; Inter, stored locally | D27, D28 |
+| Server | TypeScript, Node.js + Fastify, on the shop PC as a Windows service | D1 |
+| Database | PostgreSQL on the shop PC; queries with Kysely | D1, D4 |
+| Live updates | Server-Sent Events | D2 |
+| Shared rules | `packages/domain`: money, weights, steps, dues, dates, used by both the server and the screens | — |
+
+**Records:**
+- staff;
+- customers;
+- karigars;
+- orders;
+- order items;
+- photos (added with the photo upload, M2);
+- payments (insert-only);
+- order history, step changes included (insert-only);
+- settings (added when first needed);
+- platform tables: signed-in devices (sessions), duplicate-save keys.
+
+PostgreSQL itself refuses any change or deletion of payments and history, and checks that an undo exactly reverses one payment, once. There is no live-update outbox: one server process sends each change to the devices after saving it, and a device that reconnects reloads what it shows.
+
+## 11. Open questions
+
+| # | Question | Needed for |
+|---|---|---|
+| Q18 | Windows 10 security updates end on **12 Oct 2027**. Before go-live, either upgrade the shop PC to Windows 11 (if it qualifies) or move the app to a new PC. Which one? | Go-live (owner's decision) |
+
+## 12. Decision log
+
+| # | Date | Decision |
+|---|---|---|
+| D1 | 2026-12-10 | Server in TypeScript + Fastify + Kysely. Rust dropped |
+| D2 | 2026-12-10 | Live updates with Server-Sent Events, not WebSockets. **Since v2.0:** no outbox; the one server process sends each change after saving it, and a device that reconnects reloads (§10) |
+| D4 | 2026-12-10 | Weights exact to 0.001 g, money to the paisa; never floating point |
+| D5 | 2026-12-10 | Internal tool only. No printing, no customer documents or messages |
+| D6 | 2026-12-10 | The PDF's requirements approved as written. **Since cut down by D20–D24** |
+| D7 | 2026-12-10 | No Tauri/Electron. PCs install the web app from Edge; only the shop PC gets an installer |
+| D8 | 2026-12-10 | No dedicated server: the shop's existing PC, on in shop hours, off at night |
+| D9 | 2026-12-10 | The shop PC runs on the existing UPS |
+| D10 | 2026-12-10 | English only |
+| D11 | 2026-12-10 | ~~Order stores the bill reference and final amount~~. **Superseded by D20**: no bill reference; the final amount stays |
+| D12 | 2026-12-10 | Payments are recorded in the app |
+| D13 | 2026-12-10 | Phased delivery. **Since D24:** one simple release, then extras only if asked |
+| D14 | 2026-12-11 | The shop PC runs Windows 10 Home |
+| D15 | 2026-12-11 | Devices: 3 PCs (the main shop PC + 2 others) and 1 iPad |
+| D16 | 2026-12-11 | The billing software (ACME Pro) doesn't record advances, so advances and dues live only in this app. **The app has no link to billing (D20)** |
+| D17 | 2026-12-11 | Backups: three encrypted copies (PC, USB drive, daily online); the owner is responsible |
+| D18 | 2026-12-11 | The shop PC has internet, used only for the online backup and owner-approved remote updates |
+| D19 | 2026-12-11 | Volume: about 8–10 new orders a day |
+| D20 | 2026-12-11 | **A simple order book, not a billing system.** The customer gets the handwritten slip; staff enter the order from it. No bill numbers or billing link |
+| D21 | 2026-12-11 | **Steps: Booked → With karigar → Ready → Delivered**, plus On hold and Cancelled. A step can go back one to correct a mistake. (Design approved, Quality check and Returned removed) |
+| D22 | 2026-12-11 | **No daily rates and no rate lock** in the app |
+| D23 | 2026-12-11 | **Two roles: Owner and Staff.** Staff sign in with name + 4-digit PIN |
+| D24 | 2026-12-11 | Price calculator, old gold valuation, karigar metal tracking, design catalogue and reports: **only if the shop asks, after go-live** |
+| D25 | 2026-12-11 | **No slip number** in the app. Orders are found by the customer's mobile number, name or the app's order number |
+| D26 | 2026-12-11 | **"Assigned to" means the karigar.** The staff member who entered the order is recorded automatically, but orders aren't assigned to staff |
+| D27 | 2026-12-11 | **Styling: Tailwind CSS v4 + shadcn/ui**, fully restyled (Radix underneath, Lucide icons). The design tokens are CSS variables; a development-only reference page in the app; no Figma library. Replaces the "plain CSS" option that was still to be confirmed |
+| D28 | 2026-12-11 | **The look: the "Royal Burgundy" palette in a Swiss-modernist style.** Oxblood, warm ivory, porcelain, antique gold, stone and ink; a strict grid, lines instead of boxes, square corners, one typeface (Inter). Chosen by the developer, to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+
+(D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).

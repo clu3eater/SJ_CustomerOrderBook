@@ -1,0 +1,351 @@
+import { mg, PAYMENT_METHODS, paise, type Mg, type Paise, type PaymentMethod } from '@jcoms/domain';
+import { CircleCheck, CirclePause, CircleX, ClockAlert, IndianRupee, Pencil, Phone, Undo2 } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Money, Weight } from '@/components/jcoms/money';
+import { MobileInput, MoneyInput, WeightInput } from '@/components/jcoms/number-inputs';
+import { MoneySummary } from '@/components/jcoms/money-summary';
+import { EmptyState, FilterChips, Note, PageHeader, Section, StatFigure, StatRow } from '@/components/jcoms/layout';
+import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
+import { ConnectionStatus, OfflineBanner } from '@/components/shell/app-shell';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { ChoiceChips } from '@/components/ui/choice-chips';
+import { Confirm } from '@/components/ui/confirm';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Field } from '@/components/ui/field';
+import { Select } from '@/components/ui/select';
+import { Table, Td, Th, Tr } from '@/components/ui/table';
+import { toast } from '@/components/ui/toaster';
+import { contrast, parseTokens } from '@/lib/contrast';
+import { applyTheme, readTheme, type ThemeChoice } from '@/lib/theme';
+import tokensCss from '@/styles/tokens.css?raw';
+
+/*
+ * Development-only reference: every token and part in every state, in the real app
+ * (docs/DESIGN_SYSTEM.md §12). Open http://localhost:5173/#/design. Not in the build.
+ * Sample data is made up; "today" is fixed at Friday 11 December 2026.
+ */
+
+const TODAY = '2026-12-11';
+const tokens = parseTokens(tokensCss);
+
+/** Which ground each token is read on, and the ratio it needs. */
+const CHECK: Record<string, [string, number]> = {
+  'field-border': ['surface', 3],
+  ink: ['surface', 4.5],
+  'ink-2': ['surface-2', 4.5],
+  brand: ['page', 3],
+  'on-brand': ['brand', 4.5],
+  'sidebar-ink': ['sidebar', 4.5],
+  'sidebar-ink-2': ['sidebar', 4.5],
+  gold: ['sidebar', 3],
+  'gold-ink': ['surface-2', 4.5],
+  success: ['surface-2', 4.5],
+  'on-success': ['success', 4.5],
+  warning: ['surface-2', 4.5],
+  danger: ['surface-2', 4.5],
+  focus: ['page', 3],
+  'step-current': ['page', 3],
+};
+
+function Ratio({ name, mode }: { name: string; mode: 'light' | 'dark' }) {
+  const check = CHECK[name];
+  const fg = tokens[name];
+  const bg = check && tokens[check[0]];
+  if (!check || !fg || !bg) return <span className="text-ink-2">—</span>;
+  const ratio = contrast(fg[mode], bg[mode]);
+  return (
+    <span className={ratio >= check[1] ? 'font-semibold text-success' : 'font-semibold text-danger'}>
+      {ratio.toFixed(2)}
+      <span className="block text-small font-normal text-ink-2 normal-nums">
+        on {check[0]}, needs {check[1]}
+      </span>
+    </span>
+  );
+}
+
+function Part({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Section title={title}>
+      <div className="grid content-start gap-3 pt-2">{children}</div>
+    </Section>
+  );
+}
+
+const THEMES = [
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+  { value: 'auto', label: 'Automatic' },
+] as const;
+
+const WIDTHS = [1280, 820, 390] as const;
+
+export default function DesignPage() {
+  const [theme, setTheme] = useState<ThemeChoice>(readTheme);
+  const [amount, setAmount] = useState<Paise | null>(paise(11330050));
+  const [weight, setWeight] = useState<Mg | null>(mg(10456));
+  const [mobile, setMobile] = useState<string | null>('9820012345');
+  const [method, setMethod] = useState<PaymentMethod>('upi');
+  const [urgent, setUrgent] = useState(true);
+  const [filter, setFilter] = useState<'open' | 'late' | 'ready' | 'all'>('open');
+  const [confirming, setConfirming] = useState(false);
+  const [width, setWidth] = useState<(typeof WIDTHS)[number]>(820);
+
+  return (
+    <main className="mx-auto grid max-w-[1240px] gap-12 px-5 py-8 pc:px-8">
+      <PageHeader
+        title="JCOMS design system"
+        sub="Every token and part, in the real app. Development only; the written rules are in docs/DESIGN_SYSTEM.md."
+        action={
+          <ChoiceChips
+            aria-label="Theme"
+            choices={THEMES}
+            value={theme}
+            onValueChange={(v) => {
+              setTheme(v);
+              applyTheme(v);
+            }}
+          />
+        }
+      />
+
+      <Section title="Colour" hint="contrast worked out from tokens.css">
+        <Table>
+          <thead>
+            <tr>
+              <Th>Token</Th>
+              <Th>Swatch</Th>
+              <Th>Light</Th>
+              <Th>Dark</Th>
+              <Th numeric>Contrast, light</Th>
+              <Th numeric>Contrast, dark</Th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(tokens).map(([name, pair]) => (
+              <Tr key={name}>
+                <Td className="font-semibold">{name}</Td>
+                <Td>
+                  <span className="block size-7 border border-rule" style={{ background: `var(--${name})` }} />
+                </Td>
+                <Td className="tabular-nums">{pair.light}</Td>
+                <Td className="tabular-nums">{pair.dark}</Td>
+                <Td numeric>
+                  <Ratio name={name} mode="light" />
+                </Td>
+                <Td numeric>
+                  <Ratio name={name} mode="dark" />
+                </Td>
+              </Tr>
+            ))}
+          </tbody>
+        </Table>
+      </Section>
+
+      <Section title="Type" hint="Inter only">
+        <dl className="grid">
+          {(
+            [
+              ['title · 32 / 700', 'text-title', 'Priya Shah'],
+              ['figure · 32 / 600', 'text-figure tabular-nums', '₹2,41,450'],
+              ['heading · 18 / 600', 'text-heading', 'Hand over to Rakesh Mehta'],
+              ['body · 15 / 400', 'text-body', 'Ring · Gold 22K · 6.250 g · size 14. Matte finish.'],
+              ['input · 16 / 400', 'text-input tabular-nums', '98201 44310'],
+              ['label · 13 / 600', 'text-label', 'Due today or tomorrow'],
+              ['small · 13 / 500', 'text-small text-ink-2', 'Wed 2 Dec, 11:20 · Asha'],
+            ] as const
+          ).map(([name, cls, sample]) => (
+            <div key={name} className="grid gap-1 border-b border-rule py-3 tablet:grid-cols-[10rem_1fr] tablet:items-baseline">
+              <dt className="text-small font-normal text-ink-2">{name}</dt>
+              <dd className={cls}>{sample}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <div className="grid gap-10 tablet:grid-cols-2 pc:grid-cols-3">
+        <Part title="Buttons">
+          <div className="flex flex-wrap gap-2.5">
+            <Button variant="primary">
+              <IndianRupee aria-hidden />
+              Save payment
+            </Button>
+            <Button>Back one step</Button>
+            <Button variant="quiet">
+              <Pencil aria-hidden />
+              Edit
+            </Button>
+            <Button variant="danger">
+              <CircleX aria-hidden />
+              Cancel order
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="primary" size="big">
+              Save order
+            </Button>
+            <Button variant="primary" busy>
+              Save payment
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button variant="primary" disabled aria-describedby="why-off">
+              Save payment
+            </Button>
+            <span id="why-off" className="text-small font-normal text-ink-2">
+              Can't reach the shop PC
+            </span>
+          </div>
+        </Part>
+
+        <Part title="Money and weight inputs">
+          <MoneyInput label="Amount" value={amount} onValueChange={setAmount} />
+          <WeightInput label="Weight in grams" value={weight} onValueChange={setWeight} />
+          <p className="text-small font-normal text-ink-2">
+            Read as {amount === null ? 'nothing' : <Money value={amount} />} and{' '}
+            {weight === null ? 'nothing' : <Weight value={weight} />}. Type 12,50.5.0 and leave the field to see the
+            error.
+          </p>
+        </Part>
+
+        <Part title="Mobile, select, checkbox">
+          <MobileInput
+            label="Mobile"
+            value={mobile}
+            onValueChange={setMobile}
+            hint={mobile === '9820012345' ? 'Priya Shah · owes ₹18,400' : undefined}
+          />
+          <Field label="Metal">
+            {(control) => (
+              <Select {...control} defaultValue="g22">
+                <option value="g24">Gold 24K</option>
+                <option value="g22">Gold 22K</option>
+                <option value="g18">Gold 18K</option>
+                <option value="silver">Silver</option>
+              </Select>
+            )}
+          </Field>
+          <Checkbox label="Urgent" checked={urgent} onCheckedChange={(v) => setUrgent(v === true)} />
+        </Part>
+
+        <Part title="Choice chips">
+          <span id="paid-by" className="text-label text-ink-2">
+            Advance paid by
+          </span>
+          <ChoiceChips aria-labelledby="paid-by" choices={PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }))} value={method} onValueChange={setMethod} />
+        </Part>
+
+        <Part title="Step chips and Late">
+          <div className="flex flex-wrap gap-2">
+            {(['booked', 'with_karigar', 'ready', 'delivered', 'on_hold', 'cancelled'] as const).map((s) => (
+              <StepChip key={s} status={s} />
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <StepChip status="with_karigar" />
+            <LateFlag status="with_karigar" deliveryDate="2026-12-09" today={TODAY} />
+          </div>
+        </Part>
+
+        <Part title="Step bar">
+          <StepBar state={{ status: 'with_karigar', previousStep: null }} notes={{ booked: 'Sat 28 Nov', with_karigar: 'Wed 2 Dec · Ramesh' }} />
+          <StepBar state={{ status: 'on_hold', previousStep: 'with_karigar' }} notes={{ booked: 'Sat 28 Nov', with_karigar: 'Wed 2 Dec · Ramesh' }} />
+          <StepBar state={{ status: 'delivered', previousStep: null }} />
+        </Part>
+
+        <Part title="Big figures">
+          <StatRow>
+            <StatFigure label="Late" value={2} tone="danger" href="#/design" />
+            <StatFigure label="Money due on 7 orders" value={<Money value={paise(24145000)} />} />
+          </StatRow>
+        </Part>
+
+        <Part title="Money summary">
+          <MoneySummary total={paise(6240000)} paid={paise(4400000)} />
+          <MoneySummary totalLabel="Cancelled order" total={paise(0)} paid={paise(500000)} />
+          <MoneySummary totalLabel="Final amount" total={paise(1800)} paid={paise(1800)} />
+        </Part>
+
+        <Part title="Notes, filters, empty list">
+          <Note icon={Phone}>Call Rakesh Mehta on 98201 44310 to collect.</Note>
+          <Note icon={CirclePause} tone="warning">
+            On hold at With karigar. Tap Resume to carry on.
+          </Note>
+          <Note icon={ClockAlert} tone="danger">
+            Late: it was due on Wed 9 Dec.
+          </Note>
+          <FilterChips
+            label="Show orders"
+            value={filter}
+            onValueChange={setFilter}
+            filters={[
+              { value: 'open', label: 'Open', count: 8 },
+              { value: 'late', label: 'Late', count: 2 },
+              { value: 'ready', label: 'Ready', count: 2 },
+              { value: 'all', label: 'All', count: 10 },
+            ]}
+          />
+          <EmptyState>Nothing late.</EmptyState>
+        </Part>
+
+        <Part title="Dialog, confirm, toast">
+          <div className="flex flex-wrap gap-2.5">
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>Open a dialog</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogTitle>Add payment</DialogTitle>
+                <DialogDescription>Priya Shah · order {'#'}1042 · due ₹18,400</DialogDescription>
+                <MoneyInput label="Amount" value={null} onValueChange={() => undefined} />
+                <DialogFooter>
+                  <Button variant="primary">Save payment</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            <Button variant="danger" onClick={() => setConfirming(true)}>
+              <CircleX aria-hidden />
+              Cancel order
+            </Button>
+            <Button onClick={() => toast('Payment saved', { icon: <CircleCheck aria-hidden /> })}>Show a toast</Button>
+          </div>
+          <Confirm
+            open={confirming}
+            onOpenChange={setConfirming}
+            title="Cancel this order?"
+            description='Payments stay on record. If you give money back, add it under Money as "Money back".'
+            confirmLabel="Yes, cancel it"
+            keepLabel="Keep the order"
+            danger
+            onConfirm={() => toast('Order cancelled', { icon: <Undo2 aria-hidden /> })}
+          />
+        </Part>
+
+        <Part title="Connection">
+          <div className="flex flex-wrap gap-4">
+            <ConnectionStatus connection="connected" />
+            <ConnectionStatus connection="offline" />
+          </div>
+          <OfflineBanner />
+        </Part>
+      </div>
+
+      <Section
+        title="The frame at three widths"
+        hint="PC, iPad upright, phone"
+        action={
+          <ChoiceChips
+            aria-label="Width"
+            choices={WIDTHS.map((w) => ({ value: String(w) as `${typeof w}`, label: `${w} px` }))}
+            value={String(width) as `${typeof width}`}
+            onValueChange={(v) => setWidth(Number(v) as (typeof WIDTHS)[number])}
+          />
+        }
+      >
+        <div className="overflow-x-auto pt-3">
+          <iframe title={`The app at ${width} px`} src="/#today" width={width} height={640} className="block border border-field" />
+        </div>
+      </Section>
+    </main>
+  );
+}
