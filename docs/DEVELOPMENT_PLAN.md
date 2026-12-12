@@ -29,7 +29,10 @@ prototype/              the clickable demo (index.html; simple order book, earli
                         and the design-system page (design-system.html)
 scripts/db.mjs          development database on the laptop (portable PostgreSQL 18 in data/)
 scripts/laptop-checks.mjs  the M0 checks (`npm run checks`), to repeat on the Windows 10 test machine in M5
-data/                   git-ignored: PostgreSQL binaries, the dev cluster, dev.env, the shop certificates (tls/)
+scripts/tools.mjs       WinSW and restic, pinned versions and checksums (`npm run tools`)
+scripts/service.mjs     PostgreSQL and the server as Windows services (`npm run service`)
+data/                   git-ignored: PostgreSQL binaries, the dev cluster, dev.env, the shop certificates (tls/),
+                        tools/ (WinSW, restic), service/ (WinSW settings and logs)
 ```
 
 Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end tests (M2).
@@ -48,6 +51,9 @@ Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end t
 | `npm run shop` | Build the screens and run the app the way the shop PC will: HTTPS on https://localhost:4443 with the shop certificate (made in `data/tls` on first start) |
 | `npm run checks` | The laptop checks: certificate, Edge install, live updates through a forced stop, power cut while saving, backup → restore. Needs `npm run db:start`. `-- edge` or `-- database` runs one part; `-- trust` / `-- untrust` adds or removes the shop certificate on this PC |
 
+| `npm run tools` | Download WinSW and restic into `data/tools`, checked against their published checksums |
+| `npm run service -- plan` | What installing the Windows services would do. `install`, `test` and `uninstall` need an administrator terminal; `status` doesn't |
+
 Run the two `dev` commands in two terminals.
 
 ## Milestones: one simple release (~13 weeks ≈ 3 months)
@@ -58,7 +64,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 |---|---|---|---|---|
 | **M0** Setup and checks | 2 | ✅ Repository, tooling, shared rules, server and screen skeletons, development database, Visit 1; HTTPS, Edge install, live updates through a restart, forced stop, backup → restore. **Still on the laptop:** server as a Windows service that starts by itself | The laptop runs the app the way the shop PC will | — |
 | **M1** Foundations | 3 | Database; staff sign-in with name + PIN, owner/staff permissions (AUTH-1…3); order history (AUD-1); protection against saving twice; live updates; the app frame built from the design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): menu, search box, "can't reach the shop PC" banner, light/dark | Two devices signed in as different people see each other's changes live; staff don't see owner-only buttons | — |
-| **M2** Orders and steps | 3 | New order with items and iPad photos (ORD-1…6); customers created from it (CUS-1…3); karigar list (KAR-1); the order page with the step bar, back one step, on hold, cancel (STA-1…6) | A staff member enters an order from a slip in under a minute; a step tapped on the iPad shows on the PCs straight away | — |
+| **M2** Orders and steps | 3 | New order with items and iPad photos (ORD-1…7); customers created from it (CUS-1…3); karigar list (KAR-1); the order page with the step bar, back one step, on hold, cancel (STA-1…6) | A staff member enters an order from a slip in under a minute; a step tapped on the iPad shows on the PCs straight away | — |
 | **M3** Money | 2 | Payments, undo, refunds, money due, final amount at delivery (PAY-1…7) | Double taps and Wi-Fi drops never save a payment twice; any order's money due can be explained line by line | — |
 | **M4** Today and finding things | 1 | Today screen (TOD-1…2), search (SRCH-1), order filters (LIST-1), karigar page (KAR-2) | The owner can run the day from the Today screen | — |
 | **M5** Install, backups, go-live | 2 + pilot | Backups (BAK-1…5); shop PC installer and safe updates, **tested on a Windows 10 Home VM**; entering the open paper orders (MIG-1…2); staff training; a short time alongside the paper book | A backup restored onto a different PC works; the paper book is retired | Q18 (Windows 11 or new PC), which online storage and remote-access tool |
@@ -88,7 +94,9 @@ Estimates assume one developer working full-time. Weeks are working weeks.
   - PostgreSQL stopped by force while saving: every confirmed save is kept, a half-done one disappears whole, and it recovers by itself;
   - backup → restore (`pg_dump`/`pg_restore`) gives an identical copy whose payments and history still refuse changes. Encryption and the three copies come with BAK-1…5 in M5.
 - [ ] Trust the shop certificate on the laptop (`npm run checks -- trust`), rerun `npm run checks`, and install the app from Edge by hand
-- [ ] Server and PostgreSQL as Windows services that start by themselves (needs an administrator terminal)
+- [x] Tools and libraries, 12 Dec 2026: WinSW 2.14.2 and restic 0.20.0 (`npm run tools`, checksums verified); TanStack Query (wired: everything reloads after a reconnect), React Hook Form, Zod
+- [x] Order numbers with no gaps (ORD-7, D30), brought forward from M2 after the power-cut check showed the old numbering jumping: migration `0002-order-numbers`
+- [ ] Server and PostgreSQL as Windows services that start by themselves: `npm run service` is ready and checked as far as possible without administrator rights (the server's exact command runs; WinSW reads its settings). In an administrator terminal: `npm run service -- install`, restart the laptop, `npm run service -- status`, `npm run service -- test` (kills the server; it must come back), then `npm run service -- uninstall`
 - [x] Prototype simplified to PRD v2.0 and republished (11 Dec 2026). Still in the earlier look, not D28
 
 ## Work at the shop
@@ -150,8 +158,13 @@ Say if you want any changed.
 | **Tailwind CSS v4 + shadcn/ui**, restyled to the design system (D27) | shadcn's Radix parts handle keyboard and focus correctly for dialogs, menus and search; any future developer will know it. The colours and sizes live in CSS variables, so the look is changed in one place |
 | **@fastify/static** to serve the built screens | Fastify's own plugin. One address for the screens and the API, so no cross-site settings are needed |
 | **@peculiar/x509** (with `reflect-metadata`) for the shop certificate (D29) | Makes certificates with Node's own cryptography, so the shop PC needs no OpenSSL or extra programs. The name limits are added by our own code and proven by a test |
+| **TanStack Query** for server data on the screens | Loading, caching and reloading in one place; live updates just tell it what changed, and a reconnect reloads everything |
+| **React Hook Form + Zod** for forms | Handles the New order form's list of items without re-drawing on every key; Zod lives in `packages/domain` so the screens and the server check input with the same rules |
+| **Kysely migrations** | Already in use; listed in code (`migrate.ts`), so the shop build has nothing to find on disk |
+| **restic** 0.20.0 for backups (BAK-1…5, M5) | One program for encrypted, checked backups to the PC, the USB drive and online storage; restores are easy to test |
+| **WinSW** 2.14.2 (self-contained build) to run the server as a Windows service | Windows 10 Home has no built-in way to run Node.js as a service; WinSW restarts it if it fails and keeps rolling logs. PostgreSQL uses its own `pg_ctl register` |
 
-**To confirm at the start of M1:** TanStack Query for server data; React Hook Form + Zod for forms; Kysely migrations; restic for backups.
+Confirmed 12 Dec 2026 (the four that were "to confirm at the start of M1").
 
 ## Definition of done (every feature)
 

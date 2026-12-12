@@ -63,6 +63,7 @@ export interface KarigarsTable {
 
 export interface OrdersTable {
   id: Id;
+  /** Set by PostgreSQL from the counter, with no gaps (0002); never written by the app. */
   order_no: ColumnType<number, never, never>;
   customer_id: number;
   karigar_id: number | null;
@@ -116,6 +117,12 @@ export interface OrderHistoryTable {
   at: CreatedAt;
 }
 
+/** Named counters moved on inside a save, so numbers never skip (0002). */
+export interface CountersTable {
+  name: Fixed<string>;
+  value: number;
+}
+
 export interface IdempotencyKeysTable {
   key: Fixed<string>;
   staff_id: Fixed<number>;
@@ -135,4 +142,5 @@ export interface Database {
   payments: PaymentsTable;
   order_history: OrderHistoryTable;
   idempotency_keys: IdempotencyKeysTable;
+  counters: CountersTable;
 }

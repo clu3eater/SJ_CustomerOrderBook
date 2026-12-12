@@ -76,5 +76,6 @@ Some of these can be added **after go-live, only if you ask**.
 ## Accuracy
 
 - **Weights and money:** weights are exact to 0.001 g, and money is exact to the paisa.
+- **Order numbers never skip,** even after a power cut, so a missing number always means something is wrong.
 - **Payments are never changed or deleted.** A mistake is undone with a new entry, so the history is always complete.
 - **A payment can't be saved twice,** even if the button is pressed twice.

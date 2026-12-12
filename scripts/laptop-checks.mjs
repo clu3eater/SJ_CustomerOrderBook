@@ -135,17 +135,18 @@ function connectCdp(url) {
       }),
     once: (method, timeoutMs = 15_000) =>
       new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          listeners.delete(l);
+          reject(new Error(`no ${method}`));
+        }, timeoutMs);
         const l = (msg) => {
           if (msg.method === method) {
             listeners.delete(l);
+            clearTimeout(timer);
             resolve(msg.params);
           }
         };
         listeners.add(l);
-        setTimeout(() => {
-          listeners.delete(l);
-          reject(new Error(`no ${method}`));
-        }, timeoutMs);
       }),
     on: (fn) => listeners.add(fn),
     close: () => ws.close(),
@@ -167,7 +168,10 @@ async function open(edge, url) {
   await cdp.send('Runtime.enable');
   const loaded = cdp.once('Page.loadEventFired');
   const nav = await cdp.send('Page.navigate', { url });
-  if (nav.errorText) return { error: nav.errorText };
+  if (nav.errorText) {
+    loaded.catch(() => {}); // nothing loads after a failed navigation; nobody waits for it
+    return { error: nav.errorText };
+  }
   await loaded;
   return { security: () => security };
 }
@@ -186,6 +190,9 @@ async function edgeChecks() {
   if (!EDGE) return fail('Microsoft Edge not found');
   if (!existsSync(join(ROOT, 'apps', 'web', 'dist', 'index.html'))) return fail('No built screens: run `npm run build` first');
 
+  if (await getJson('/api/v1/health').catch(() => undefined)) {
+    return fail(`Port ${PORT} is already in use (a server left running?). Stop it and run the checks again.`);
+  }
   let server = startServer();
   let edge;
   try {
@@ -306,6 +313,9 @@ async function databaseChecks() {
   const env = readEnv();
   if (!env.JCOMS_DEV_SUPERUSER_PASSWORD) return fail('No development database: run `npm run db:setup`');
   if (!pgRunning()) return fail('PostgreSQL is not running: run `npm run db:start`');
+  if (spawnSync('sc', ['query', 'jcoms-postgresql'], { stdio: 'ignore' }).status === 0) {
+    return fail('PostgreSQL is a Windows service now; this check cuts its power. Run it after npm run service -- uninstall.');
+  }
   const DB = 'jcoms_m0_check';
   const RESTORED = 'jcoms_m0_restored';
   mkdirSync(CHECKS, { recursive: true });
@@ -399,8 +409,8 @@ async function databaseChecks() {
     const maxId = Number(psqlOrThrow(env, DB, `SELECT max(id) FROM payments`));
     const maxOrder = Number(psqlOrThrow(env, DB, `SELECT max(order_no) FROM orders`));
     const nextOrder = Number(psqlOrThrow(env, RESTORED, `INSERT INTO orders (customer_id, booked_on, delivery_date, created_by) VALUES (1, current_date, current_date, 1) RETURNING order_no`));
-    // PostgreSQL's counters may jump ahead (up to 32) after a power cut: numbers can skip, never repeat.
-    check(nextId > maxId && nextOrder > maxOrder, `New payments and order numbers carry on after the restored ones (next order ${nextOrder} after ${maxOrder})`, `Numbers would repeat: payment ${nextId} (max ${maxId}), order ${nextOrder} (max ${maxOrder})`);
+    // Payment ids may skip after a power cut (PostgreSQL sequences); order numbers never do (ORD-7).
+    check(nextId > maxId && nextOrder === maxOrder + 1, `New payments carry on after the restored ones, and the next order is ${nextOrder}, straight after ${maxOrder}`, `Numbering wrong after restore: payment ${nextId} (max ${maxId}), order ${nextOrder} after ${maxOrder}`);
   } finally {
     if (pgRunning()) {
       for (const db of [DB, RESTORED]) psql(env, 'postgres', `DROP DATABASE IF EXISTS ${db} WITH (FORCE)`, { asAdmin: true });

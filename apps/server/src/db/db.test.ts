@@ -44,11 +44,33 @@ describe.skipIf(!url)('database rules, enforced by PostgreSQL itself', () => {
     expect(await migrateToLatest(db)).toEqual([]);
   });
 
-  it('numbers orders from 1001', async () => {
+  it('numbers orders from 1001, with no gaps even when a save fails (ORD-7)', async () => {
     const a = await newOrder();
+    expect(a.order_no).toBe(1001);
+    await expect(
+      db.transaction().execute(async (tx) => {
+        await tx
+          .insertInto('orders')
+          .values({ customer_id: customer, booked_on: '2026-12-11', delivery_date: '2026-12-18', created_by: owner })
+          .execute();
+        throw new Error('the save fails after the order row was written');
+      }),
+    ).rejects.toThrow('the save fails');
     const b = await newOrder();
-    expect(a.order_no).toBeGreaterThanOrEqual(1001);
-    expect(b.order_no).toBe(a.order_no + 1);
+    expect(b.order_no).toBe(1002);
+  });
+
+  it('never lets an order change its number', async () => {
+    const { id } = await newOrder();
+    await expect(sql`UPDATE orders SET order_no = 1 WHERE id = ${id}`.execute(db)).rejects.toMatchObject({ code: 'JC003' });
+    await db.updateTable('orders').set({ notes: 'other edits still work' }).where('id', '=', id).execute();
+  });
+
+  it('gives each of many orders saved at the same time its own next number', async () => {
+    const before = (await db.selectFrom('counters').select('value').where('name', '=', 'order_no').executeTakeFirstOrThrow()).value;
+    const made = await Promise.all(Array.from({ length: 8 }, () => newOrder()));
+    const numbers = made.map((o) => o.order_no).sort((x, y) => x - y);
+    expect(numbers).toEqual(Array.from({ length: 8 }, (_, i) => before + 1 + i));
   });
 
   it('keeps money to the paisa and weights to the milligram, with no floats on the way', async () => {

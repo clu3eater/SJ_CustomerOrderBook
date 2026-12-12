@@ -16,6 +16,8 @@
     "dev:web": "npm run dev -w @jcoms/web",
     "shop": "npm run build -w @jcoms/web && npm run shop -w @jcoms/server",
     "checks": "node scripts/laptop-checks.mjs",
+    "tools": "node scripts/tools.mjs",
+    "service": "node scripts/service.mjs",
     "test": "npm run test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",

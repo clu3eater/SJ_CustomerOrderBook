@@ -78,6 +78,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | ORD-4 | Typing a known customer's mobile number fills in the name and shows their open orders. A new number creates the customer. | Must |
 | ORD-5 | Entering an order from a slip takes **under a minute**. | Must |
 | ORD-6 | Order details can be edited later (everything except payments); each edit is recorded in the history. | Must |
+| ORD-7 | Order numbers start at 1001 and run on with **no gaps**: a failed save or a power cut never skips a number, and an order never changes its number (D30). | Must |
 
 ### 5.2 Steps
 
@@ -260,6 +261,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D25 | 2026-12-11 | **No slip number** in the app. Orders are found by the customer's mobile number, name or the app's order number |
 | D26 | 2026-12-11 | **"Assigned to" means the karigar.** The staff member who entered the order is recorded automatically, but orders aren't assigned to staff |
 | D27 | 2026-12-11 | **Styling: Tailwind CSS v4 + shadcn/ui**, fully restyled (Radix underneath, Lucide icons). The design tokens are CSS variables; a development-only reference page in the app; no Figma library. Replaces the "plain CSS" option that was still to be confirmed |
+| D30 | 2026-12-12 | **Order numbers with no gaps** (ORD-7). The laptop checks showed that a plain database counter jumps after a power cut (1001, then 1034), which an owner could read as deleted orders. The number now comes from a counter moved on inside the same save |
 | D29 | 2026-12-12 | **HTTPS with the shop's own certificate.** The shop PC makes its own certificate authority once, limited to its own and private network addresses; each PC and the iPad trusts it once at set-up. The server certificate renews itself from it, so devices never need setting up again. Needed for installing from Edge and the iPad home screen |
 | D28 | 2026-12-11 | **The look: the "Royal Burgundy" palette in a Swiss-modernist style.** Oxblood, warm ivory, porcelain, antique gold, stone and ink; a strict grid, lines instead of boxes, square corners, one typeface (Inter). Chosen by the developer, to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 
