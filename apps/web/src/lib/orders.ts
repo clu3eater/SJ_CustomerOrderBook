@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import type { Category, MetalId, Mg, OpenStep, OrderStatus, Paise, PaymentMethod } from '@jcoms/domain';
+import { paise, subtractPaise, sumPaise, type Category, type MetalId, type Mg, type OpenStep, type OrderStatus, type Paise, type PaymentMethod } from '@jcoms/domain';
 import { api } from '@/lib/api';
 
 /** What the server sends for orders, customers and karigars (apps/server/src/orders/routes.ts). */
@@ -86,6 +86,17 @@ export interface Order {
   items: OrderItem[];
   payments: OrderPayment[];
   history: HistoryLine[];
+}
+
+/**
+ * What the customer owes on an order (PAY-2, PAY-6): the final amount once set, else the estimate;
+ * a cancelled order owes nothing. Money back counts as a negative payment, so paid is a plain sum.
+ * A negative due is a refund to give.
+ */
+export function orderMoney(order: Pick<Order, 'status' | 'estimate' | 'finalAmount' | 'payments'>): { total: Paise; paid: Paise; due: Paise } {
+  const paid = sumPaise(order.payments.map((p) => p.amount));
+  const total = order.status === 'cancelled' ? paise(0) : (order.finalAmount ?? order.estimate);
+  return { total, paid, due: subtractPaise(total, paid) };
 }
 
 /** Query keys. Live updates reload them by their first part (lib/topics.ts). */

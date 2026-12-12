@@ -3,22 +3,25 @@ import { cn } from '@/lib/cn';
 import { Money } from './money';
 
 /**
- * Estimate (or final amount), paid, and what is left: Due, Refund due or Fully paid.
+ * Estimate (or final amount), paid, and what is left: Due, Refund due or Fully paid
+ * (on a cancelled order with nothing left to give back: Nothing owed).
  * The word changes, not only the colour.
  */
 export function MoneySummary({
   total,
   paid,
   totalLabel = 'Estimate',
+  cancelled = false,
 }: {
   total: Paise;
   paid: Paise;
   /** "Estimate", "Final amount" or "Cancelled order". */
   totalLabel?: string;
+  cancelled?: boolean;
 }) {
   const due = subtractPaise(total, paid);
   const [label, tone] =
-    due > 0 ? ['Due', 'text-ink'] : due < 0 ? ['Refund due', 'text-danger'] : ['Fully paid', 'text-success'];
+    due > 0 ? ['Due', 'text-ink'] : due < 0 ? ['Refund due', 'text-danger'] : [cancelled ? 'Nothing owed' : 'Fully paid', cancelled ? 'text-ink' : 'text-success'];
   const shown = (due < 0 ? subtractPaise(paid, total) : due) as Paise;
 
   return (

@@ -15,6 +15,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { toast } from '@/components/ui/toaster';
 import { api, ApiError } from '@/lib/api';
 import { orderKeys, useKarigars, type Karigar } from '@/lib/orders';
+import { newSaveKey } from '@/lib/random-id';
 import { useSaveKey } from '@/lib/save-key';
 
 /**
@@ -81,7 +82,7 @@ export function KarigarsScreen({ isOwner }: { isOwner: boolean }) {
                         <Pencil aria-hidden strokeWidth={1.5} />
                         Change<span className="sr-only"> {k.name}</span>
                       </Button>
-                      <Button variant="quiet" className="text-danger" onClick={() => setRemoving({ karigar: k, key: crypto.randomUUID() })}>
+                      <Button variant="quiet" className="text-danger" onClick={() => setRemoving({ karigar: k, key: newSaveKey() })}>
                         <UserMinus aria-hidden strokeWidth={1.5} />
                         Remove<span className="sr-only"> {k.name}</span>
                       </Button>

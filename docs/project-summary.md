@@ -30,7 +30,7 @@
 |---|---|
 | **Today** | What's due today and tomorrow, what's late, what's ready to collect, who owes money. A big **New order** button |
 | **New order** | Customer (mobile + name), items (what it is, metal, rough weight, size, photo), delivery date, karigar, estimated amount, advance. A photo taken on the iPad is kept with its order and backed up with it |
-| **Order** | The steps as a big progress bar, one tap to move on, or back one to fix a mistake. On hold. The money: total, paid, due. Add a payment. Who did what and when |
+| **Order** | The steps as a big progress bar, one tap to move on, or back one to fix a mistake. On hold. The money: total, paid, due. Add a payment or give money back. Hand over: the final price and the last payment, then Delivered, in one step. Who did what and when |
 | **Orders** | One search box (mobile, name or order number) and simple filters |
 | **Customers** | Their orders and what they owe |
 | **Karigars** | Which orders each karigar has now, and which are late |

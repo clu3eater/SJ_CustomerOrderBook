@@ -2,7 +2,7 @@ import { subtractPaise, sumPaise, ZERO_PAISE, type Paise } from './money';
 import type { OrderStatus } from './status';
 
 /**
- * Balance due (PRD PAY-3).
+ * Money due (PRD PAY-2).
  *
  * Payments are signed: refunds and reversing entries are negative, so the
  * history is never edited and the sum is always the money actually held.
@@ -10,7 +10,7 @@ import type { OrderStatus } from './status';
 export interface OrderAmounts {
   status: OrderStatus;
   estimate: Paise;
-  /** Set at completion from the bill (PRD DEL-1); until then the estimate counts. */
+  /** Entered at hand-over when it differs from the estimate (PAY-3); until then the estimate counts. */
   finalAmount: Paise | null;
 }
 
@@ -28,7 +28,7 @@ export function totalPaid(payments: readonly PaymentAmount[]): Paise {
   return sumPaise(payments.map((p) => p.amount));
 }
 
-/** Positive: the customer still owes this. Negative: the shop owes a refund (PAY-7). */
+/** Positive: the customer still owes this. Negative: the shop owes a refund (PAY-6). */
 export function balanceDue(order: OrderAmounts, payments: readonly PaymentAmount[]): Paise {
   return subtractPaise(orderTotal(order), totalPaid(payments));
 }

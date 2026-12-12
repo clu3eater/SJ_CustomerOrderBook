@@ -112,6 +112,8 @@ export type NewOrder = z.output<typeof newOrderSchema>;
 export const editOrderSchema = z.object({
   items: itemsOf(orderItemSchema.extend({ id: idSchema.nullable() })),
   ...details,
+  /** Set at hand-over (PAY-3); left out to keep it as it is. */
+  finalAmount: paiseSchema.nullable().optional(),
 });
 export type EditOrderInput = z.input<typeof editOrderSchema>;
 export type EditOrder = z.output<typeof editOrderSchema>;
@@ -134,3 +136,32 @@ export type StepInput = z.input<typeof stepSchema>;
 export const PHOTO_MAX_SIDE = 1600;
 /** The most a photo may be once shrunk. */
 export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;
+
+/**
+ * A payment (PAY-1): Money in, or Money back (PAY-6). The amount is typed as a plain positive
+ * number either way; Money back is stored as a negative amount, so the paid total is a plain sum.
+ */
+export const paymentSchema = z.object({
+  direction: z.enum(['in', 'back']),
+  amount: z.number().int().positive('Enter the amount').max(MAX_PAISE, 'That amount is too large'),
+  method: z.enum(METHOD_IDS, 'Pick how it was paid'),
+  reference: text(40, 'the reference'),
+});
+export type PaymentInput = z.input<typeof paymentSchema>;
+
+/**
+ * Hand over to customer (STA-2, PAY-3): the final amount if it differs from the estimate, the money
+ * taken now and how, then Delivered, in one save. `from` is the step the screen showed.
+ */
+export const handOverSchema = z
+  .object({
+    from: z.enum(ORDER_STATUSES),
+    /** null: the estimate stands. */
+    finalAmount: paiseSchema.nullable(),
+    /** 0 when nothing is taken now. */
+    takingNow: paiseSchema,
+    method: z.enum(METHOD_IDS).nullable(),
+    reference: text(40, 'the reference'),
+  })
+  .refine((h) => h.takingNow === 0 || h.method !== null, { path: ['method'], message: 'Pick how it was paid' });
+export type HandOverInput = z.input<typeof handOverSchema>;

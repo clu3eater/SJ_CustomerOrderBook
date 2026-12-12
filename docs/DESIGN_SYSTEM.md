@@ -302,7 +302,7 @@ apps/web/
 ```
 
 - **Built in M2:** the order form parts (`order-form.tsx`), OrderTable (the OrderRow part, as table rows: `order-table.tsx`), PhotoPicker and PhotoThumb (`photo-picker.tsx`), and the order page's history and payment lists, inline in `screens/order-screen.tsx` until a second screen needs them.
-- **Not built yet; each comes with its screen:** Command (search, M4), PaymentList with Undo (M3), BackupStatus (M5).
+- **Not built yet; each comes with its screen:** Command (search, M4), BackupStatus (M5).
 - **Imports** use the `@/` alias for `src/`.
 - **Theme:** `data-theme="light" | "dark"` on `<html>`, or no attribute to follow the device. ThemeMenu saves the choice on each device (`jcoms-theme` in localStorage). The `dark:` variant follows the same rule, but tokens switch by themselves, so it is rarely needed.
 - **Tailwind classes** use the token names: `bg-page`, `bg-surface`, `text-ink-2`, `border-rule`, `border-field`, `bg-brand`, `text-danger`. Spacing uses Tailwind's 4 px scale (`p-4` = 16 px), which matches §3. Sizes that are tokens: `h-(--control-h)`, `h-(--field-h)`, `z-(--z-dialog)`.

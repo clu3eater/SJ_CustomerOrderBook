@@ -14,6 +14,7 @@
   "scripts": {
     "dev:server": "npm run dev -w @jcoms/server",
     "dev:web": "npm run dev -w @jcoms/web",
+    "dev:ipad": "npm run dev -w @jcoms/web -- --host",
     "shop": "npm run build -w @jcoms/web && npm run shop -w @jcoms/server",
     "checks": "node scripts/laptop-checks.mjs",
     "tools": "node scripts/tools.mjs",

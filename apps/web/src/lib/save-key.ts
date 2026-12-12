@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { newSaveKey } from '@/lib/random-id';
 
 /**
  * The key one save is sent with (apps/server/src/saves.ts). It stays the same while the person
@@ -6,7 +7,7 @@ import { useCallback, useState } from 'react';
  * call `renew()` after it went through, ready for the next one.
  */
 export function useSaveKey(): { key: string; renew: () => void } {
-  const [key, setKey] = useState(() => crypto.randomUUID());
-  const renew = useCallback(() => setKey(crypto.randomUUID()), []);
+  const [key, setKey] = useState(() => newSaveKey());
+  const renew = useCallback(() => setKey(newSaveKey()), []);
   return { key, renew };
 }

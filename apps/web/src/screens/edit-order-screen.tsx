@@ -5,7 +5,7 @@ import { ChevronLeft } from 'lucide-react';
 import { FormProvider, useForm, type Resolver } from 'react-hook-form';
 import { EmptyState, PageHeader, Section } from '@/components/jcoms/layout';
 import { PhotoSending, SaveButton } from '@/components/jcoms/photo-picker';
-import { DeliveryFields, EstimateField, ItemsFields, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
+import { DeliveryFields, EstimateField, FinalAmountField, ItemsFields, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toaster';
 import { api } from '@/lib/api';
@@ -31,6 +31,8 @@ const valuesOf = (order: Order): OrderFormValues => ({
   karigarId: order.karigar?.id ?? null,
   notes: order.notes,
   estimate: order.estimate,
+  // Shown, and sent, only once the order has one; otherwise the server leaves it alone.
+  ...(order.finalAmount !== null ? { finalAmount: order.finalAmount } : {}),
   advance: 0,
   advanceMethod: null,
   advanceReference: '',
@@ -73,7 +75,10 @@ function EditForm({ order, today, offline }: { order: Order; today: string; offl
             <div className="grid gap-7">
               <DeliveryFields today={today} current={order.karigar} />
               <Section title="Money">
-                <EstimateField />
+                <div className="grid gap-4 tablet:grid-cols-2">
+                  <EstimateField />
+                  {order.finalAmount !== null && <FinalAmountField />}
+                </div>
               </Section>
             </div>
           </div>

@@ -85,7 +85,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | ID | Requirement | Priority |
 |---|---|---|
 | STA-1 | Steps: **Booked → With karigar → Ready → Delivered**, shown as a big progress bar on the order. | Must |
-| STA-2 | One tap moves to the next step. Moving to *With karigar* asks which karigar if none is set. *Ready* shows the customer's mobile to call. *Delivered* shows the money due first. | Must |
+| STA-2 | One tap moves to the next step. Moving to *With karigar* asks which karigar if none is set. *Ready* shows the customer's mobile to call. *Delivered* opens the hand-over form (PAY-3). | Must |
 | STA-3 | A step can go back one, to correct a mistake. Going back from *Delivered* is owner-only. | Must |
 | STA-4 | **On hold** (remembers the step it was at) and **Cancelled** (owner-only; the owner can reopen it). | Must |
 | STA-5 | **Late** shows automatically when the delivery date has passed and the order isn't delivered or cancelled. It's a flag, not a step. | Must |
@@ -97,10 +97,10 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 |---|---|---|
 | PAY-1 | Add a payment at any time: amount, how it was paid (Cash, UPI, Card, Bank, Old gold), optional reference number. | Must |
 | PAY-2 | **Due = total − paid**, worked out automatically. The total is the final amount if entered, otherwise the estimate. | Must |
-| PAY-3 | At delivery, a final amount can be entered if it differs from the estimate. | Must |
-| PAY-4 | Payments are **never edited or deleted**. The owner can undo a wrong one; it stays visible, struck through. | Must |
+| PAY-3 | At delivery, a final amount can be entered if it differs from the estimate. **Hand over to customer** asks for the final amount (empty: the estimate stands), the money taken now (it starts at what is due) and how, then **Mark Delivered** saves all of it at once. Money may still be due after delivery; it stays on the order until paid. The final amount can be corrected later in Edit details (by the owner once delivered). | Must |
+| PAY-4 | Payments are **never edited or deleted**. The owner can undo a wrong one; it stays visible, struck through, labelled "undone by …". An undo can't itself be undone: enter the payment again instead. | Must |
 | PAY-5 | A payment can't be saved twice, even on a double tap or slow Wi-Fi. | Must |
-| PAY-6 | Money given back (e.g. on a cancelled order) is entered as a refund. If the customer paid more than the total, the order shows **Refund due**. | Must |
+| PAY-6 | Money given back (e.g. on a cancelled order) is entered as a refund. If the customer paid more than the total, the order shows **Refund due**. Money back can't be more than was paid on the order. A cancelled order takes no new payments; the owner reopens it first. | Must |
 | PAY-7 | The app is the shop's only record of advances and dues. | Must |
 
 ### 5.4 Today, search and lists

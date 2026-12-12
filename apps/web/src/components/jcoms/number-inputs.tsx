@@ -23,6 +23,8 @@ interface TypedInputProps<T> {
   value: T | null;
   onValueChange: (value: T | null) => void;
   hint?: ReactNode;
+  /** A problem found when saving ("Enter the amount"); a mistyped value shows its own. */
+  error?: string;
   required?: boolean;
   placeholder?: string;
   className?: string;
@@ -46,7 +48,7 @@ function useTypedText<T>(value: T | null, show: (v: T) => string, read: (text: s
 
 const rupeesText = (p: Paise) => formatINR(p).replace('₹', '');
 
-export function MoneyInput({ label, value, onValueChange, hint, required, placeholder, className }: TypedInputProps<Paise>) {
+export function MoneyInput({ label, value, onValueChange, hint, error, required, placeholder, className }: TypedInputProps<Paise>) {
   const t = useTypedText(value, rupeesText, parseRupees);
   return (
     <Field
@@ -54,7 +56,7 @@ export function MoneyInput({ label, value, onValueChange, hint, required, placeh
       hint={hint}
       required={required}
       className={className}
-      error={t.invalid ? 'Enter an amount like 12,500 or 12,500.50.' : undefined}
+      error={t.invalid ? 'Enter an amount like 12,500 or 12,500.50.' : error}
     >
       {(control) => (
         <Input

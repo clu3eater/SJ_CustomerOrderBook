@@ -24,11 +24,16 @@ describe('an order\'s history in shop words', () => {
     expect(words(line('step', { action: 'hold' }, 'ready', 'on_hold'))).toBe('Put on hold');
     expect(words(line('step', { action: 'resume' }, 'on_hold', 'ready'))).toBe('Taken off hold, at Ready');
     expect(words(line('step', { action: 'cancel' }, 'booked', 'cancelled'))).toBe('Cancelled');
+    expect(words(line('step', { action: 'advance' }, 'ready', 'delivered'))).toBe('Handed over');
+    expect(words(line('step', { action: 'advance', finalAmount: 3_450_000 }, 'ready', 'delivered'))).toBe('Handed over, final amount ₹34,500');
   });
 
   it('says how much was paid and how', () => {
     expect(words(line('payment', { amount: 1_000_000, method: 'upi', advance: true }))).toBe('Advance ₹10,000, UPI');
     expect(words(line('payment', { amount: 450_050, method: 'cash' }))).toBe('Payment ₹4,500.50, Cash');
+    expect(words(line('payment', { amount: -1_000_000, method: 'cash' }))).toBe('Money back ₹10,000, Cash');
+    expect(words(line('payment_undone', { amount: 500_000, method: 'cash' }))).toBe('Payment of ₹5,000 undone');
+    expect(words(line('payment_undone', { amount: -500_000, method: 'cash' }))).toBe('Money back of ₹5,000 undone');
   });
 
   it('says what an edit changed, from what to what', () => {
@@ -46,5 +51,8 @@ describe('an order\'s history in shop words', () => {
     ).toBe('Delivery date Sun 20 Dec → Thu 24 Dec; Marked urgent; Estimate ₹32,000 → ₹35,000; Items changed');
     expect(words(line('edited', { changes: { karigarId: { from: null, to: 3 } } }))).toBe('Karigar: Ramesh');
     expect(words(line('edited', { changes: { karigarId: { from: 3, to: null } } }))).toBe('Karigar taken off');
+    expect(words(line('edited', { changes: { finalAmount: { from: 3_000_000, to: 3_100_000 } } }))).toBe('Final amount ₹30,000 → ₹31,000');
+    expect(words(line('edited', { changes: { finalAmount: { from: null, to: 3_100_000 } } }))).toBe('Final amount set to ₹31,000');
+    expect(words(line('edited', { changes: { finalAmount: { from: 3_100_000, to: null } } }))).toBe('Final amount taken off');
   });
 });

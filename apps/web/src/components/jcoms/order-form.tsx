@@ -21,7 +21,8 @@ import { useKarigars, type Karigar } from '@/lib/orders';
 
 /** An item on the form. `id` is null until it is saved, so a saved item keeps its photo. */
 export type OrderFormItem = OrderItemInput & { id: number | null };
-export type OrderFormValues = Omit<NewOrderInput, 'items'> & { items: OrderFormItem[] };
+/** `finalAmount` only on Edit details, once the order was handed over with one (PAY-3). */
+export type OrderFormValues = Omit<NewOrderInput, 'items'> & { items: OrderFormItem[]; finalAmount?: Paise | null };
 
 export const MAX_ITEMS = 20;
 
@@ -185,6 +186,26 @@ export function DeliveryFields({ today, current }: { today: string; current?: Ka
         </Field>
       </div>
     </Section>
+  );
+}
+
+/** The price agreed at the hand-over. Empty means the estimate stands. */
+export function FinalAmountField() {
+  const { control } = useFormContext<OrderFormValues>();
+  return (
+    <Controller
+      control={control}
+      name="finalAmount"
+      render={({ field, fieldState }) => (
+        <MoneyInput
+          label="Final amount"
+          value={field.value ?? null}
+          onValueChange={field.onChange}
+          hint="Set at the hand-over. Empty: the estimate stands."
+          error={fieldState.error?.message}
+        />
+      )}
+    />
   );
 }
 

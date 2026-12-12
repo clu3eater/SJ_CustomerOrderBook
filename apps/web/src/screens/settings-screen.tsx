@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { toast } from '@/components/ui/toaster';
 import { api } from '@/lib/api';
+import { newSaveKey } from '@/lib/random-id';
 import { useSaveKey } from '@/lib/save-key';
 import { sessionKeys, type Staff } from '@/lib/session';
 
@@ -89,7 +90,7 @@ export function SettingsScreen({ me }: { me: Staff }) {
                       New PIN<span className="sr-only"> for {s.name}</span>
                     </Button>
                     {s.role !== 'owner' && (
-                      <Button variant="quiet" className="text-danger" onClick={() => setRemoving({ person: s, key: crypto.randomUUID() })}>
+                      <Button variant="quiet" className="text-danger" onClick={() => setRemoving({ person: s, key: newSaveKey() })}>
                         <UserMinus aria-hidden strokeWidth={1.5} />
                         Remove<span className="sr-only"> {s.name}</span>
                       </Button>

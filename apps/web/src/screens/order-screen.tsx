@@ -1,23 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import {
-  businessDate,
-  formatMobile,
-  isOverdue,
-  METALS,
-  paise,
-  paymentMethodLabel,
-  STATUS_LABEL,
-  subtractPaise,
-  sumPaise,
-  type OrderStatus,
-  type Step,
-  type StepInput,
-} from '@jcoms/domain';
-import { ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleX, ClockAlert, HandCoins, Info, Phone, RotateCcw, Send, Undo2 } from 'lucide-react';
+import { businessDate, formatMobile, isOverdue, METALS, STATUS_LABEL, type OrderStatus, type Step, type StepInput } from '@jcoms/domain';
+import { ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleX, ClockAlert, Info, PackageCheck, Phone, RotateCcw, Send, Undo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmptyState, Note, PageHeader, Section } from '@/components/jcoms/layout';
-import { Money, Weight } from '@/components/jcoms/money';
-import { MoneySummary } from '@/components/jcoms/money-summary';
+import { Weight } from '@/components/jcoms/money';
 import { PhotoThumb } from '@/components/jcoms/photo-picker';
 import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
 import { Button } from '@/components/ui/button';
@@ -32,7 +18,7 @@ import { describeHistory } from '@/lib/history';
 import { orderKeys, useKarigars, useOrder, type Order } from '@/lib/orders';
 import { useSaveKey } from '@/lib/save-key';
 import type { Staff } from '@/lib/session';
-import { cn } from '@/lib/cn';
+import { HandOverForm, MoneySection } from './order-money';
 
 const metalLabel = (id: string) => METALS.find((m) => m.id === id)?.label ?? id;
 
@@ -116,7 +102,7 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
           </Section>
         </div>
         <div className="grid gap-7 max-pc:row-start-1">
-          <MoneySection order={order} today={today} />
+          <MoneySection order={order} today={today} isOwner={isOwner} offline={offline} />
           <Section
             title="Details"
             action={
@@ -174,40 +160,6 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** What the customer owes: the final amount once set, else the estimate; a cancelled order owes nothing. */
-function amounts(order: Order) {
-  const paid = sumPaise(order.payments.map((p) => p.amount));
-  const total = order.status === 'cancelled' ? paise(0) : (order.finalAmount ?? order.estimate);
-  return { paid, total, due: subtractPaise(total, paid) };
-}
-
-function MoneySection({ order, today }: { order: Order; today: string }) {
-  const { paid, total } = amounts(order);
-  const label = order.status === 'cancelled' ? 'Cancelled order' : order.finalAmount !== null ? 'Final amount' : 'Estimate';
-  return (
-    <Section title="Money">
-      <MoneySummary total={total} paid={paid} totalLabel={label} />
-      {order.payments.length > 0 && (
-        <ul className="mt-4">
-          {order.payments.map((p) => (
-            <li key={p.id} className={cn('flex justify-between gap-4 border-b border-rule py-2 last:border-b-0', p.undone && 'text-ink-2 line-through')}>
-              <span>
-                {p.reverses ? 'Undo' : p.amount < 0 ? 'Money back' : 'Payment'}, {paymentMethodLabel(p.method)}
-                {p.reference && ` · ${p.reference}`}
-                <span className="block text-small text-ink-2 no-underline">
-                  {dateTime(p.at, today)} · {p.by}
-                  {p.undone && ' · undone'}
-                </span>
-              </span>
-              <Money value={p.amount} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </Section>
-  );
-}
-
 type Action = StepInput['action'];
 
 /** The step bar, one line about what to do next, and the buttons (docs/DESIGN_SYSTEM.md §10). */
@@ -250,7 +202,6 @@ function StepSection({
 
   const atStep: Step | null = status === 'on_hold' || status === 'cancelled' ? order.previousStep : status;
   const canBack = (status === 'with_karigar' || status === 'ready' || (status === 'delivered' && isOwner)) && !offline;
-  const due = amounts(order).due;
 
   let main: ReactNode = null;
   if (status === 'booked') {
@@ -275,7 +226,7 @@ function StepSection({
   } else if (status === 'ready') {
     main = (
       <Button variant="primary" disabled={offline || busy} onClick={() => setAsking('hand_over')}>
-        <HandCoins aria-hidden strokeWidth={1.5} />
+        <PackageCheck aria-hidden strokeWidth={1.5} />
         Hand over to customer
       </Button>
     );
@@ -299,51 +250,34 @@ function StepSection({
     <section aria-label="Step" className="grid gap-4 border-t-2 border-ink pt-3">
       <StepBar state={{ status, previousStep: order.previousStep }} notes={stepNotes(order, today, karigarName)} />
       <NextNote order={order} today={today} atStep={atStep} />
-      <div className="flex flex-wrap items-center gap-2.5">
-        {main}
-        {canBack && (
-          <Button disabled={busy} onClick={() => run('back')}>
-            <Undo2 aria-hidden strokeWidth={1.5} />
-            Back one step
-          </Button>
-        )}
-        {(status === 'booked' || status === 'with_karigar' || status === 'ready') && (
-          <Button disabled={busy || offline} onClick={() => run('hold')}>
-            <CirclePause aria-hidden strokeWidth={1.5} />
-            Put on hold
-          </Button>
-        )}
-        {isOwner && status !== 'delivered' && status !== 'cancelled' && (
-          // Far from the main button, so a quick tap on the iPad can't hit it.
-          <Button variant="danger" className="ml-auto" disabled={busy || offline} onClick={() => setAsking('cancel')}>
-            <CircleX aria-hidden strokeWidth={1.5} />
-            Cancel order
-          </Button>
-        )}
-      </div>
+      {asking === 'hand_over' && status === 'ready' ? (
+        <HandOverForm order={order} offline={offline} onClose={() => setAsking(null)} />
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5">
+          {main}
+          {canBack && (
+            <Button disabled={busy} onClick={() => run('back')}>
+              <Undo2 aria-hidden strokeWidth={1.5} />
+              Back one step
+            </Button>
+          )}
+          {(status === 'booked' || status === 'with_karigar' || status === 'ready') && (
+            <Button disabled={busy || offline} onClick={() => run('hold')}>
+              <CirclePause aria-hidden strokeWidth={1.5} />
+              Put on hold
+            </Button>
+          )}
+          {isOwner && status !== 'delivered' && status !== 'cancelled' && (
+            // Far from the main button, so a quick tap on the iPad can't hit it.
+            <Button variant="danger" className="ml-auto" disabled={busy || offline} onClick={() => setAsking('cancel')}>
+              <CircleX aria-hidden strokeWidth={1.5} />
+              Cancel order
+            </Button>
+          )}
+        </div>
+      )}
 
       <PickKarigar open={asking === 'karigar'} onClose={() => setAsking(null)} busy={busy} onPick={(id) => run('advance', id)} />
-      <Confirm
-        open={asking === 'hand_over'}
-        onOpenChange={(open) => !open && setAsking(null)}
-        title={`Hand over to ${order.customer.name}?`}
-        description={
-          due > 0 ? (
-            <>
-              Due: <Money value={due} />. Take it before handing over.
-            </>
-          ) : due < 0 ? (
-            <>
-              Refund due: <Money value={subtractPaise(paise(0), due)} />. Give it back when you hand over.
-            </>
-          ) : (
-            'Fully paid.'
-          )
-        }
-        confirmLabel="Mark Delivered"
-        keepLabel="Not yet"
-        onConfirm={() => run('advance')}
-      />
       <Confirm
         open={asking === 'cancel'}
         onOpenChange={(open) => !open && setAsking(null)}

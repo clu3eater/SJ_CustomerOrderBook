@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editOrderSchema, karigarSchema, MAX_PAISE, newOrderSchema, stepSchema, type NewOrderInput } from './orders';
+import { editOrderSchema, handOverSchema, karigarSchema, MAX_PAISE, newOrderSchema, paymentSchema, stepSchema, type NewOrderInput } from './orders';
 
 const order = (change: Partial<NewOrderInput> = {}): NewOrderInput => ({
   customerId: null,
@@ -81,5 +81,22 @@ describe('editing an order and tapping a step (ORD-6, STA-1…4)', () => {
     expect(stepSchema.parse({ action: 'advance', from: 'booked', karigarId: 4 }).karigarId).toBe(4);
     expect(stepSchema.safeParse({ action: 'advance' }).success).toBe(false);
     expect(stepSchema.safeParse({ action: 'late', from: 'booked' }).success).toBe(false); // Late is a flag, not a step
+  });
+});
+
+describe('payments and the hand-over (PAY-1, PAY-3, PAY-6)', () => {
+  it('takes a payment as a positive amount, Money in or Money back', () => {
+    expect(paymentSchema.parse({ direction: 'back', amount: 500_000, method: 'cash', reference: ' ' })).toEqual({ direction: 'back', amount: 500_000, method: 'cash', reference: '' });
+    expect(paymentSchema.safeParse({ direction: 'in', amount: 0, method: 'cash', reference: '' }).error?.issues[0]?.message).toBe('Enter the amount');
+    expect(paymentSchema.safeParse({ direction: 'in', amount: -500, method: 'cash', reference: '' }).success).toBe(false); // never a minus: Money back instead
+    expect(paymentSchema.safeParse({ direction: 'in', amount: 10.5, method: 'cash', reference: '' }).success).toBe(false); // whole paise
+  });
+
+  it('needs to know how money taken at the hand-over was paid', () => {
+    const hand = { from: 'ready', finalAmount: null, takingNow: 2_200_000, method: null, reference: '' } as const;
+    expect(handOverSchema.safeParse(hand).error?.issues[0]).toMatchObject({ path: ['method'], message: 'Pick how it was paid' });
+    expect(handOverSchema.safeParse({ ...hand, method: 'upi' }).success).toBe(true);
+    expect(handOverSchema.safeParse({ ...hand, takingNow: 0 }).success).toBe(true); // they pay later
+    expect(handOverSchema.safeParse({ ...hand, finalAmount: 3_400_000, method: 'cash' }).success).toBe(true);
   });
 });

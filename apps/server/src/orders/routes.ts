@@ -22,6 +22,7 @@ import type { Database } from '../db/schema';
 import { parse, problem, UNIQUE_VIOLATION } from '../http';
 import { Refused } from '../saves';
 import { registerCustomers } from './customers';
+import { registerPayments } from './payments';
 import { attachPhoto, registerPhotos } from './photos';
 import { orderRows } from './queries';
 
@@ -57,6 +58,7 @@ async function checkKarigar(tx: Transaction<Database>, karigarId: number): Promi
 export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<Database>; now: () => Date }): void {
   registerCustomers(app, { db, now });
   registerPhotos(app, { db });
+  registerPayments(app);
 
   // ---- Karigars: everyone sees the list (to pick one); only the owner changes it.
 
@@ -259,7 +261,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     return app.save(request, reply, async ({ tx, staff, now: at, history, changed }) => {
       const order = await tx
         .selectFrom('orders')
-        .select(['id', 'status', 'previous_step', 'delivery_date', 'urgent', 'karigar_id', 'notes', 'estimate'])
+        .select(['id', 'status', 'previous_step', 'delivery_date', 'urgent', 'karigar_id', 'notes', 'estimate', 'final_amount'])
         .where('order_no', '=', Number.isInteger(orderNo) ? orderNo : -1)
         .forUpdate()
         .executeTakeFirst();
@@ -305,6 +307,8 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       compare('karigarId', order.karigar_id, input.karigarId);
       compare('notes', order.notes, input.notes);
       compare('estimate', paiseFromDecimal(order.estimate), input.estimate);
+      // The final amount is set at hand-over; left out, it stays as it is.
+      if (input.finalAmount !== undefined) compare('finalAmount', order.final_amount === null ? null : paiseFromDecimal(order.final_amount), input.finalAmount);
       if (!sameItems) changes.items = { from: itemsBefore, to: itemsAfter };
       if (Object.keys(changes).length === 0) return { status: 200, body: { changed: false } };
 
@@ -316,6 +320,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           karigar_id: input.karigarId,
           notes: input.notes,
           estimate: paiseToDecimal(paise(input.estimate)),
+          ...(input.finalAmount !== undefined ? { final_amount: input.finalAmount === null ? null : paiseToDecimal(paise(input.finalAmount)) } : {}),
           updated_at: at,
         })
         .where('id', '=', order.id)

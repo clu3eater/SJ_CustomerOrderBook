@@ -73,7 +73,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 
 ## Status
 
-**Now: M2, orders and steps.** M0 finished 12 Dec 2026, M1 on 12 Dec 2026.
+**Now: M3, money.** M0 finished 12 Dec 2026, M1 on 12 Dec 2026, M2 on 12 Dec 2026 apart from timing a slip entry on the iPad.
 
 - [x] Git repository, npm workspaces, strict TypeScript, Vitest
 - [x] `packages/domain`: money (paise), weights (mg), metals and item types, order steps (including back one step), money due, Indian business dates. 78 tests, including the PDF's worked example
@@ -96,7 +96,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] Shop certificate trusted on the laptop and the app installed from Edge by hand, 12 Dec 2026. `npm run checks -- edge` passes with no workaround: padlock, no warning
 - [x] Tools and libraries, 12 Dec 2026: WinSW 2.14.2 and restic 0.20.0 (`npm run tools`, checksums verified); TanStack Query (wired: everything reloads after a reconnect), React Hook Form, Zod
 - [x] Order numbers with no gaps (ORD-7, D30), brought forward from M2 after the power-cut check showed the old numbering jumping: migration `0002-order-numbers`
-- [x] Server and PostgreSQL as Windows services (`npm run service`), 12 Dec 2026: installed from an administrator terminal, both ran under Network Service and the server answered over HTTPS; the forced-stop test killed the server and WinSW had it back in about 8 s; uninstall removed both. Then changed to **started by hand** (D31): neither starts with Windows; `npm run service -- start` / `stop` work without administrator rights, and starting the server starts PostgreSQL first. **Still to check:** start and stop without administrator rights (needs one reinstall from an administrator terminal); otherwise on the Windows 10 VM in M5
+- [x] Server and PostgreSQL as Windows services (`npm run service`), 12 Dec 2026: installed from an administrator terminal, both ran under Network Service and the server answered over HTTPS; the forced-stop test killed the server and WinSW had it back in about 8 s; uninstall removed both. Then changed to **started by hand** (D31): neither starts with Windows; `npm run service -- start` / `stop` work without administrator rights, and starting the server starts PostgreSQL first. Stopping both without administrator rights worked on 12 Dec 2026. **Still to check:** starting without administrator rights; otherwise on the Windows 10 VM in M5
 - [x] Prototype simplified to PRD v2.0 and republished (11 Dec 2026). Still in the earlier look, not D28
 
 **M1 progress:**
@@ -126,7 +126,16 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] Checked in Edge with two devices, 12 Dec 2026: an order entered on the iPad width; "Send to karigar" tapped there showed on the PC in about 0.2 s without a reload; both tapping Mark Ready at once moved it once, and the second was told "Someone just moved this order to Ready"; staff don't see Cancel order
 - [x] Photos on items (ORD-2, D32), 12 Dec 2026: "Add photo" opens the iPad camera or library; the photo is shrunk to at most 1600 px and sent while the rest is typed (Save waits for it), then joins its item when the order is saved. Kept in PostgreSQL (migration `0004-photos`), so the backup holds them; ones never saved are cleared after a day. Tap a photo on the order page to see it large. Checked in Edge: a 3000 × 2000 picture went up as 1600 × 1067
 - [x] Customers (CUS-1, CUS-2), 12 Dec 2026: the Customers screen lists the latest; the customer page shows their open orders, what they owe, all their orders, and notes such as ring size; Change details corrects the name, mobile or notes; New order for them fills in their number and picks them. The order page links to it
-- [ ] Time a real slip entry on the iPad: under a minute (ORD-5)
+- [ ] Time a real slip entry on the iPad: under a minute (ORD-5). `npm run dev:ipad` makes the screens reachable from the iPad over the Wi-Fi for this
+
+**M3 progress:**
+
+- [x] Payments (PAY-1, PAY-2, PAY-5), 12 Dec 2026: **Add payment** on the order page (amount, how, optional reference); the money due follows straight away on every device. A double tap or a retry saves it once
+- [x] Undo (PAY-4): the owner's **Undo** adds a reversing entry; the payment stays, struck through, "undone by Owner". Payments refuse changes in PostgreSQL itself
+- [x] Money back (PAY-6): **Money in / Money back** in the same dialog; a cancelled order shows **Refund due** and only **Money back**, never more than was paid
+- [x] Hand over to customer (STA-2, PAY-3): under the step bar, the final amount, taking now (follows what is due), how, and a line saying what is left; **Mark Delivered** saves it all at once. The owner corrects the final amount in Edit details; the history says "Handed over, final amount ₹34,500" and "Final amount ₹34,500 → ₹34,000"
+- [x] Checked in Edge with two devices, 12 Dec 2026: a payment added on the iPad width showed on the PC at once without a reload; the owner's Undo struck it through on both; Asha never saw Undo; the hand-over took the last ₹24,500 and marked Delivered; ₹10,001 back on a cancelled order with ₹10,000 paid was refused under the amount
+- [ ] Show the money on a real order to the owner (Visit 2): any order's due explained line by line
 
 ## Work at the shop
 

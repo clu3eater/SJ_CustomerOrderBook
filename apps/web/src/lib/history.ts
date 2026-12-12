@@ -19,6 +19,7 @@ export function describeHistory(line: HistoryLine, { today, karigarName }: { tod
     case 'step':
       switch (d.action) {
         case 'advance': {
+          if (line.to === 'delivered') return d.finalAmount !== undefined ? `Handed over, final amount ${money(d.finalAmount)}` : 'Handed over';
           if (line.to !== 'with_karigar') return `Marked ${step(line.to)}`;
           const name = typeof d.karigarId === 'number' ? karigarName(d.karigarId) : undefined;
           return name ? `Sent to ${name}` : 'Sent to the karigar';
@@ -42,7 +43,7 @@ export function describeHistory(line: HistoryLine, { today, karigarName }: { tod
       return `${what} ${money(d.amount)}${how ? `, ${how}` : ''}`;
     }
     case 'payment_undone':
-      return `Payment of ${money(d.amount)} undone`;
+      return `${Number(d.amount) < 0 ? 'Money back' : 'Payment'} of ${money(d.amount)} undone`;
     case 'edited': {
       const changes = (d.changes ?? {}) as Record<string, { from: unknown; to: unknown }>;
       const parts: string[] = [];
@@ -56,6 +57,10 @@ export function describeHistory(line: HistoryLine, { today, karigarName }: { tod
         parts.push(typeof to === 'number' ? `Karigar: ${karigarName(to) ?? 'another karigar'}` : 'Karigar taken off');
       }
       if (changes.estimate) parts.push(`Estimate ${money(changes.estimate.from)} → ${money(changes.estimate.to)}`);
+      if (changes.finalAmount) {
+        const { from, to } = changes.finalAmount;
+        parts.push(to === null ? 'Final amount taken off' : from === null ? `Final amount set to ${money(to)}` : `Final amount ${money(from)} → ${money(to)}`);
+      }
       if (changes.items) parts.push('Items changed');
       if (changes.notes) parts.push('Notes changed');
       return parts.join('; ') || 'Details changed';
