@@ -106,6 +106,13 @@ async function waitForHealth(timeoutMs) {
   return undefined;
 }
 
+/** JCOMS_DATABASE_URL from data/dev.env, written by npm run db:setup. */
+function databaseUrl() {
+  const file = join(DATA, 'dev.env');
+  if (!existsSync(file)) return '';
+  return /^JCOMS_DATABASE_URL=(.*)$/m.exec(readFileSync(file, 'utf8'))?.[1]?.trim() ?? '';
+}
+
 const xmlEscape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** WinSW settings for the server. Node runs the TypeScript through tsx here; M5 ships a built bundle instead. */
@@ -116,6 +123,8 @@ function winswXml() {
     JCOMS_PORT: String(PORT),
     JCOMS_TLS_DIR: TLS,
     JCOMS_WEB_DIR: WEB,
+    // The laptop's development database (data/dev.env). This file stays in the git-ignored data\ folder.
+    JCOMS_DATABASE_URL: databaseUrl(),
   };
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- Made by scripts/service.mjs. Re-made on every install. -->
@@ -151,7 +160,7 @@ ${Object.entries(env).map(([k, v]) => `  <env name="${k}" value="${xmlEscape(v)}
 
 function preflight() {
   const problems = [];
-  if (!existsSync(join(CLUSTER, 'PG_VERSION'))) problems.push('No development database: run `npm run db:setup`');
+  if (!existsSync(join(CLUSTER, 'PG_VERSION')) || !databaseUrl()) problems.push('No development database: run `npm run db:setup`');
   if (!existsSync(PG_CTL)) problems.push('PostgreSQL binaries missing: run `npm run db:setup`');
   if (!existsSync(toolPath('WinSW'))) problems.push('WinSW missing: run `npm run tools`');
   if (!existsSync(join(WEB, 'index.html'))) problems.push('No built screens: run `npm run build`');

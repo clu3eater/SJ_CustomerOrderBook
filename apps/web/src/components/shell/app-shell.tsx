@@ -1,4 +1,4 @@
-import { CalendarCheck, ClipboardList, Hammer, Plus, Settings, Users, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
+import { CalendarCheck, ClipboardList, Hammer, Plus, Settings, Users, UsersRound, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import { ThemeMenu } from './theme-menu';
@@ -19,8 +19,10 @@ export interface AppShellProps {
   connection: Connection;
   /** Owner-only screens are hidden from staff, never shown disabled. */
   isOwner: boolean;
-  /** Who is signed in; the Switch button arrives with sign-in (M1). */
+  /** Who is signed in. */
   who?: ReactNode;
+  /** Opens the Switch staff dialog (AUTH-2). */
+  onSwitch?: () => void;
   children: ReactNode;
 }
 
@@ -28,7 +30,7 @@ export interface AppShellProps {
  * The frame (docs/DESIGN_SYSTEM.md §8): an oxblood menu on the left from 1000 px,
  * a row across the top below that; the header holds the connection status.
  */
-export function AppShell({ current, connection, isOwner, who, children }: AppShellProps) {
+export function AppShell({ current, connection, isOwner, who, onSwitch, children }: AppShellProps) {
   const screens = SCREENS.filter((s) => isOwner || !s.ownerOnly);
 
   return (
@@ -78,10 +80,20 @@ export function AppShell({ current, connection, isOwner, who, children }: AppShe
 
         <div className="mt-auto hidden border-t border-sidebar-current px-2 pt-3 text-small text-sidebar-ink-2 pc:block">
           {who && (
-            <p className="mb-3">
+            <div className="mb-3">
               Signed in as
               <b className="block text-body text-sidebar-ink">{who}</b>
-            </p>
+              {onSwitch && (
+                <button
+                  type="button"
+                  onClick={onSwitch}
+                  className="mt-2 inline-flex h-8 items-center gap-1.5 border border-sidebar-ink-2 px-2.5 text-sidebar-ink hover:bg-sidebar-current focus-visible:outline-gold"
+                >
+                  <UsersRound aria-hidden className="size-4" strokeWidth={1.5} />
+                  Switch
+                </button>
+              )}
+            </div>
           )}
           <ThemeMenu />
         </div>
@@ -97,6 +109,17 @@ export function AppShell({ current, connection, isOwner, who, children }: AppShe
             <Plus aria-hidden className="size-[18px]" strokeWidth={1.5} />
             New order
           </a>
+          {who && onSwitch && (
+            <button
+              type="button"
+              onClick={onSwitch}
+              className="inline-flex h-(--control-h) items-center gap-1.5 border border-field bg-surface px-3 text-ink hover:bg-surface-2 pc:hidden"
+            >
+              <UsersRound aria-hidden className="size-[18px]" strokeWidth={1.5} />
+              {who}
+              <span className="sr-only">: switch staff</span>
+            </button>
+          )}
           <ThemeMenu className="border-field text-ink pc:hidden" />
         </header>
         {connection === 'offline' && <OfflineBanner />}

@@ -129,4 +129,17 @@ describe('live connection', () => {
     vi.advanceTimersByTime(120_000);
     expect(streams).toHaveLength(1);
   });
+
+  it('passes on what another device changed, and counts it as a sign of life', () => {
+    const changes: string[][] = [];
+    live.onChanged = (topics) => changes.push(topics);
+    latest().emit('hello', { serverId: 'a', businessDate: '2026-12-11' });
+    vi.advanceTimersByTime(DEFAULT_TIMING.staleMs - 1000);
+    latest().emit('changed', { topics: ['staff'] });
+    expect(changes).toEqual([['staff']]);
+    vi.advanceTimersByTime(DEFAULT_TIMING.staleMs - 1000);
+    expect(connection()).toBe('connected');
+    latest().emit('changed', { nothing: true });
+    expect(changes).toEqual([['staff']]);
+  });
 });

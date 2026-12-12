@@ -2,8 +2,12 @@ import { X509Certificate } from 'node:crypto';
 import { sep } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
+import type { Kysely } from 'kysely';
 import { businessDate } from '@jcoms/domain';
+import { registerAuth } from './auth/routes';
+import type { Database } from './db/schema';
 import { LiveUpdates } from './live';
+import { registerSaves } from './saves';
 
 export interface AppOptions {
   logger?: boolean;
@@ -18,6 +22,8 @@ export interface AppOptions {
   webDir?: string;
   /** How often live updates send a heartbeat. */
   heartbeatMs?: number;
+  /** The database. Without it only the health check, live updates and the screens are served. */
+  db?: Kysely<Database>;
 }
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
@@ -28,6 +34,14 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   app.addHook('onSend', async (_request, reply) => {
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
+  });
+
+  // Saves come only from the app's own pages: a page on another site can't make a signed-in browser
+  // send one (the session cookie is also SameSite=Strict).
+  app.addHook('onRequest', async (request, reply) => {
+    if (request.method !== 'GET' && request.method !== 'HEAD' && request.headers['sec-fetch-site'] === 'cross-site') {
+      return reply.code(403).send({ error: 'cross_site', message: 'Refused: this came from another website.' });
+    }
   });
 
   app.get('/api/v1/health', async () => {
@@ -41,10 +55,16 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   });
 
   // Devices keep this open to see changes straight away and to show "Can't reach the shop PC".
-  new LiveUpdates({
+  const live = new LiveUpdates({
     heartbeatMs: options.heartbeatMs ?? 15_000,
     status: () => ({ businessDate: businessDate(now()) }),
-  }).register(app, '/api/v1/live');
+  });
+  live.register(app, '/api/v1/live');
+
+  if (options.db) {
+    registerSaves(app, { db: options.db, live, now });
+    registerAuth(app, { db: options.db, now });
+  }
 
   if (options.caCert) {
     const der = new X509Certificate(options.caCert).raw;

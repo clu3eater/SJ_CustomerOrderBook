@@ -10,6 +10,8 @@ export interface Config {
   tlsIps: string[];
   /** The built screens (apps/web/dist). Served by this server when set; in development Vite serves them. */
   webDir: string | undefined;
+  /** PostgreSQL. On the laptop it comes from data/dev.env (npm run db:setup). */
+  databaseUrl: string | undefined;
 }
 
 /**
@@ -34,5 +36,6 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
       .map((s) => s.trim())
       .filter(Boolean),
     webDir: path(env.JCOMS_WEB_DIR),
+    databaseUrl: env.JCOMS_DATABASE_URL || undefined,
   };
 }

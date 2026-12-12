@@ -301,7 +301,7 @@ apps/web/
     design/         the development-only reference page: http://localhost:5173/#/design
 ```
 
-- **Not built yet; each comes with its screen:** Command (search, M2), OrderRow, PaymentList and HistoryList (M2–M3), PinPad and StaffTiles (sign-in, M1), PhotoPicker, BackupStatus (M5).
+- **Not built yet; each comes with its screen:** Command (search, M2), OrderRow, PaymentList and HistoryList (M2–M3), PhotoPicker, BackupStatus (M5).
 - **Imports** use the `@/` alias for `src/`.
 - **Theme:** `data-theme="light" | "dark"` on `<html>`, or no attribute to follow the device. ThemeMenu saves the choice on each device (`jcoms-theme` in localStorage). The `dark:` variant follows the same rule, but tokens switch by themselves, so it is rarely needed.
 - **Tailwind classes** use the token names: `bg-page`, `bg-surface`, `text-ink-2`, `border-rule`, `border-field`, `bg-brand`, `text-danger`. Spacing uses Tailwind's 4 px scale (`p-4` = 16 px), which matches §3. Sizes that are tokens: `h-(--control-h)`, `h-(--field-h)`, `z-(--z-dialog)`.

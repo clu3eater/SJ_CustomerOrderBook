@@ -227,6 +227,8 @@ async function edgeChecks() {
   console.log('\nEdge: the shop certificate, "Install app" and live updates');
   if (!EDGE) return fail('Microsoft Edge not found');
   if (!existsSync(join(ROOT, 'apps', 'web', 'dist', 'index.html'))) return fail('No built screens: run `npm run build` first');
+  // Since M1 the server opens the database when it starts (signing in).
+  if (existsSync(join(ROOT, 'data', 'dev.env')) && !pgRunning()) return fail('PostgreSQL is not running: run `npm run db:start`');
 
   if (await getJson('/api/v1/health').catch(() => undefined)) {
     return fail(`Port ${PORT} is already in use (a server left running?). Stop it and run the checks again.`);

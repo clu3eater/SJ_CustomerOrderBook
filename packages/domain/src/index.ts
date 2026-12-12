@@ -7,3 +7,4 @@ export * from './status';
 export * from './balance';
 export * from './dates';
 export * from './mobile';
+export * from './staff';

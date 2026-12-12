@@ -99,6 +99,22 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] Server and PostgreSQL as Windows services (`npm run service`), 12 Dec 2026: installed from an administrator terminal, both ran under Network Service and the server answered over HTTPS; the forced-stop test killed the server and WinSW had it back in about 8 s; uninstall removed both. Then changed to **started by hand** (D31): neither starts with Windows; `npm run service -- start` / `stop` work without administrator rights, and starting the server starts PostgreSQL first. **Still to check:** start and stop without administrator rights (needs one reinstall from an administrator terminal); otherwise on the Windows 10 VM in M5
 - [x] Prototype simplified to PRD v2.0 and republished (11 Dec 2026). Still in the earlier look, not D28
 
+**M1 progress:**
+
+- [x] Staff, PINs and signing in (AUTH-1, AUTH-2), 12 Dec 2026:
+  - the first person on a new shop PC sets up the owner, on the shop PC only;
+  - the owner adds staff, sets new PINs and removes staff in Settings;
+  - sign in by tapping a name and typing the PIN; Switch in the menu (or the name in the header on the iPad);
+  - PINs stored scrambled (scrypt); 5 wrong PINs lock the name for 5 minutes;
+  - the device stays signed in (a cookie holding a random token; the database keeps only its hash);
+  - checked in Edge: setup, add staff, sign in, wrong PIN, switch, staff without Settings, iPad width, dark.
+- [x] One save pipeline for every save from now on (`apps/server/src/saves.ts`), 12 Dec 2026, used by the staff list first:
+  - **no double saves:** each save carries a save key; a repeat (double tap, retry after a Wi-Fi drop, two copies at the same moment) gets the first answer back and saves nothing;
+  - **one transaction:** the change, its order history (AUD-1: what, who, when) and the key are saved together or not at all; a refused save leaves nothing;
+  - **live updates:** after a save every device is told what changed and reloads just that. Checked in Edge with two devices: a new staff member appears on the other device's sign-in screen in about 0.2 s, and a removed one is signed out of their device straight away, without a reload.
+- [x] Owner-only actions checked on the server (AUTH-3): `requireOwner`, used by the staff list; each owner-only action in M2–M3 uses the same check
+- [ ] The order history list on the order page (HistoryList) comes with the order page in M2; the recording is ready
+
 ## Work at the shop
 
 The laptop is for development only; the app never runs for real on it. These are the things that **can only be done at the shop**. Everything else is done on the laptop.

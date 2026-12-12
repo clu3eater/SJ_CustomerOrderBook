@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { LiveConnection, type Connection, type LiveState } from '@/lib/live';
+import { queriesFor } from '@/lib/topics';
 
 export type { Connection };
 
@@ -18,6 +19,9 @@ export function useConnection(): LiveState {
       setState,
       () => void queryClient.invalidateQueries(),
     );
+    live.onChanged = (topics) => {
+      for (const queryKey of queriesFor(topics)) void queryClient.invalidateQueries({ queryKey });
+    };
     live.start();
     const wake = () => {
       if (document.visibilityState === 'visible') live.wake();

@@ -60,12 +60,16 @@ React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) 
   - `npm run checks` runs the laptop checks in `scripts/laptop-checks.mjs` (Edge via its DevTools protocol, power cut while saving, backup → restore) on port 4444 and throwaway databases; `-- trust` adds the shop certificate to this Windows user's trusted roots.
 - **Server pieces** (`apps/server/src/`):
   - `tls/certificates.ts`: the shop's own CA (D29), name-constrained to localhost and private addresses; the server certificate is reissued at start-up when near its end date or missing an address. Certificates live in `JCOMS_TLS_DIR` (`data/tls` on the laptop); a CA whose key is lost is never silently replaced;
-  - `live.ts`: SSE on `/api/v1/live` with `hello` (a new `serverId` each start), `ping` every 15 s and `publish()`; the screens' side is `apps/web/src/lib/live.ts`, which reloads after every reconnect.
+  - `live.ts`: SSE on `/api/v1/live` with `hello` (a new `serverId` each start), `ping` every 15 s and `publish()`; the screens' side is `apps/web/src/lib/live.ts`, which reloads after every reconnect;
+  - `auth/`: sign-in (AUTH-1…3). PINs hashed with scrypt (`pins.ts`); sessions in an HttpOnly, SameSite=Strict cookie `jcoms_session`, the database keeps only the token's SHA-256 (`sessions.ts`); routes and the `requireStaff`/`requireOwner` pre-handlers in `routes.ts`. Owner set-up (`POST /api/v1/setup`) only from the shop PC itself (loopback) and only while there are no staff. Errors are `{ error, message }`;
+  - `saves.ts`: **every save goes through `app.save(request, reply, work)`** after `requireStaff`/`requireOwner`. It needs the `Idempotency-Key` header (a UUID; the screens use `useSaveKey()` in `apps/web/src/lib/save-key.ts` and `api(…, { saveKey })`), runs `work({ tx, staff, now, history, changed })` in one transaction, replays the stored answer for a repeated key, refuses a reused key (422), and after commit publishes `changed` with the topics. Throw `Refused` to refuse with a reason (nothing saved, key unused). Order history only through `history()`. Topics map to queries in `apps/web/src/lib/topics.ts`; keys older than 30 days are deleted at start and daily;
+  - `main.ts` opens `JCOMS_DATABASE_URL` at start (waits up to a minute) and refuses to start while migrations are pending. Without that variable it runs without sign-in and saving (warns).
 - **Development database** (laptop only; `scripts/db.mjs`):
   - portable PostgreSQL 18.7 from the official EDB zip, all inside the git-ignored `data/`: binaries in `data/pg18/`, cluster in `data/pgdata/`, log in `data/postgres.log`;
   - `npm run db:setup` once (idempotent), then `db:start` / `db:stop` / `db:status` / `db:psql`; `npm run db:migrate` applies migrations;
   - listens on 127.0.0.1:**5433**; databases `jcoms` and `jcoms_test` (role `jcoms`); URLs and generated passwords in `data/dev.env`, which the server's dev, migrate and test scripts load;
-  - database tests need it running (`npm run db:start`); they skip on a PC without `data/dev.env`, and they wipe only a database whose name ends in `_test`.
+  - database tests need it running (`npm run db:start`); they skip on a PC without `data/dev.env`, and they wipe only a database whose name ends in `_test`. The server's test files run one at a time (`apps/server/vitest.config.ts`) because they share `jcoms_test`;
+  - the Edge checks need it too, since the server opens the database at start.
 - **Database code** (`apps/server/src/db/`):
   - `schema.ts` (Kysely types) mirrors the migrations; change both together. Migrations are listed in `migrate.ts`; never edit one that has run at the shop, add a new one;
   - Kysely 0.29: `Migrator` comes from `kysely/migration`, not `kysely`;

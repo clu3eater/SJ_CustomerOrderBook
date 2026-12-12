@@ -1,5 +1,11 @@
+import { setTimeout as delay } from 'node:timers/promises';
+import { sql, type Kysely } from 'kysely';
 import { buildApp } from './app';
 import { loadConfig } from './config';
+import { createDb } from './db/connect';
+import { pendingMigrations } from './db/migrate';
+import { forgetOldSaveKeys } from './saves';
+import type { Database } from './db/schema';
 import { ensureCertificates, localServerNames } from './tls/certificates';
 
 const config = loadConfig(process.env);
@@ -9,12 +15,51 @@ const certificates = config.tlsDir
   ? await ensureCertificates(config.tlsDir, localServerNames(config.tlsIps))
   : undefined;
 
+/**
+ * The database, once it answers. At the shop the server may start a moment before PostgreSQL
+ * is ready, so it waits up to a minute; after that it stops and the service restarts it.
+ */
+async function openDatabase(url: string): Promise<Kysely<Database>> {
+  const db = createDb(url);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await sql`SELECT 1`.execute(db);
+      break;
+    } catch (error) {
+      if (attempt >= 30) {
+        await db.destroy();
+        throw new Error('Cannot reach the database. On the laptop: npm run db:start', { cause: error });
+      }
+      await delay(2000);
+    }
+  }
+  const pending = await pendingMigrations(db);
+  if (pending.length) {
+    await db.destroy();
+    throw new Error(`The database needs updating (${pending.join(', ')}). On the laptop: npm run db:migrate`);
+  }
+  return db;
+}
+
+const db = config.databaseUrl ? await openDatabase(config.databaseUrl) : undefined;
+
 const app = buildApp({
   logger: true,
   version: config.version,
   https: certificates && { key: certificates.key, cert: certificates.cert },
   caCert: certificates?.caCert,
   webDir: config.webDir,
+  db,
+});
+if (!db) app.log.warn('No JCOMS_DATABASE_URL: signing in and saving are switched off');
+if (db) {
+  // Save keys are only needed for a few seconds; old ones are cleared at start and once a day.
+  const tidy = () => forgetOldSaveKeys(db, new Date()).catch((error) => app.log.error(error, 'Could not clear old save keys'));
+  void tidy();
+  setInterval(tidy, 24 * 60 * 60_000).unref();
+}
+app.addHook('onClose', async () => {
+  await db?.destroy();
 });
 
 if (certificates) {

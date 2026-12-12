@@ -22,3 +22,9 @@ export async function migrateToLatest(db: Kysely<any>): Promise<MigrationResult[
   }
   return results;
 }
+
+/** Names of migrations not yet run on this database. The server refuses to start while any are left. */
+export async function pendingMigrations(db: Kysely<any>): Promise<string[]> {
+  const migrator = new Migrator({ db, provider: { getMigrations: async () => migrations } });
+  return (await migrator.getMigrations()).filter((m) => !m.executedAt).map((m) => m.name);
+}

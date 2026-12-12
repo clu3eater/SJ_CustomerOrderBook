@@ -126,8 +126,8 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| AUTH-1 | The owner adds and removes staff and sets their PINs. | Must |
-| AUTH-2 | Sign in with name + 4-digit PIN; switch staff in two taps; the device stays signed in. | Must |
+| AUTH-1 | The owner adds and removes staff and sets their PINs. On a new shop PC the first person to open the app becomes the owner; that can only be done on the shop PC itself. Removed staff can't sign in, but their name stays on what they saved. | Must |
+| AUTH-2 | Sign in with name + 4-digit PIN; switch staff in two taps; the device stays signed in. After 5 wrong PINs in a row the name is locked for 5 minutes; a new PIN from the owner unlocks it at once. | Must |
 | AUTH-3 | Staff don't see owner-only buttons. | Must |
 | AUD-1 | Every order keeps a simple history: what changed, who, when. | Must |
 

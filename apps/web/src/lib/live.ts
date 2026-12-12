@@ -6,6 +6,7 @@
 //   lost power, where the connection never reports an error.
 // - After every reconnect the screens reload what they show (PRD §10), since changes made
 //   while this device was away were not sent to it.
+// - `changed` says what another save changed ("staff", "orders"…); the screens reload just that.
 
 export type Connection = 'checking' | 'connected' | 'offline';
 
@@ -35,6 +36,8 @@ export const DEFAULT_TIMING: LiveTiming = { staleMs: 40_000, offlineAfterMs: 5_0
 const CLOSED = 2; // EventSource.CLOSED
 
 export class LiveConnection {
+  /** Another device saved something: the topics say what (e.g. "staff"), to reload just that. */
+  onChanged: (topics: string[]) => void = () => {};
   private source: EventSourceLike | undefined;
   private state: LiveState = { connection: 'checking', businessDate: null };
   private everConnected = false;
@@ -80,6 +83,16 @@ export class LiveConnection {
     });
     source.addEventListener('ping', (event) => {
       if (this.source === source) this.received(event);
+    });
+    source.addEventListener('changed', (event) => {
+      if (this.source !== source) return;
+      this.received(event);
+      try {
+        const { topics } = JSON.parse(String(event.data)) as { topics?: unknown };
+        if (Array.isArray(topics)) this.onChanged(topics.filter((t): t is string => typeof t === 'string'));
+      } catch {
+        // Not readable: nothing to reload.
+      }
     });
     source.addEventListener('error', () => {
       if (this.source !== source) return;

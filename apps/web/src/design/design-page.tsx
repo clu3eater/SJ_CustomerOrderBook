@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Money, Weight } from '@/components/jcoms/money';
 import { MobileInput, MoneyInput, WeightInput } from '@/components/jcoms/number-inputs';
 import { MoneySummary } from '@/components/jcoms/money-summary';
+import { PinPad, StaffTiles } from '@/components/jcoms/pin-pad';
 import { EmptyState, FilterChips, Note, PageHeader, Section, StatFigure, StatRow } from '@/components/jcoms/layout';
 import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
 import { ConnectionStatus, OfflineBanner } from '@/components/shell/app-shell';
@@ -79,6 +80,37 @@ const THEMES = [
 ] as const;
 
 const WIDTHS = [1280, 820, 390] as const;
+
+/** Tiles in each state (chosen, locked) and a working PIN pad: 1234 is right, anything else is wrong. */
+function SignInDemo() {
+  const [chosen, setChosen] = useState<number | null>(2);
+  const [error, setError] = useState<string | null>(null);
+  const lockedUntil = new Date(Date.now() + 5 * 60_000).toISOString();
+  return (
+    <div className="grid max-w-[520px] gap-5">
+      <StaffTiles
+        staff={[
+          { id: 1, name: 'Owner' },
+          { id: 2, name: 'Asha' },
+          { id: 3, name: 'Om Kale', lockedUntil },
+        ]}
+        chosen={chosen}
+        onChoose={setChosen}
+      />
+      <PinPad
+        title="Asha, enter your PIN"
+        error={error}
+        onCancel={() => setChosen(null)}
+        onComplete={async (pin) => {
+          const right = pin === '1234';
+          setError(right ? null : 'Wrong PIN. 4 tries left.');
+          if (right) toast('Signed in as Asha');
+          return right;
+        }}
+      />
+    </div>
+  );
+}
 
 export default function DesignPage() {
   const [theme, setTheme] = useState<ThemeChoice>(readTheme);
@@ -319,6 +351,10 @@ export default function DesignPage() {
             danger
             onConfirm={() => toast('Order cancelled', { icon: <Undo2 aria-hidden /> })}
           />
+        </Part>
+
+        <Part title="Sign in: name tiles and PIN pad">
+          <SignInDemo />
         </Part>
 
         <Part title="Connection">
