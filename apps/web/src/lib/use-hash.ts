@@ -5,7 +5,7 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener('hashchange', onChange);
 }
 
-/** The address after "#", e.g. "#orders". Screens are picked by it until routing arrives in M1. */
+/** The address after "#", e.g. "#orders/1001". lib/route.ts turns it into a screen. */
 export function useHash(): string {
   return useSyncExternalStore(subscribe, () => window.location.hash);
 }

@@ -5,7 +5,13 @@ describe('what to reload after a change', () => {
   it('reloads the sign-in names, the staff list and who is signed in when staff change', () => {
     expect(queriesFor(['staff'])).toEqual([['sign-in'], ['staff'], ['me']]);
   });
-  it('ignores topics no screen shows yet', () => {
-    expect(queriesFor(['orders'])).toEqual([]);
+  it('reloads the order list and open order pages, and what is known about customers, after an order is saved', () => {
+    expect(queriesFor(['orders', 'customers'])).toEqual([['orders'], ['customers']]);
+  });
+  it('shows a renamed karigar on their orders too', () => {
+    expect(queriesFor(['karigars'])).toEqual([['karigars'], ['orders']]);
+  });
+  it('ignores topics no screen shows', () => {
+    expect(queriesFor(['payments'])).toEqual([]);
   });
 });

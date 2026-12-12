@@ -1,10 +1,11 @@
 import { CalendarCheck, ClipboardList, Hammer, Plus, Settings, Users, UsersRound, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import type { ScreenId } from '@/lib/route';
 import { ThemeMenu } from './theme-menu';
 import type { Connection } from './use-connection';
 
-export type ScreenId = 'today' | 'orders' | 'customers' | 'karigars' | 'settings';
+export type { ScreenId };
 
 const SCREENS: { id: ScreenId; label: string; icon: LucideIcon; ownerOnly?: boolean }[] = [
   { id: 'today', label: 'Today', icon: CalendarCheck },

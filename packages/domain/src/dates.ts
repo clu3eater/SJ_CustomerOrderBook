@@ -32,3 +32,9 @@ export function daysBetween(from: string, to: string): number {
   if (!isIsoDate(from) || !isIsoDate(to)) throw new RangeError(`Not a date: ${from} / ${to}`);
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
+
+/** The date `days` after `date` (both "YYYY-MM-DD"), e.g. for "deliver in 2 weeks". */
+export function addDays(date: string, days: number): string {
+  if (!isIsoDate(date)) throw new RangeError(`Not a date: ${date}`);
+  return new Date(Date.parse(`${date}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+}

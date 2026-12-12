@@ -1,8 +1,8 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { sql, type Kysely } from 'kysely';
-import type { z } from 'zod';
 import { afterWrongPin, newStaffSchema, PIN_TRIES, setPinSchema, setupSchema, signInSchema } from '@jcoms/domain';
 import type { Database } from '../db/schema';
+import { parse, problem, UNIQUE_VIOLATION } from '../http';
 import { Refused } from '../saves';
 import { hashPin, verifyPin } from './pins';
 import { clearCookie, currentStaff, endSession, refreshCookie, startSession, type SignedIn } from './sessions';
@@ -19,18 +19,6 @@ export interface AuthOptions {
   now: () => Date;
 }
 
-/** Every error the screens get: a code to act on and a sentence to show. */
-export const problem = (reply: FastifyReply, status: number, error: string, message: string, extra: object = {}) =>
-  reply.code(status).send({ error, message, ...extra });
-
-function parse<T extends z.ZodType>(schema: T, body: unknown, reply: FastifyReply): z.infer<T> | undefined {
-  const result = schema.safeParse(body);
-  if (result.success) return result.data;
-  void problem(reply, 400, 'invalid', result.error.issues[0]?.message ?? 'Check what you entered');
-  return undefined;
-}
-
-const UNIQUE_VIOLATION = '23505';
 const isLoopback = (ip: string) => ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
 
 /**

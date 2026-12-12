@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Kysely } from 'kysely';
 import { businessDate } from '@jcoms/domain';
 import { registerAuth } from './auth/routes';
+import { registerOrders } from './orders/routes';
 import type { Database } from './db/schema';
 import { LiveUpdates } from './live';
 import { registerSaves } from './saves';
@@ -64,6 +65,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
   if (options.db) {
     registerSaves(app, { db: options.db, live, now });
     registerAuth(app, { db: options.db, now });
+    registerOrders(app, { db: options.db, now });
   }
 
   if (options.caCert) {

@@ -2,6 +2,7 @@ import type { Kysely } from 'kysely';
 import { Migrator, type Migration, type MigrationResult } from 'kysely/migration';
 import * as initial from './migrations/0001-initial';
 import * as orderNumbers from './migrations/0002-order-numbers';
+import * as karigarNames from './migrations/0003-karigar-names';
 
 /**
  * Every migration, in order. Listed here rather than read from a folder so the
@@ -10,6 +11,7 @@ import * as orderNumbers from './migrations/0002-order-numbers';
 const migrations: Record<string, Migration> = {
   '0001-initial': initial,
   '0002-order-numbers': orderNumbers,
+  '0003-karigar-names': karigarNames,
 };
 
 /** Brings the database up to date. Each migration runs in its own transaction. */

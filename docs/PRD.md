@@ -75,9 +75,9 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | ORD-1 | Fields: customer (mobile + name), delivery date, Urgent yes/no, karigar (optional, can be set later), notes. The app gives each order its own number. There is no slip number field (D25). The staff member who entered the order is recorded automatically. | Must |
 | ORD-2 | One or more items: what it is (Ring, Chain, Necklace, Bangles, Earrings, Mangalsutra, Bracelet, Pendant, Anklet, Other), metal (Gold 24K / 22K / 18K, Silver), approximate weight in grams (optional), size (optional), notes, photo (optional, from the iPad camera). | Must |
 | ORD-3 | Money: the estimated total as written on the slip, and the advance with how it was paid. Both optional (a repair may have no advance). | Must |
-| ORD-4 | Typing a known customer's mobile number fills in the name and shows their open orders. A new number creates the customer. | Must |
+| ORD-4 | Typing a known customer's mobile number fills in the name and shows their open orders. A new number creates the customer. A customer picked this way keeps their saved name: a new order never renames them, because families share numbers. | Must |
 | ORD-5 | Entering an order from a slip takes **under a minute**. | Must |
-| ORD-6 | Order details can be edited later (everything except payments); each edit is recorded in the history. | Must |
+| ORD-6 | Order details can be edited later (everything except the customer and payments); each edit is recorded in the history with what it was and what it is now. Once an order is delivered or cancelled, only the owner can edit it. | Must |
 | ORD-7 | Order numbers start at 1001 and run on with **no gaps**: a failed save or a power cut never skips a number, and an order never changes its number (D30). | Must |
 
 ### 5.2 Steps
@@ -89,7 +89,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | STA-3 | A step can go back one, to correct a mistake. Going back from *Delivered* is owner-only. | Must |
 | STA-4 | **On hold** (remembers the step it was at) and **Cancelled** (owner-only; the owner can reopen it). | Must |
 | STA-5 | **Late** shows automatically when the delivery date has passed and the order isn't delivered or cancelled. It's a flag, not a step. | Must |
-| STA-6 | Every change appears on every device straight away and is kept in the order's history with who and when. | Must |
+| STA-6 | Every change appears on every device straight away and is kept in the order's history with who and when. If two devices tap a step at the same moment, the order moves once and the other device is told "Someone just moved this order to …". | Must |
 
 ### 5.3 Money
 
@@ -118,8 +118,8 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 |---|---|---|
 | CUS-1 | Customer: name, mobile, notes (e.g. ring size). Created from the New order screen. | Must |
 | CUS-2 | The customer page shows their orders and the total they owe. | Must |
-| CUS-3 | Warn when a mobile number already belongs to another customer (families share numbers, so it's allowed after the warning). | Should |
-| KAR-1 | Karigars: name and phone, added by the owner. | Must |
+| CUS-3 | Warn when a mobile number already belongs to another customer (families share numbers, so it's allowed after the warning). The New order screen lists the names on that number to tap; typing another name makes a new customer. | Should |
+| KAR-1 | Karigars: name and phone (optional), added, changed and removed by the owner; staff see the list. Two karigars on the list can't share a name. A removed karigar stays on the orders they had but can't be picked for new ones. | Must |
 | KAR-2 | The karigar page shows the orders they have now, with late ones highlighted. | Must |
 
 ### 5.6 Staff and history

@@ -8,3 +8,4 @@ export * from './balance';
 export * from './dates';
 export * from './mobile';
 export * from './staff';
+export * from './orders';

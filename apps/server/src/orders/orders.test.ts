@@ -1,0 +1,291 @@
+import { randomUUID } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import type { Kysely } from 'kysely';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { NewOrderInput } from '@jcoms/domain';
+import { buildApp } from '../app';
+import { COOKIE } from '../auth/sessions';
+import type { Database } from '../db/schema';
+import { freshTestDb, testDatabaseUrl } from '../db/test-db';
+
+const url = testDatabaseUrl();
+
+describe.skipIf(!url)('karigars, customers and new orders (KAR-1, ORD-1…4, ORD-7, CUS-3)', () => {
+  let db: Kysely<Database>;
+  let app: FastifyInstance;
+  // 10:00 in the shop on 12 Dec 2026.
+  const clock = new Date('2026-12-12T04:30:00Z');
+  let owner = '';
+  let asha = '';
+
+  async function call(method: 'GET' | 'POST' | 'PUT' | 'DELETE', path: string, cookie: string, body?: object, saveKey: string = randomUUID()) {
+    const res = await app.inject({
+      method,
+      url: path,
+      remoteAddress: '127.0.0.1',
+      headers: { cookie: `${COOKIE}=${cookie}`, ...(method === 'GET' ? {} : { 'idempotency-key': saveKey }) },
+      ...(body ? { payload: body } : {}),
+    });
+    return { status: res.statusCode, body: res.body ? res.json() : undefined, replay: res.headers['idempotent-replay'] === 'true' };
+  }
+
+  const slip = (extra: Partial<NewOrderInput> = {}): NewOrderInput => ({
+    customerId: null,
+    mobile: '98200 12345',
+    name: 'Sunita Patil',
+    items: [{ category: 'Ring', metal: 'g22', weightMg: 4_250, size: '14', notes: 'Floral, like the photo' }],
+    deliveryDate: '2026-12-20',
+    urgent: false,
+    karigarId: null,
+    notes: '',
+    estimate: 3_200_000,
+    advance: 1_000_000,
+    advanceMethod: 'cash',
+    advanceReference: '',
+    ...extra,
+  });
+
+  beforeAll(async () => {
+    db = await freshTestDb(url!);
+    app = buildApp({ db, now: () => clock });
+    const cookieOf = (res: { headers: Record<string, unknown> }) => String(res.headers['set-cookie']).match(new RegExp(`${COOKIE}=([^;]*)`))![1]!;
+    owner = cookieOf(await app.inject({ method: 'POST', url: '/api/v1/setup', remoteAddress: '127.0.0.1', payload: { name: 'Owner', pin: '1111' } }));
+    const added = await call('POST', '/api/v1/staff', owner, { name: 'Asha', pin: '2222' });
+    asha = cookieOf(await app.inject({ method: 'POST', url: '/api/v1/sign-in', remoteAddress: '127.0.0.1', payload: { staffId: added.body.staff.id, pin: '2222' } }));
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await db?.destroy();
+  });
+
+  let ramesh = 0;
+
+  it('the owner adds karigars; staff can see the list but not change it', async () => {
+    const res = await call('POST', '/api/v1/karigars', owner, { name: ' Ramesh  Soni ', phone: '+91 98765 43210' });
+    expect(res.status).toBe(201);
+    expect(res.body.karigar).toMatchObject({ name: 'Ramesh Soni', phone: '9876543210' });
+    ramesh = res.body.karigar.id;
+    expect((await call('POST', '/api/v1/karigars', owner, { name: 'Anil', phone: '' })).status).toBe(201);
+
+    expect((await call('GET', '/api/v1/karigars', asha)).body.karigars.map((k: { name: string }) => k.name)).toEqual(['Anil', 'Ramesh Soni']);
+    expect((await call('POST', '/api/v1/karigars', asha, { name: 'Mahesh', phone: '' })).status).toBe(403);
+  });
+
+  it('two karigars on the list never share a name, but a removed one frees it', async () => {
+    const twin = await call('POST', '/api/v1/karigars', owner, { name: 'ramesh soni', phone: '' });
+    expect(twin.status).toBe(409);
+    expect(twin.body).toMatchObject({ error: 'name_taken', path: ['name'] });
+
+    const anil = (await call('GET', '/api/v1/karigars', owner)).body.karigars.find((k: { name: string }) => k.name === 'Anil');
+    expect((await call('PUT', `/api/v1/karigars/${anil.id}`, owner, { name: 'Ramesh Soni', phone: '' })).status).toBe(409);
+    expect((await call('PUT', `/api/v1/karigars/${anil.id}`, owner, { name: 'Anil Verma', phone: '9123456789' })).body.karigar).toMatchObject({ name: 'Anil Verma' });
+    expect((await call('DELETE', `/api/v1/karigars/${anil.id}`, owner)).status).toBe(204);
+    expect((await call('POST', '/api/v1/karigars', owner, { name: 'Anil Verma', phone: '' })).status).toBe(201);
+  });
+
+  let first = { id: 0, orderNo: 0 };
+
+  it('a new order from the slip makes the customer, the order, its items and the advance in one save', async () => {
+    const res = await call('POST', '/api/v1/orders', asha, slip({ karigarId: ramesh }));
+    expect(res.status).toBe(201);
+    first = res.body.order;
+    expect(first.orderNo).toBe(1001);
+
+    const page = await call('GET', '/api/v1/orders/1001', asha);
+    expect(page.status).toBe(200);
+    expect(page.body.order).toMatchObject({
+      orderNo: 1001,
+      status: 'booked',
+      bookedOn: '2026-12-12',
+      deliveryDate: '2026-12-20',
+      estimate: 3_200_000,
+      finalAmount: null,
+      createdBy: 'Asha',
+      customer: { name: 'Sunita Patil', mobile: '9820012345' },
+      karigar: { name: 'Ramesh Soni' },
+      items: [{ position: 1, category: 'Ring', metal: 'g22', weightMg: 4_250, size: '14', notes: 'Floral, like the photo' }],
+      payments: [{ amount: 1_000_000, method: 'cash', receivedOn: '2026-12-12', undone: false, by: 'Asha' }],
+    });
+    // Newest first: the advance, then the order being booked. Both by Asha.
+    expect(page.body.order.history.map((h: { kind: string; by: string }) => `${h.kind} by ${h.by}`)).toEqual(['payment by Asha', 'created by Asha']);
+  });
+
+  it('a double tap saves the order once, and the next order takes the next number', async () => {
+    const key = randomUUID();
+    const one = await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }), key);
+    const again = await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }), key);
+    expect(one.body.order.orderNo).toBe(1002);
+    expect(again).toMatchObject({ status: 201, replay: true, body: one.body });
+    expect((await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }))).body.order.orderNo).toBe(1003);
+    const sunita = await db.selectFrom('customers').select('id').where('mobile', '=', '9820012345').execute();
+    expect(sunita).toHaveLength(3); // each order above made a new customer: none was picked
+  });
+
+  it('typing a known mobile finds the customer, with their open orders and what they owe (ORD-4, CUS-3)', async () => {
+    const found = await call('GET', '/api/v1/customers?mobile=%2B91%2098200%2012345', asha);
+    expect(found.status).toBe(200);
+    expect(found.body.customers[0]).toMatchObject({ name: 'Sunita Patil', openOrders: 1, owes: 2_200_000 });
+    expect((await call('GET', '/api/v1/customers?mobile=12345', asha)).status).toBe(400);
+    expect((await call('GET', '/api/v1/customers?mobile=9999999999', asha)).body.customers).toEqual([]);
+  });
+
+  it('an order for a picked customer keeps their name; a mobile that does not match is refused', async () => {
+    const [customer] = (await call('GET', '/api/v1/customers?mobile=9820012345', asha)).body.customers;
+    const res = await call('POST', '/api/v1/orders', asha, slip({ customerId: customer.id, name: 'Someone Else', advance: 0, advanceMethod: null }));
+    expect(res.status).toBe(201);
+    expect((await call('GET', `/api/v1/orders/${res.body.order.orderNo}`, asha)).body.order.customer).toMatchObject({ id: customer.id, name: 'Sunita Patil' });
+
+    const wrong = await call('POST', '/api/v1/orders', asha, slip({ customerId: customer.id, mobile: '9123456789' }));
+    expect(wrong).toMatchObject({ status: 409, body: { error: 'customer_changed' } });
+  });
+
+  it('refuses a bad order with the field to fix, and saves nothing, not even a number', async () => {
+    const before = await db.selectFrom('orders').select(({ fn }) => fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+    expect((await call('POST', '/api/v1/orders', asha, slip({ items: [] }))).body).toMatchObject({ error: 'invalid', path: ['items'] });
+    expect((await call('POST', '/api/v1/orders', asha, slip({ advanceMethod: null }))).body).toMatchObject({ error: 'invalid', path: ['advanceMethod'] });
+    expect((await call('POST', '/api/v1/orders', asha, slip({ deliveryDate: '2029-01-01' }))).body).toMatchObject({ error: 'invalid', path: ['deliveryDate'] });
+    expect((await call('POST', '/api/v1/orders', asha, slip({ mobile: '12345' }))).body).toMatchObject({ error: 'invalid', path: ['mobile'] });
+
+    const gone = (await call('GET', '/api/v1/karigars', owner)).body.karigars.find((k: { name: string }) => k.name === 'Anil Verma');
+    await call('DELETE', `/api/v1/karigars/${gone.id}`, owner);
+    expect((await call('POST', '/api/v1/orders', asha, slip({ karigarId: gone.id }))).body).toMatchObject({ error: 'karigar_gone', path: ['karigarId'] });
+
+    const after = await db.selectFrom('orders').select(({ fn }) => fn.countAll<string>().as('n')).executeTakeFirstOrThrow();
+    expect(after.n).toBe(before.n);
+    const next = await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }));
+    expect(next.body.order.orderNo).toBe(Number(before.n) + 1001); // no gap after the refusals (ORD-7)
+  });
+
+  const step = (cookie: string, no: number, action: string, from: string, extra: object = {}) =>
+    call('POST', `/api/v1/orders/${no}/step`, cookie, { action, from, ...extra });
+
+  it('steps move one tap at a time and each is kept in the history with who did it (STA-1, STA-6)', async () => {
+    const [{ orderNo }] = [(await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }))).body.order];
+    // No karigar yet: moving to With karigar asks for one (STA-2).
+    expect((await step(asha, orderNo, 'advance', 'booked')).body).toMatchObject({ error: 'karigar_needed', path: ['karigarId'] });
+    expect((await step(asha, orderNo, 'advance', 'booked', { karigarId: ramesh })).body).toEqual({ status: 'with_karigar' });
+    expect((await step(asha, orderNo, 'advance', 'with_karigar')).body).toEqual({ status: 'ready' });
+    expect((await step(owner, orderNo, 'advance', 'ready')).body).toEqual({ status: 'delivered' });
+
+    const page = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    expect(page.karigar).toMatchObject({ name: 'Ramesh Soni' });
+    expect(page.history.slice(0, 3).map((h: { from: string; to: string; by: string }) => `${h.from}→${h.to} by ${h.by}`)).toEqual([
+      'ready→delivered by Owner',
+      'with_karigar→ready by Asha',
+      'booked→with_karigar by Asha',
+    ]);
+
+    // Back from Delivered is the owner's call (STA-3).
+    expect((await step(asha, orderNo, 'back', 'delivered')).body).toMatchObject({ error: 'owner_only' });
+    expect((await step(owner, orderNo, 'back', 'delivered')).body).toEqual({ status: 'ready' });
+  });
+
+  it('two devices tapping at once move the order one step, not two', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ karigarId: ramesh, advance: 0, advanceMethod: null }))).body.order;
+    expect((await step(asha, orderNo, 'advance', 'booked')).status).toBe(200);
+    const late = await step(owner, orderNo, 'advance', 'booked');
+    expect(late).toMatchObject({ status: 409, body: { error: 'order_moved', status: 'with_karigar' } });
+    expect(late.body.message).toContain('With karigar');
+  });
+
+  it('on hold remembers the step; cancel and reopen are the owner\'s (STA-4)', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ karigarId: ramesh, advance: 0, advanceMethod: null }))).body.order;
+    await step(asha, orderNo, 'advance', 'booked');
+    expect((await step(asha, orderNo, 'hold', 'with_karigar')).body).toEqual({ status: 'on_hold' });
+    expect((await step(asha, orderNo, 'advance', 'on_hold')).body).toMatchObject({ error: 'on_hold', message: 'This order is on hold. Resume it first.' });
+    expect((await step(asha, orderNo, 'resume', 'on_hold')).body).toEqual({ status: 'with_karigar' });
+
+    expect((await step(asha, orderNo, 'cancel', 'with_karigar')).body).toMatchObject({ error: 'owner_only' });
+    expect((await step(owner, orderNo, 'cancel', 'with_karigar')).body).toEqual({ status: 'cancelled' });
+    expect((await step(asha, orderNo, 'reopen', 'cancelled')).body).toMatchObject({ error: 'owner_only' });
+    expect((await step(owner, orderNo, 'reopen', 'cancelled')).body).toEqual({ status: 'with_karigar' });
+  });
+
+  it('editing an order keeps item ids, records what was and what is, and skips a save that changes nothing (ORD-6)', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({
+      advance: 0,
+      advanceMethod: null,
+      items: [
+        { category: 'Ring', metal: 'g22', weightMg: 4_250, size: '14', notes: '' },
+        { category: 'Chain', metal: 'g22', weightMg: null, size: '', notes: '18 inch' },
+      ],
+    }))).body.order;
+    const before = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    const [ring, chain] = before.items;
+    const edit = (cookie: string, change: object = {}) =>
+      call('PUT', `/api/v1/orders/${orderNo}`, cookie, {
+        deliveryDate: before.deliveryDate,
+        urgent: before.urgent,
+        karigarId: null,
+        notes: before.notes,
+        estimate: before.estimate,
+        items: before.items.map(({ id, category, metal, weightMg, size, notes }: Record<string, unknown>) => ({ id, category, metal, weightMg, size, notes })),
+        ...change,
+      });
+
+    expect((await edit(asha)).body).toEqual({ changed: false });
+    // Drop the ring, keep the chain first, add earrings; move the date.
+    const res = await edit(asha, {
+      deliveryDate: '2026-12-24',
+      items: [
+        { id: chain.id, category: 'Chain', metal: 'g22', weightMg: 12_000, size: '', notes: '18 inch' },
+        { id: null, category: 'Earrings', metal: 'g18', weightMg: null, size: '', notes: '' },
+      ],
+    });
+    expect(res.body).toEqual({ changed: true });
+
+    const after = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    expect(after.deliveryDate).toBe('2026-12-24');
+    expect(after.items.map((i: { id: number; position: number; category: string }) => [i.position, i.category, i.id === chain.id])).toEqual([
+      [1, 'Chain', true],
+      [2, 'Earrings', false],
+    ]);
+    expect(after.items.some((i: { id: number }) => i.id === ring.id)).toBe(false);
+    const [line] = after.history;
+    expect(line).toMatchObject({ kind: 'edited', by: 'Asha', details: { changes: { deliveryDate: { from: '2026-12-20', to: '2026-12-24' } } } });
+    expect(line.details.changes.items.to).toHaveLength(2);
+    expect(Object.keys(line.details.changes).sort()).toEqual(['deliveryDate', 'items']); // jsonb keeps keys in its own order
+  });
+
+  it('a delivered order can only be edited by the owner, and an order with the karigar keeps one', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ karigarId: ramesh, advance: 0, advanceMethod: null }))).body.order;
+    const body = (change: object) => ({ deliveryDate: '2026-12-20', urgent: false, karigarId: ramesh, notes: '', estimate: 3_200_000, items: [], ...change });
+    const page = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    const items = page.items.map(({ id, category, metal, weightMg, size, notes }: Record<string, unknown>) => ({ id, category, metal, weightMg, size, notes }));
+
+    await step(asha, orderNo, 'advance', 'booked');
+    expect((await call('PUT', `/api/v1/orders/${orderNo}`, asha, body({ items, karigarId: null }))).body).toMatchObject({ error: 'karigar_needed' });
+    await step(asha, orderNo, 'advance', 'with_karigar');
+    await step(asha, orderNo, 'advance', 'ready');
+    expect((await call('PUT', `/api/v1/orders/${orderNo}`, asha, body({ items, urgent: true }))).body).toMatchObject({ error: 'owner_only' });
+    expect((await call('PUT', `/api/v1/orders/${orderNo}`, owner, body({ items, urgent: true }))).body).toEqual({ changed: true });
+  });
+
+  it('the latest orders come newest first, with what is due', async () => {
+    const { orders, today } = (await call('GET', '/api/v1/orders', asha)).body;
+    expect(today).toBe('2026-12-12');
+    expect(orders[0].orderNo).toBeGreaterThan(orders[1].orderNo);
+    expect(orders.find((o: { orderNo: number }) => o.orderNo === 1001)).toEqual({
+      orderNo: 1001,
+      status: 'booked',
+      deliveryDate: '2026-12-20',
+      urgent: false,
+      customer: 'Sunita Patil',
+      mobile: '9820012345',
+      items: 'Ring',
+      due: 2_200_000,
+    });
+    expect(orders.some((o: { items: string }) => o.items === 'Chain + 1 more')).toBe(true);
+  });
+
+  it('an order that does not exist is a plain "not found"', async () => {
+    expect((await call('GET', '/api/v1/orders/999', asha)).body).toMatchObject({ error: 'not_found' });
+    expect((await call('GET', '/api/v1/orders/abc', asha)).status).toBe(404);
+  });
+
+  it('signed-out devices see nothing', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/v1/orders/1001' });
+    expect(res.statusCode).toBe(401);
+  });
+});

@@ -73,7 +73,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 
 ## Status
 
-**Now: M1, foundations.** M0 finished 12 Dec 2026.
+**Now: M2, orders and steps.** M0 finished 12 Dec 2026, M1 on 12 Dec 2026.
 
 - [x] Git repository, npm workspaces, strict TypeScript, Vitest
 - [x] `packages/domain`: money (paise), weights (mg), metals and item types, order steps (including back one step), money due, Indian business dates. 78 tests, including the PDF's worked example
@@ -113,7 +113,20 @@ Estimates assume one developer working full-time. Weeks are working weeks.
   - **one transaction:** the change, its order history (AUD-1: what, who, when) and the key are saved together or not at all; a refused save leaves nothing;
   - **live updates:** after a save every device is told what changed and reloads just that. Checked in Edge with two devices: a new staff member appears on the other device's sign-in screen in about 0.2 s, and a removed one is signed out of their device straight away, without a reload.
 - [x] Owner-only actions checked on the server (AUTH-3): `requireOwner`, used by the staff list; each owner-only action in M2–M3 uses the same check
-- [ ] The order history list on the order page (HistoryList) comes with the order page in M2; the recording is ready
+- [x] The order history list on the order page (HistoryList), done with the order page in M2
+
+**M2 progress:**
+
+- [x] Karigars (KAR-1), 12 Dec 2026: the owner adds, changes and removes them on the Karigars screen; staff see the list without those buttons. Two karigars on the list can't share a name (migration `0003-karigar-names`); a removed one stays on their orders
+- [x] New order (ORD-1…4, ORD-7), 12 Dec 2026: mobile first, then the name, items (what, metal, rough weight, size, notes), delivery date with quick picks (1 week, 2 weeks, 1 month), Urgent, karigar, the estimate and the advance with how it was paid. One save makes the customer if new, the order with its number, the items, the advance as a payment and the history. F2 opens it from anywhere
+- [x] Known customers (ORD-4, CUS-3): 10 digits fill in the name with "Known customer · 1 open order · owes ₹22,000"; a number shared by a family lists the names to tap, or a new name makes a new customer
+- [x] The order page (STA-1…6), 12 Dec 2026: the step bar with dates and the karigar, one line saying what to do next (Late, call to collect, on hold), the step buttons (Send to karigar, Mark Ready, Hand over to customer showing the money due, Back one step, Put on hold, Resume; Cancel order and Reopen for the owner), items, money, details and the history in shop words
+- [x] Edit details (ORD-6): items, delivery date, Urgent, karigar, notes and estimate; each change goes in the history as "Delivery date Sat 19 Dec → Sat 26 Dec; Items changed". Items keep their id, ready for photos
+- [x] Orders screen: the latest 50 orders, newest first, so any order can be opened on any device. Filters and search come in M4
+- [x] Checked in Edge with two devices, 12 Dec 2026: an order entered on the iPad width; "Send to karigar" tapped there showed on the PC in about 0.2 s without a reload; both tapping Mark Ready at once moved it once, and the second was told "Someone just moved this order to Ready"; staff don't see Cancel order
+- [ ] Photos from the iPad camera on items (ORD-2)
+- [ ] The customer page with their orders and what they owe (CUS-2), and customer notes such as ring size (CUS-1)
+- [ ] Time a real slip entry on the iPad: under a minute (ORD-5)
 
 ## Work at the shop
 

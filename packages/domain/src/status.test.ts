@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { balanceDue, orderTotal, totalPaid } from './balance';
-import { businessDate, daysBetween, isIsoDate } from './dates';
+import { addDays, businessDate, daysBetween, isIsoDate } from './dates';
 import { paise } from './money';
 import { applyStatus, isOverdue, STEPS, type StatusState } from './status';
 
@@ -103,5 +103,14 @@ describe('business dates (Indian time)', () => {
     expect(isIsoDate('2028-02-29')).toBe(true);
     expect(daysBetween('2026-12-11', '2026-12-25')).toBe(14);
     expect(daysBetween('2026-12-11', '2026-12-01')).toBe(-10);
+  });
+});
+
+describe('addDays', () => {
+  it('counts on across months and years', () => {
+    expect(addDays('2026-12-12', 7)).toBe('2026-12-19');
+    expect(addDays('2026-12-25', 14)).toBe('2027-01-08');
+    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
+    expect(addDays('2026-12-12', -12)).toBe('2026-11-30');
   });
 });
