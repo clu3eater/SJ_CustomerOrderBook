@@ -53,7 +53,12 @@ React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) 
 - **Commands:**
   - `npm run check` (types + tests) must pass before every commit;
   - `npm run dev:server` serves port 4000;
-  - `npm run dev:web` serves port 5173 and proxies `/api`.
+  - `npm run dev:web` serves port 5173 and proxies `/api`;
+  - `npm run shop` builds the screens and runs the app like the shop PC: HTTPS on https://localhost:4443, settings in `apps/server/laptop-shop.env`;
+  - `npm run checks` runs the laptop checks in `scripts/laptop-checks.mjs` (Edge via its DevTools protocol, power cut while saving, backup → restore) on port 4444 and throwaway databases; `-- trust` adds the shop certificate to this Windows user's trusted roots.
+- **Server pieces** (`apps/server/src/`):
+  - `tls/certificates.ts`: the shop's own CA (D29), name-constrained to localhost and private addresses; the server certificate is reissued at start-up when near its end date or missing an address. Certificates live in `JCOMS_TLS_DIR` (`data/tls` on the laptop); a CA whose key is lost is never silently replaced;
+  - `live.ts`: SSE on `/api/v1/live` with `hello` (a new `serverId` each start), `ping` every 15 s and `publish()`; the screens' side is `apps/web/src/lib/live.ts`, which reloads after every reconnect.
 - **Development database** (laptop only; `scripts/db.mjs`):
   - portable PostgreSQL 18.7 from the official EDB zip, all inside the git-ignored `data/`: binaries in `data/pg18/`, cluster in `data/pgdata/`, log in `data/postgres.log`;
   - `npm run db:setup` once (idempotent), then `db:start` / `db:stop` / `db:status` / `db:psql`; `npm run db:migrate` applies migrations;
@@ -77,6 +82,8 @@ React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) 
 - **Tooling quirks:**
   - TypeScript is 7.x (native `tsc`);
   - npm gates install scripts (esbuild's postinstall is not approved, and builds work without it);
+  - `npm install`/`npm ls` crash with "Cannot read properties of null (reading 'edgesOut' / 'location')" when the shell calls the drive `D:\` but the workspace links in `node_modules/@jcoms` point to `d:\` (VS Code's terminal). Run npm with the same drive-letter case the links were made with, e.g. from VS Code's terminal; `npm run` is not affected;
+  - `@peculiar/x509` needs `import 'reflect-metadata'` before it loads (done at the top of `tls/certificates.ts`);
   - Vitest returns CSS files as "" unless `test.css` is on (it is, in `apps/web/vite.config.ts`), which the style tests need;
   - a Tailwind colour must not share a name with a type size: `text-input` is the 16 px size, so there is no `input` colour.
 

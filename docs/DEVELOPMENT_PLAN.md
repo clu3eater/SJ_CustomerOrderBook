@@ -18,14 +18,18 @@ tsconfig.base.json      strict TypeScript settings shared by every package
 packages/
   domain/               shared rules: money, weights, metals, steps, money due, dates  (+ tests)
 apps/
-  server/               Fastify API on the shop PC                                     (+ tests)
+  server/               Fastify API on the shop PC; also serves the built screens       (+ tests)
     src/db/             Kysely schema types, migrations, database tests
+    src/tls/            the shop's own HTTPS certificates (D29)
+    src/live.ts         live updates (Server-Sent Events)
+    laptop-shop.env     settings for `npm run shop`
   web/                  React screens for the PCs and the iPad (Vite)
 docs/                   PRD, plan, summary, design system, background review
 prototype/              the clickable demo (index.html; simple order book, earlier look)
                         and the design-system page (design-system.html)
 scripts/db.mjs          development database on the laptop (portable PostgreSQL 18 in data/)
-data/                   git-ignored: PostgreSQL binaries, the dev cluster, dev.env
+scripts/laptop-checks.mjs  the M0 checks (`npm run checks`), to repeat on the Windows 10 test machine in M5
+data/                   git-ignored: PostgreSQL binaries, the dev cluster, dev.env, the shop certificates (tls/)
 ```
 
 Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end tests (M2).
@@ -41,6 +45,8 @@ Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end t
 | `npm run typecheck` | Check types in every package |
 | `npm run check` | Types + tests. **Must pass before every commit** |
 | `npm run build` | Production build of the screens |
+| `npm run shop` | Build the screens and run the app the way the shop PC will: HTTPS on https://localhost:4443 with the shop certificate (made in `data/tls` on first start) |
+| `npm run checks` | The laptop checks: certificate, Edge install, live updates through a forced stop, power cut while saving, backup → restore. Needs `npm run db:start`. `-- edge` or `-- database` runs one part; `-- trust` / `-- untrust` adds or removes the shop certificate on this PC |
 
 Run the two `dev` commands in two terminals.
 
@@ -50,7 +56,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 
 | # | Weeks | What gets built | Done when | Settle first |
 |---|---|---|---|---|
-| **M0** Setup and checks | 2 | ✅ Repository, tooling, shared rules, server and screen skeletons, development database, Visit 1. **Still on the laptop:** server as a Windows service that starts by itself; HTTPS; install from Edge; live updates surviving a restart; forced-stop test; backup → restore | The laptop runs the app the way the shop PC will | — |
+| **M0** Setup and checks | 2 | ✅ Repository, tooling, shared rules, server and screen skeletons, development database, Visit 1; HTTPS, Edge install, live updates through a restart, forced stop, backup → restore. **Still on the laptop:** server as a Windows service that starts by itself | The laptop runs the app the way the shop PC will | — |
 | **M1** Foundations | 3 | Database; staff sign-in with name + PIN, owner/staff permissions (AUTH-1…3); order history (AUD-1); protection against saving twice; live updates; the app frame built from the design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): menu, search box, "can't reach the shop PC" banner, light/dark | Two devices signed in as different people see each other's changes live; staff don't see owner-only buttons | — |
 | **M2** Orders and steps | 3 | New order with items and iPad photos (ORD-1…6); customers created from it (CUS-1…3); karigar list (KAR-1); the order page with the step bar, back one step, on hold, cancel (STA-1…6) | A staff member enters an order from a slip in under a minute; a step tapped on the iPad shows on the PCs straight away | — |
 | **M3** Money | 2 | Payments, undo, refunds, money due, final amount at delivery (PAY-1…7) | Double taps and Wi-Fi drops never save a payment twice; any order's money due can be explained line by line | — |
@@ -75,7 +81,14 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [ ] Show the design-system page to the owner
 - [x] Development database on the laptop: portable PostgreSQL 18.7 in `data/` (`npm run db:setup`, `db:start`, `db:stop`), 11 Dec 2026
 - [x] First schema (migration `0001-initial`): staff, sessions, customers, karigars, orders, items, payments and order history (both insert-only, enforced by PostgreSQL), save keys. 12 database tests
-- [ ] Laptop checks: Windows service, HTTPS, Edge install, restart, forced stop, backup → restore
+- [x] Laptop checks (`npm run checks`), 12 Dec 2026:
+  - HTTPS with the shop's own certificate (D29); the server serves the built screens itself;
+  - Edge can install the app (manifest, icons, HTTPS);
+  - live updates (SSE): after a forced stop the screen shows "Can't reach the shop PC" within about 5 s, and after the restart it reconnects by itself and reloads its data. A PC that loses power without closing the connection is noticed within 40 s;
+  - PostgreSQL stopped by force while saving: every confirmed save is kept, a half-done one disappears whole, and it recovers by itself;
+  - backup → restore (`pg_dump`/`pg_restore`) gives an identical copy whose payments and history still refuse changes. Encryption and the three copies come with BAK-1…5 in M5.
+- [ ] Trust the shop certificate on the laptop (`npm run checks -- trust`), rerun `npm run checks`, and install the app from Edge by hand
+- [ ] Server and PostgreSQL as Windows services that start by themselves (needs an administrator terminal)
 - [x] Prototype simplified to PRD v2.0 and republished (11 Dec 2026). Still in the earlier look, not D28
 
 ## Work at the shop
@@ -97,10 +110,10 @@ Show the working app on the laptop to the owner and staff. Let them enter an ord
 
 ### Visit 3 — Install and go-live (M5, about 1 day, plus data entry)
 
-1. Install the database, the server and the certificate on the shop PC; set the fixed address on the router; open the firewall for the shop network only.
+1. Install the database and the server on the shop PC; set the fixed address on the router and give it to the server (`JCOMS_TLS_IPS`), so the shop certificate always includes it; open the firewall for the shop network only.
 2. Restore a backup made on the laptop onto the shop PC, which also proves the restore works on a different PC.
 3. Set up the hourly and shutdown backup schedule; plug in the backup USB drive; set up the daily online copy in the shop's own storage account; hand the owner the sealed backup password.
-4. Set up the other 2 PCs (install from Edge) and the iPad (certificate + add to home screen).
+4. Set up the other 2 PCs (trust the shop certificate, then install from Edge) and the iPad (trust the certificate in Settings, then add to home screen). Each device gets the certificate from `/shop-certificate.crt` on the shop PC; check its fingerprint against the one the server logs.
 5. Add the owner, staff and their PINs, and the karigar list.
 6. Enter the open paper orders with the New order screen. Roughly 100–300 orders at under a minute each is about 2–5 hours of typing: start a few days before go-live, sharing the work across all 4 devices.
 7. Show the staff the app, then run alongside the paper book for a short time.
@@ -135,6 +148,8 @@ Say if you want any changed.
 | **Step codes** `booked`, `with_karigar`, `ready`, `delivered`, `on_hold`, `cancelled` | PRD STA-1…4 (D21) |
 | **Node 24 or newer** | The laptop has Node 26 |
 | **Tailwind CSS v4 + shadcn/ui**, restyled to the design system (D27) | shadcn's Radix parts handle keyboard and focus correctly for dialogs, menus and search; any future developer will know it. The colours and sizes live in CSS variables, so the look is changed in one place |
+| **@fastify/static** to serve the built screens | Fastify's own plugin. One address for the screens and the API, so no cross-site settings are needed |
+| **@peculiar/x509** (with `reflect-metadata`) for the shop certificate (D29) | Makes certificates with Node's own cryptography, so the shop PC needs no OpenSSL or extra programs. The name limits are added by our own code and proven by a test |
 
 **To confirm at the start of M1:** TanStack Query for server data; React Hook Form + Zod for forms; Kysely migrations; restic for backups.
 

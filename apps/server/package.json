@@ -7,15 +7,19 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../../data/dev.env src/main.ts",
     "start": "tsx src/main.ts",
+    "shop": "tsx --env-file-if-exists=../../data/dev.env --env-file=laptop-shop.env src/main.ts",
     "migrate": "tsx --env-file-if-exists=../../data/dev.env src/db/migrate-cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fastify/static": "^11.0.0",
     "@jcoms/domain": "*",
+    "@peculiar/x509": "^3.1.0",
     "fastify": "^5.12.8",
     "kysely": "^0.29.9",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2"
   },
   "devDependencies": {
     "@types/pg": "^8.23.1",

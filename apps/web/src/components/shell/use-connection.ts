@@ -1,33 +1,32 @@
 import { useEffect, useState } from 'react';
+import { LiveConnection, type Connection, type LiveState } from '@/lib/live';
 
-export type Connection = 'checking' | 'connected' | 'offline';
+export type { Connection };
 
-/** Polls the server's health check. Milestone M1 replaces this with live updates (SSE). */
-export function useConnection(): { connection: Connection; businessDate: string | null } {
-  const [connection, setConnection] = useState<Connection>('checking');
-  const [businessDate, setBusinessDate] = useState<string | null>(null);
+/** "Connected" / "Can't reach the shop PC" and the shop date, from the live updates stream (lib/live.ts). */
+export function useConnection(): LiveState {
+  const [state, setState] = useState<LiveState>({ connection: 'checking', businessDate: null });
 
   useEffect(() => {
-    let active = true;
-    const check = async () => {
-      try {
-        const response = await fetch('/api/v1/health');
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const body = (await response.json()) as { businessDate: string };
-        if (!active) return;
-        setConnection('connected');
-        setBusinessDate(body.businessDate);
-      } catch {
-        if (active) setConnection('offline');
-      }
+    const live = new LiveConnection(
+      () => new EventSource('/api/v1/live'),
+      setState,
+      () => {
+        // M1: reload what the screen shows (TanStack Query: invalidate everything).
+      },
+    );
+    live.start();
+    const wake = () => {
+      if (document.visibilityState === 'visible') live.wake();
     };
-    void check();
-    const timer = window.setInterval(() => void check(), 10_000);
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('online', wake);
     return () => {
-      active = false;
-      window.clearInterval(timer);
+      live.stop();
+      document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('online', wake);
     };
   }, []);
 
-  return { connection, businessDate };
+  return state;
 }
