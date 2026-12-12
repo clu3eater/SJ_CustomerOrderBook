@@ -124,8 +124,8 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] Edit details (ORD-6): items, delivery date, Urgent, karigar, notes and estimate; each change goes in the history as "Delivery date Sat 19 Dec → Sat 26 Dec; Items changed". Items keep their id, ready for photos
 - [x] Orders screen: the latest 50 orders, newest first, so any order can be opened on any device. Filters and search come in M4
 - [x] Checked in Edge with two devices, 12 Dec 2026: an order entered on the iPad width; "Send to karigar" tapped there showed on the PC in about 0.2 s without a reload; both tapping Mark Ready at once moved it once, and the second was told "Someone just moved this order to Ready"; staff don't see Cancel order
-- [ ] Photos from the iPad camera on items (ORD-2)
-- [ ] The customer page with their orders and what they owe (CUS-2), and customer notes such as ring size (CUS-1)
+- [x] Photos on items (ORD-2, D32), 12 Dec 2026: "Add photo" opens the iPad camera or library; the photo is shrunk to at most 1600 px and sent while the rest is typed (Save waits for it), then joins its item when the order is saved. Kept in PostgreSQL (migration `0004-photos`), so the backup holds them; ones never saved are cleared after a day. Tap a photo on the order page to see it large. Checked in Edge: a 3000 × 2000 picture went up as 1600 × 1067
+- [x] Customers (CUS-1, CUS-2), 12 Dec 2026: the Customers screen lists the latest; the customer page shows their open orders, what they owe, all their orders, and notes such as ring size; Change details corrects the name, mobile or notes; New order for them fills in their number and picks them. The order page links to it
 - [ ] Time a real slip entry on the iPad: under a minute (ORD-5)
 
 ## Work at the shop

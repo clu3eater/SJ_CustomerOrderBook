@@ -18,6 +18,7 @@ import { useState, type ReactNode } from 'react';
 import { EmptyState, Note, PageHeader, Section } from '@/components/jcoms/layout';
 import { Money, Weight } from '@/components/jcoms/money';
 import { MoneySummary } from '@/components/jcoms/money-summary';
+import { PhotoThumb } from '@/components/jcoms/photo-picker';
 import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
 import { Button } from '@/components/ui/button';
 import { Confirm } from '@/components/ui/confirm';
@@ -71,7 +72,10 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
         }
         sub={
           <>
-            Order <b className="text-ink tabular-nums">{order.orderNo}</b> · {items} · {formatMobile(order.customer.mobile)}
+            Order <b className="text-ink tabular-nums">{order.orderNo}</b> · {items} ·{' '}
+            <a href={`#customers/${order.customer.id}`} className="text-ink underline underline-offset-2 hover:text-brand">
+              Customer page
+            </a>
           </>
         }
       />
@@ -81,16 +85,19 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
           <Section title="Items">
             <ul>
               {order.items.map((item) => (
-                <li key={item.id} className="border-b border-rule py-2.5 last:border-b-0">
-                  <b>{item.category}</b> · {metalLabel(item.metal)}
-                  {item.weightMg !== null && (
-                    <>
-                      {' · '}
-                      <Weight value={item.weightMg} />
-                    </>
-                  )}
-                  {item.size && ` · size ${item.size}`}
-                  {item.notes && <span className="block text-small text-ink-2">{item.notes}</span>}
+                <li key={item.id} className="flex items-start gap-3 border-b border-rule py-2.5 last:border-b-0">
+                  {item.photoId !== null && <PhotoThumb id={item.photoId} label={`${item.category}, order ${order.orderNo}`} />}
+                  <span>
+                    <b>{item.category}</b> · {metalLabel(item.metal)}
+                    {item.weightMg !== null && (
+                      <>
+                        {' · '}
+                        <Weight value={item.weightMg} />
+                      </>
+                    )}
+                    {item.size && ` · size ${item.size}`}
+                    {item.notes && <span className="block text-small text-ink-2">{item.notes}</span>}
+                  </span>
                 </li>
               ))}
             </ul>

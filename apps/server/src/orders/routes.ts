@@ -11,21 +11,22 @@ import {
   karigarSchema,
   mg,
   newOrderSchema,
-  normaliseMobile,
   paiseFromDecimal,
   paiseToDecimal,
   paise,
   STATUS_LABEL,
   stepSchema,
-  type OrderStatus,
   type StatusError,
 } from '@jcoms/domain';
 import type { Database } from '../db/schema';
 import { parse, problem, UNIQUE_VIOLATION } from '../http';
 import { Refused } from '../saves';
+import { registerCustomers } from './customers';
+import { attachPhoto, registerPhotos } from './photos';
+import { orderRows } from './queries';
 
 /**
- * Karigars (KAR-1), finding a customer by mobile (ORD-4, CUS-3), saving a new order
+ * Karigars (KAR-1), customers (customers.ts), saving a new order
  * (ORD-1…3, ORD-7), its steps (STA-1…4), editing it (ORD-6) and reading it for the order page.
  *
  * Money and weights leave and arrive as whole paise and milligrams.
@@ -54,6 +55,9 @@ async function checkKarigar(tx: Transaction<Database>, karigarId: number): Promi
 }
 
 export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<Database>; now: () => Date }): void {
+  registerCustomers(app, { db, now });
+  registerPhotos(app, { db });
+
   // ---- Karigars: everyone sees the list (to pick one); only the owner changes it.
 
   app.get('/api/v1/karigars', { preHandler: app.requireStaff }, async () => ({
@@ -112,31 +116,6 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     }),
   );
 
-  // ---- Customers with a mobile number: the New order screen asks as soon as 10 digits are in (ORD-4).
-  // Families share numbers, so there may be more than one (CUS-3).
-
-  app.get<{ Querystring: { mobile?: string } }>('/api/v1/customers', { preHandler: app.requireStaff }, async (request, reply) => {
-    const mobile = normaliseMobile(request.query.mobile ?? '');
-    if (!mobile) return problem(reply, 400, 'invalid', 'Enter the 10-digit mobile number.');
-    const rows = await sql<{ id: number; name: string; notes: string; open_orders: string; owes: string }>`
-      SELECT c.id, c.name, c.notes,
-             count(o.id) FILTER (WHERE o.status NOT IN ('delivered', 'cancelled')) AS open_orders,
-             coalesce(sum(greatest(o.due, 0)), 0)::numeric(14, 2)::text AS owes
-      FROM customers c
-      LEFT JOIN LATERAL (
-        SELECT o.id, o.status,
-               (CASE WHEN o.status = 'cancelled' THEN 0 ELSE coalesce(o.final_amount, o.estimate) END)
-                 - coalesce((SELECT sum(p.amount) FROM payments p WHERE p.order_id = o.id), 0) AS due
-        FROM orders o WHERE o.customer_id = c.id
-      ) o ON true
-      WHERE c.mobile = ${mobile}
-      GROUP BY c.id
-      ORDER BY c.id`.execute(db);
-    return {
-      customers: rows.rows.map((r) => ({ id: r.id, name: r.name, notes: r.notes, openOrders: Number(r.open_orders), owes: paiseFromDecimal(r.owes) })),
-    };
-  });
-
   // ---- A new order from the slip (ORD-1…3). One save: the customer if new, the order, its items,
   // the advance as a payment, and the history lines. The number comes from PostgreSQL (ORD-7).
 
@@ -179,7 +158,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         .returning(['id', 'order_no'])
         .executeTakeFirstOrThrow();
 
-      await tx
+      const itemIds = await tx
         .insertInto('order_items')
         .values(
           input.items.map((item, i) => ({
@@ -192,7 +171,11 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
             notes: item.notes,
           })),
         )
+        .returning('id')
         .execute();
+      for (const [i, item] of input.items.entries()) {
+        if (item.photoId !== null) await attachPhoto(tx, item.photoId, itemIds[i]!.id, ['items', i, 'photoId']);
+      }
       await history({ orderId: order.id, kind: 'created', toStatus: 'booked', details: { items: input.items.length } });
 
       if (input.advance > 0) {
@@ -290,17 +273,24 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         throw new Refused(400, 'karigar_needed', 'The karigar has this order: pick who, or move it back a step first.', { path: ['karigarId'] });
       }
 
-      const before = await tx.selectFrom('order_items').select(['id', 'category', 'metal', 'weight_g', 'size', 'notes']).where('order_id', '=', order.id).orderBy('position').execute();
+      const before = await tx
+        .selectFrom('order_items')
+        .leftJoin('photos', 'photos.order_item_id', 'order_items.id')
+        .select(['order_items.id', 'category', 'metal', 'weight_g', 'size', 'notes', 'photos.id as photoId'])
+        .where('order_id', '=', order.id)
+        .orderBy('position')
+        .execute();
       const known = new Set(before.map((i) => i.id));
       if (input.items.some((i) => i.id !== null && !known.has(i.id))) {
         throw new Refused(409, 'order_changed', 'This order was just changed on another device. Close it and open it again.');
       }
-      const shape = (i: { category: string; metal: string; weightMg: number | null; size: string; notes: string }) => ({
+      const shape = (i: { category: string; metal: string; weightMg: number | null; size: string; notes: string; photoId: number | null }) => ({
         category: i.category,
         metal: i.metal,
         weightMg: i.weightMg,
         size: i.size,
         notes: i.notes,
+        photoId: i.photoId,
       });
       const itemsBefore = before.map((i) => shape({ ...i, weightMg: i.weight_g === null ? null : gramsFromDecimal(i.weight_g) }));
       const itemsAfter = input.items.map(shape);
@@ -349,8 +339,15 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
             size: item.size,
             notes: item.notes,
           };
-          if (item.id === null) await tx.insertInto('order_items').values({ order_id: order.id, ...values }).execute();
-          else await tx.updateTable('order_items').set(values).where('id', '=', item.id).execute();
+          let itemId = item.id;
+          if (itemId === null) itemId = (await tx.insertInto('order_items').values({ order_id: order.id, ...values }).returning('id').executeTakeFirstOrThrow()).id;
+          else await tx.updateTable('order_items').set(values).where('id', '=', itemId).execute();
+          // A new or removed photo; a kept one stays as it is.
+          const had = before.find((b) => b.id === item.id)?.photoId ?? null;
+          if (had !== item.photoId) {
+            if (had !== null) await tx.deleteFrom('photos').where('id', '=', had).execute();
+            if (item.photoId !== null) await attachPhoto(tx, item.photoId, itemId, ['items', n, 'photoId']);
+          }
         }
       }
 
@@ -362,40 +359,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
 
   // ---- The latest orders, newest first. Enough to find an order until filters and search arrive (M4).
 
-  app.get('/api/v1/orders', { preHandler: app.requireStaff }, async () => {
-    const rows = await sql<{
-      order_no: number;
-      status: OrderStatus;
-      delivery_date: string;
-      urgent: boolean;
-      customer: string;
-      mobile: string;
-      first_item: string;
-      item_count: string;
-      due: string;
-    }>`
-      SELECT o.order_no, o.status, o.delivery_date, o.urgent, c.name AS customer, c.mobile,
-             (SELECT i.category FROM order_items i WHERE i.order_id = o.id ORDER BY i.position LIMIT 1) AS first_item,
-             (SELECT count(*) FROM order_items i WHERE i.order_id = o.id) AS item_count,
-             ((CASE WHEN o.status = 'cancelled' THEN 0 ELSE coalesce(o.final_amount, o.estimate) END)
-               - coalesce((SELECT sum(p.amount) FROM payments p WHERE p.order_id = o.id), 0))::numeric(14, 2)::text AS due
-      FROM orders o JOIN customers c ON c.id = o.customer_id
-      ORDER BY o.order_no DESC
-      LIMIT 50`.execute(db);
-    return {
-      today: businessDate(now()),
-      orders: rows.rows.map((r) => ({
-        orderNo: r.order_no,
-        status: r.status,
-        deliveryDate: r.delivery_date,
-        urgent: r.urgent,
-        customer: r.customer,
-        mobile: r.mobile,
-        items: Number(r.item_count) > 1 ? `${r.first_item} + ${Number(r.item_count) - 1} more` : r.first_item,
-        due: paiseFromDecimal(r.due),
-      })),
-    };
-  });
+  app.get('/api/v1/orders', { preHandler: app.requireStaff }, async () => ({ today: businessDate(now()), orders: await orderRows(db) }));
 
   // ---- One order, everything the order page shows.
 
@@ -419,7 +383,14 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     if (!o) return problem(reply, 404, 'not_found', `There is no order ${orderNo}.`);
 
     const [items, payments, entries] = await Promise.all([
-      db.selectFrom('order_items').selectAll().where('order_id', '=', o.id).orderBy('position').execute(),
+      db
+        .selectFrom('order_items')
+        .leftJoin('photos', 'photos.order_item_id', 'order_items.id')
+        .selectAll('order_items')
+        .select('photos.id as photoId')
+        .where('order_id', '=', o.id)
+        .orderBy('position')
+        .execute(),
       db
         .selectFrom('payments')
         .innerJoin('staff', 'staff.id', 'payments.created_by')
@@ -462,6 +433,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           weightMg: i.weight_g === null ? null : gramsFromDecimal(i.weight_g),
           size: i.size,
           notes: i.notes,
+          photoId: i.photoId,
         })),
         payments: payments.map((p) => ({
           id: p.id,

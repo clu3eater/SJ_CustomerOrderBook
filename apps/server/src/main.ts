@@ -4,6 +4,7 @@ import { buildApp } from './app';
 import { loadConfig } from './config';
 import { createDb } from './db/connect';
 import { pendingMigrations } from './db/migrate';
+import { forgetUnusedPhotos } from './orders/photos';
 import { forgetOldSaveKeys } from './saves';
 import type { Database } from './db/schema';
 import { ensureCertificates, localServerNames } from './tls/certificates';
@@ -53,8 +54,12 @@ const app = buildApp({
 });
 if (!db) app.log.warn('No JCOMS_DATABASE_URL: signing in and saving are switched off');
 if (db) {
-  // Save keys are only needed for a few seconds; old ones are cleared at start and once a day.
-  const tidy = () => forgetOldSaveKeys(db, new Date()).catch((error) => app.log.error(error, 'Could not clear old save keys'));
+  // Save keys are only needed for a few seconds, and photos never saved with an order aren't needed
+  // at all; both are cleared at start and once a day.
+  const tidy = () => {
+    forgetOldSaveKeys(db, new Date()).catch((error) => app.log.error(error, 'Could not clear old save keys'));
+    forgetUnusedPhotos(db, new Date()).catch((error) => app.log.error(error, 'Could not clear unused photos'));
+  };
   void tidy();
   setInterval(tidy, 24 * 60 * 60_000).unref();
 }

@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { Controller, useFieldArray, useFormContext, useWatch, type UseFormSetError } from 'react-hook-form';
 import { Section } from '@/components/jcoms/layout';
 import { MoneyInput, WeightInput } from '@/components/jcoms/number-inputs';
+import { PhotoPicker } from '@/components/jcoms/photo-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChoiceChips } from '@/components/ui/choice-chips';
@@ -25,7 +26,7 @@ export type OrderFormValues = Omit<NewOrderInput, 'items'> & { items: OrderFormI
 export const MAX_ITEMS = 20;
 
 // Most orders are 22K gold; "What" has no default, so it is always picked from the slip.
-export const blankItem = (): OrderFormItem => ({ id: null, category: '' as Category, metal: 'g22', weightMg: null, size: '', notes: '' });
+export const blankItem = (): OrderFormItem => ({ id: null, category: '' as Category, metal: 'g22', weightMg: null, size: '', notes: '', photoId: null });
 
 /** A refusal from the server lands on its field when it names one, else above the save button. */
 export function showSaveError(form: { setError: UseFormSetError<OrderFormValues> }, error: unknown): void {
@@ -95,6 +96,16 @@ export function ItemsFields() {
               <Field label="Notes" error={e?.notes?.message} className="tablet:col-span-2">
                 {(c) => <Input {...c} {...register(`items.${i}.notes`)} autoComplete="off" placeholder="Design, finish, initials…" />}
               </Field>
+              <Controller
+                control={control}
+                name={`items.${i}.photoId`}
+                render={({ field, fieldState }) => (
+                  <div className="tablet:col-span-2">
+                    <PhotoPicker value={field.value ?? null} onChange={field.onChange} label={`item ${i + 1}`} />
+                    {fieldState.error && <p className="mt-1.5 text-small text-danger">{fieldState.error.message}</p>}
+                  </div>
+                )}
+              />
             </li>
           );
         })}

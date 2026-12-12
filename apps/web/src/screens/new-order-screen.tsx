@@ -5,6 +5,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch, type Resolver } from 'react-hook-form';
 import { PageHeader, Section } from '@/components/jcoms/layout';
 import { MobileInput, MoneyInput } from '@/components/jcoms/number-inputs';
+import { PhotoSending, SaveButton } from '@/components/jcoms/photo-picker';
 import { blankItem, DeliveryFields, EstimateField, ItemsFields, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
 import { Button } from '@/components/ui/button';
 import { ChoiceChips } from '@/components/ui/choice-chips';
@@ -17,9 +18,9 @@ import { useSaveKey } from '@/lib/save-key';
 
 const METHODS = PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }));
 
-const blank = (): OrderFormValues => ({
+const blank = (mobile = ''): OrderFormValues => ({
   customerId: null,
-  mobile: '',
+  mobile,
   name: '',
   items: [blankItem()],
   deliveryDate: '',
@@ -36,11 +37,20 @@ const blank = (): OrderFormValues => ({
  * New order, copied from the slip just written (ORD-1…5). Only the mobile, name, what it is
  * and the delivery date are needed; the rest can wait. Under a minute is the target (ORD-5).
  */
-export function NewOrderScreen({ today, offline }: { today: string; offline: boolean }) {
+export function NewOrderScreen({
+  today,
+  offline,
+  forCustomer,
+}: {
+  today: string;
+  offline: boolean;
+  /** Opened from a customer's page: their number is filled in and they are picked. */
+  forCustomer?: { customerId: number; mobile: string };
+}) {
   const form = useForm<OrderFormValues, unknown, NewOrder>({
     // newOrderSchema drops each item's form-only `id`.
     resolver: zodResolver(newOrderSchema) as unknown as Resolver<OrderFormValues, unknown, NewOrder>,
-    defaultValues: blank(),
+    defaultValues: blank(forCustomer?.mobile),
     mode: 'onTouched',
   });
   const saveKey = useSaveKey();
@@ -59,35 +69,37 @@ export function NewOrderScreen({ today, offline }: { today: string; offline: boo
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid gap-7">
-        <a href="#orders" className="-mb-4 inline-flex items-center gap-1 justify-self-start text-ink-2 hover:text-ink">
-          <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.5} />
-          Back without saving
-        </a>
-        <PageHeader title="New order" sub="Copy it from the slip you've just written. Only the mobile, name, what it is and the delivery date are needed." />
-        <div className="grid items-start gap-7 pc:grid-cols-2">
-          <div className="grid gap-7">
-            <CustomerFields />
-            <ItemsFields />
+      <PhotoSending>
+        <form onSubmit={onSubmit} noValidate className="grid gap-7">
+          <a href="#orders" className="-mb-4 inline-flex items-center gap-1 justify-self-start text-ink-2 hover:text-ink">
+            <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.5} />
+            Back without saving
+          </a>
+          <PageHeader title="New order" sub="Copy it from the slip you've just written. Only the mobile, name, what it is and the delivery date are needed." />
+          <div className="grid items-start gap-7 pc:grid-cols-2">
+            <div className="grid gap-7">
+              <CustomerFields prefer={forCustomer?.customerId} />
+              <ItemsFields />
+            </div>
+            <div className="grid gap-7">
+              <DeliveryFields today={today} />
+              <MoneyFields />
+            </div>
           </div>
-          <div className="grid gap-7">
-            <DeliveryFields today={today} />
-            <MoneyFields />
+          <div className="grid gap-3 border-t-2 border-ink pt-4">
+            {errors.root && <p className="text-danger">{errors.root.message}</p>}
+            {offline && <p className="text-danger">Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</p>}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SaveButton type="submit" variant="primary" size="big" busy={isSubmitting} disabled={offline}>
+                Save order
+              </SaveButton>
+              <Button asChild>
+                <a href="#orders">Back without saving</a>
+              </Button>
+            </div>
           </div>
-        </div>
-        <div className="grid gap-3 border-t-2 border-ink pt-4">
-          {errors.root && <p className="text-danger">{errors.root.message}</p>}
-          {offline && <p className="text-danger">Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</p>}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button type="submit" variant="primary" size="big" busy={isSubmitting} disabled={offline}>
-              Save order
-            </Button>
-            <Button asChild>
-              <a href="#orders">Back without saving</a>
-            </Button>
-          </div>
-        </div>
-      </form>
+        </form>
+      </PhotoSending>
     </FormProvider>
   );
 }
@@ -96,7 +108,7 @@ export function NewOrderScreen({ today, offline }: { today: string; offline: boo
  * Mobile first: a known number fills in the name and shows their open orders (ORD-4).
  * Families share numbers (CUS-3): another name on the same number is a new customer.
  */
-function CustomerFields() {
+function CustomerFields({ prefer }: { prefer?: number }) {
   const { control, register, setValue, getValues, formState } = useFormContext<OrderFormValues>();
   const mobile = useWatch({ control, name: 'mobile' });
   const customerId = useWatch({ control, name: 'customerId' });
@@ -123,7 +135,11 @@ function CustomerFields() {
       setValue('customerId', null);
       setValue('name', '');
     }
-    if (lookup.data?.length === 1 && someoneElse !== digits && getValues('customerId') === null) pick(lookup.data[0]!);
+    if (getValues('customerId') === null && someoneElse !== digits) {
+      const preferred = lookup.data?.find((c) => c.id === prefer);
+      if (preferred) pick(preferred);
+      else if (lookup.data?.length === 1) pick(lookup.data[0]!);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lookup.data, digits]);
 

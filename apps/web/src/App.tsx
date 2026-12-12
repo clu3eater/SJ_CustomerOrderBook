@@ -8,6 +8,7 @@ import { useConnection } from '@/components/shell/use-connection';
 import { routeOf, type Route, type ScreenId } from '@/lib/route';
 import { useHash } from '@/lib/use-hash';
 import { useMe } from '@/lib/session';
+import { CustomerScreen, CustomersScreen } from '@/screens/customer-screens';
 import { EditOrderScreen } from '@/screens/edit-order-screen';
 import { KarigarsScreen } from '@/screens/karigars-screen';
 import { NewOrderScreen } from '@/screens/new-order-screen';
@@ -71,7 +72,8 @@ export function App() {
       page = <SettingsScreen me={me.data} />;
       break;
     case 'new':
-      page = <NewOrderScreen today={today} offline={offline} />;
+      // A fresh form for each customer it was opened for.
+      page = <NewOrderScreen key={shown.for?.customerId ?? 'new'} today={today} offline={offline} forCustomer={shown.for} />;
       break;
     case 'order':
       page = <OrderScreen key={shown.orderNo} orderNo={shown.orderNo} me={me.data} offline={offline} />;
@@ -81,6 +83,12 @@ export function App() {
       break;
     case 'orders':
       page = <OrdersScreen />;
+      break;
+    case 'customers':
+      page = <CustomersScreen />;
+      break;
+    case 'customer':
+      page = <CustomerScreen key={shown.customerId} customerId={shown.customerId} />;
       break;
     case 'karigars':
       page = <KarigarsScreen isOwner={isOwner} />;
@@ -97,7 +105,7 @@ export function App() {
 
   return (
     <AppShell
-      current={shown.screen === 'new' || shown.screen === 'order' || shown.screen === 'edit' ? 'orders' : shown.screen}
+      current={shown.screen === 'customer' ? 'customers' : shown.screen === 'new' || shown.screen === 'order' || shown.screen === 'edit' ? 'orders' : shown.screen}
       connection={connection}
       isOwner={isOwner}
       who={me.data.name}

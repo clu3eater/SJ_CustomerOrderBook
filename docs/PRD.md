@@ -217,7 +217,7 @@ Each would be a small milestone of its own:
 - karigars;
 - orders;
 - order items;
-- photos (added with the photo upload, M2);
+- photos: one per item, kept in PostgreSQL (D32);
 - payments (insert-only);
 - order history, step changes included (insert-only);
 - settings (added when first needed);
@@ -266,5 +266,6 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D28 | 2026-12-11 | **The look: the "Royal Burgundy" palette in a Swiss-modernist style.** Oxblood, warm ivory, porcelain, antique gold, stone and ink; a strict grid, lines instead of boxes, square corners, one typeface (Inter). Chosen by the developer, to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 
 | D31 | 2026-12-12 | **The app is started by hand on the shop PC, not when Windows starts.** A "Start order book" icon on its desktop starts the database and then the server, with no administrator password. Both stop cleanly when Windows shuts down. If the server crashes while running, it still restarts itself. Until someone starts it, the other devices show "Can't reach the shop PC". Asked for by the developer |
+| D32 | 2026-12-12 | **Item photos are kept in the database,** one per item, shrunk on the iPad to at most 1600 px (about 300 KB) before they are sent. The one backup then holds every photo with its order, and a photo is saved or lost together with its order. About 1 GB a year at 10 photos a day |
 
 (D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).

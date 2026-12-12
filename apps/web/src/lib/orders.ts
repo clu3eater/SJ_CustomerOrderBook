@@ -18,6 +18,12 @@ export interface CustomerMatch {
   owes: Paise;
 }
 
+/** A customer with their orders summed up (the Customers list and the customer page). */
+export interface CustomerSummary extends CustomerMatch {
+  mobile: string;
+  orders: number;
+}
+
 export interface OrderListRow {
   orderNo: number;
   status: OrderStatus;
@@ -37,6 +43,7 @@ export interface OrderItem {
   weightMg: Mg | null;
   size: string;
   notes: string;
+  photoId: number | null;
 }
 
 export interface OrderPayment {
@@ -86,7 +93,9 @@ export const orderKeys = {
   list: ['orders', 'list'] as const,
   one: (orderNo: number) => ['orders', orderNo] as const,
   karigars: ['karigars'] as const,
-  customers: (mobile: string) => ['customers', mobile] as const,
+  customers: (mobile: string) => ['customers', 'mobile', mobile] as const,
+  customerList: ['customers', 'list'] as const,
+  customer: (id: number) => ['customers', id] as const,
 };
 
 export function useKarigars() {
@@ -108,5 +117,16 @@ export function useCustomersByMobile(mobile: string | null) {
     queryFn: () => api<{ customers: CustomerMatch[] }>('GET', `/customers?mobile=${mobile}`),
     enabled: mobile !== null,
     select: (d) => d.customers,
+  });
+}
+
+export function useCustomerList() {
+  return useQuery({ queryKey: orderKeys.customerList, queryFn: () => api<{ customers: CustomerSummary[] }>('GET', '/customers'), select: (d) => d.customers });
+}
+
+export function useCustomer(id: number) {
+  return useQuery({
+    queryKey: orderKeys.customer(id),
+    queryFn: () => api<{ today: string; customer: CustomerSummary; orders: OrderListRow[] }>('GET', `/customers/${id}`),
   });
 }

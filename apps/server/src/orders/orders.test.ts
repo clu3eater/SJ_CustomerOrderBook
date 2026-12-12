@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { Kysely } from 'kysely';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { NewOrderInput } from '@jcoms/domain';
+import type { NewOrderInput, OrderItemInput } from '@jcoms/domain';
 import { buildApp } from '../app';
 import { COOKIE } from '../auth/sessions';
 import type { Database } from '../db/schema';
@@ -277,6 +277,86 @@ describe.skipIf(!url)('karigars, customers and new orders (KAR-1, ORD-1…4, ORD
       due: 2_200_000,
     });
     expect(orders.some((o: { items: string }) => o.items === 'Chain + 1 more')).toBe(true);
+  });
+
+  it('the customer page shows their orders and what they owe, and their details can be corrected (CUS-1, CUS-2)', async () => {
+    const [sunita] = (await call('GET', '/api/v1/customers?mobile=9820012345', asha)).body.customers;
+    const page = await call('GET', `/api/v1/customers/${sunita.id}`, asha);
+    expect(page.body.customer).toMatchObject({ name: 'Sunita Patil', mobile: '9820012345', orders: 2, openOrders: 2, owes: 2_200_000 + 3_200_000 }); // 1001 and the order for her picked above
+    expect(page.body.orders.map((o: { orderNo: number }) => o.orderNo)).toContain(1001);
+
+    const edit = await call('PUT', `/api/v1/customers/${sunita.id}`, asha, { name: 'Sunita  Patel', mobile: '98200-12345', notes: 'Ring size 14, likes matte' });
+    expect(edit.body.customer).toEqual({ id: sunita.id, name: 'Sunita Patel', mobile: '9820012345', notes: 'Ring size 14, likes matte' });
+    expect((await call('GET', '/api/v1/orders/1001', asha)).body.order.customer.name).toBe('Sunita Patel');
+    expect((await call('PUT', `/api/v1/customers/${sunita.id}`, asha, { name: 'Sunita', mobile: '12345', notes: '' })).body).toMatchObject({ path: ['mobile'] });
+    expect((await call('GET', '/api/v1/customers/99999', asha)).body).toMatchObject({ error: 'not_found' });
+  });
+
+  it('without a mobile, the customers list shows the latest first', async () => {
+    const { customers } = (await call('GET', '/api/v1/customers', asha)).body;
+    expect(customers.length).toBeGreaterThan(1);
+    expect(customers[0]).toHaveProperty('owes');
+  });
+
+  const jpeg = (n: number) => Buffer.from([0xff, 0xd8, 0xff, 0xe0, n, 1, 2, 3]);
+  async function sendPhoto(bytes: Buffer, cookie = asha, type = 'image/jpeg') {
+    const res = await app.inject({ method: 'POST', url: '/api/v1/photos', remoteAddress: '127.0.0.1', headers: { cookie: `${COOKIE}=${cookie}`, 'content-type': type }, payload: bytes });
+    return { status: res.statusCode, body: res.json() };
+  }
+
+  it('a photo sent while the order is typed joins its item when the order is saved (ORD-2, D32)', async () => {
+    const sent = await sendPhoto(jpeg(1));
+    expect(sent.status).toBe(201);
+    const photoId = sent.body.photo.id;
+    const items: OrderItemInput[] = [{ category: 'Ring', metal: 'g22', weightMg: null, size: '', notes: '', photoId }];
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ items, advance: 0, advanceMethod: null }))).body.order;
+    expect((await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order.items[0].photoId).toBe(photoId);
+
+    const shown = await app.inject({ method: 'GET', url: `/api/v1/photos/${photoId}`, headers: { cookie: `${COOKIE}=${asha}` } });
+    expect(shown.headers['content-type']).toBe('image/jpeg');
+    expect(shown.rawPayload.equals(jpeg(1))).toBe(true);
+    expect((await app.inject({ method: 'GET', url: `/api/v1/photos/${photoId}` })).statusCode).toBe(401);
+
+    // The same photo can't go on a second order.
+    expect((await call('POST', '/api/v1/orders', asha, slip({ items, advance: 0, advanceMethod: null }))).body).toMatchObject({ error: 'photo_gone', path: ['items', 0, 'photoId'] });
+  });
+
+  it('refuses anything that is not a JPEG photo', async () => {
+    expect((await sendPhoto(Buffer.from('<svg/>'))).body).toMatchObject({ error: 'not_a_photo' });
+    expect((await sendPhoto(Buffer.from('GIF89a'), asha, 'image/gif')).status).toBe(415);
+  });
+
+  it('editing can change or remove a photo, and removing an item removes its photo', async () => {
+    const first = (await sendPhoto(jpeg(2))).body.photo.id;
+    const items: OrderItemInput[] = [
+      { category: 'Ring', metal: 'g22', weightMg: null, size: '', notes: '', photoId: first },
+      { category: 'Chain', metal: 'g22', weightMg: null, size: '', notes: '', photoId: (await sendPhoto(jpeg(3))).body.photo.id },
+    ];
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ items, advance: 0, advanceMethod: null }))).body.order;
+    const order = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    const second = (await sendPhoto(jpeg(4))).body.photo.id;
+    const edit = await call('PUT', `/api/v1/orders/${orderNo}`, asha, {
+      deliveryDate: order.deliveryDate,
+      urgent: false,
+      karigarId: null,
+      notes: '',
+      estimate: order.estimate,
+      // A new photo for the ring; the chain is taken off the order.
+      items: [{ id: order.items[0].id, category: 'Ring', metal: 'g22', weightMg: null, size: '', notes: '', photoId: second }],
+    });
+    expect(edit.body).toEqual({ changed: true });
+    expect((await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order.items.map((i: { photoId: number }) => i.photoId)).toEqual([second]);
+    const left = await db.selectFrom('photos').select('id').where('id', 'in', [first, items[1]!.photoId]).execute();
+    expect(left).toEqual([]);
+  });
+
+  it('photos never saved with an order are cleared after a day', async () => {
+    const spare = (await sendPhoto(jpeg(5))).body.photo.id;
+    const { forgetUnusedPhotos } = await import('./photos');
+    expect(await forgetUnusedPhotos(db, new Date(Date.now() + 60_000))).toBe(0);
+    expect(await forgetUnusedPhotos(db, new Date(Date.now() + 25 * 60 * 60_000))).toBeGreaterThanOrEqual(1);
+    expect(await db.selectFrom('photos').select('id').where('id', '=', spare).executeTakeFirst()).toBeUndefined();
+    expect(await db.selectFrom('photos').select('id').where('order_item_id', 'is not', null).execute()).not.toEqual([]);
   });
 
   it('an order that does not exist is a plain "not found"', async () => {

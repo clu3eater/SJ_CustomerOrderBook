@@ -4,6 +4,7 @@ import { editOrderSchema, type EditOrder } from '@jcoms/domain';
 import { ChevronLeft } from 'lucide-react';
 import { FormProvider, useForm, type Resolver } from 'react-hook-form';
 import { EmptyState, PageHeader, Section } from '@/components/jcoms/layout';
+import { PhotoSending, SaveButton } from '@/components/jcoms/photo-picker';
 import { DeliveryFields, EstimateField, ItemsFields, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toaster';
@@ -24,7 +25,7 @@ const valuesOf = (order: Order): OrderFormValues => ({
   customerId: order.customer.id,
   mobile: order.customer.mobile,
   name: order.customer.name,
-  items: order.items.map(({ id, category, metal, weightMg, size, notes }) => ({ id, category, metal, weightMg, size, notes })),
+  items: order.items.map(({ id, category, metal, weightMg, size, notes, photoId }) => ({ id, category, metal, weightMg, size, notes, photoId })),
   deliveryDate: order.deliveryDate,
   urgent: order.urgent,
   karigarId: order.karigar?.id ?? null,
@@ -60,34 +61,36 @@ function EditForm({ order, today, offline }: { order: Order; today: string; offl
 
   return (
     <FormProvider {...form}>
-      <form onSubmit={onSubmit} noValidate className="grid gap-7">
-        <a href={back} className="-mb-4 inline-flex items-center gap-1 justify-self-start text-ink-2 hover:text-ink">
-          <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.5} />
-          Back without saving
-        </a>
-        <PageHeader title={`Edit order ${order.orderNo}`} sub={`${order.customer.name}. Payments are changed under Money, not here.`} />
-        <div className="grid items-start gap-7 pc:grid-cols-2">
-          <ItemsFields />
-          <div className="grid gap-7">
-            <DeliveryFields today={today} current={order.karigar} />
-            <Section title="Money">
-              <EstimateField />
-            </Section>
+      <PhotoSending>
+        <form onSubmit={onSubmit} noValidate className="grid gap-7">
+          <a href={back} className="-mb-4 inline-flex items-center gap-1 justify-self-start text-ink-2 hover:text-ink">
+            <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.5} />
+            Back without saving
+          </a>
+          <PageHeader title={`Edit order ${order.orderNo}`} sub={`${order.customer.name}. Payments are changed under Money, not here.`} />
+          <div className="grid items-start gap-7 pc:grid-cols-2">
+            <ItemsFields />
+            <div className="grid gap-7">
+              <DeliveryFields today={today} current={order.karigar} />
+              <Section title="Money">
+                <EstimateField />
+              </Section>
+            </div>
           </div>
-        </div>
-        <div className="grid gap-3 border-t-2 border-ink pt-4">
-          {errors.root && <p className="text-danger">{errors.root.message}</p>}
-          {offline && <p className="text-danger">Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</p>}
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button type="submit" variant="primary" size="big" busy={isSubmitting} disabled={offline}>
-              Save changes
-            </Button>
-            <Button asChild>
-              <a href={back}>Back without saving</a>
-            </Button>
+          <div className="grid gap-3 border-t-2 border-ink pt-4">
+            {errors.root && <p className="text-danger">{errors.root.message}</p>}
+            {offline && <p className="text-danger">Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</p>}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <SaveButton type="submit" variant="primary" size="big" busy={isSubmitting} disabled={offline}>
+                Save changes
+              </SaveButton>
+              <Button asChild>
+                <a href={back}>Back without saving</a>
+              </Button>
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      </PhotoSending>
     </FormProvider>
   );
 }

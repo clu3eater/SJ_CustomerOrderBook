@@ -2,7 +2,7 @@ import type { ColumnType } from 'kysely';
 import type { Category, MetalId, OpenStep, OrderStatus, PaymentMethod } from '@jcoms/domain';
 
 /**
- * Table types for Kysely. They mirror migrations/0001-initial.ts; change both together.
+ * Table types for Kysely. They mirror the migrations; change both together.
  *
  * - NUMERIC comes back from PostgreSQL as a string, never a float. Convert with
  *   paiseFromDecimal / gramsFromDecimal and back with paiseToDecimal / gramsToDecimal.
@@ -117,6 +117,16 @@ export interface OrderHistoryTable {
   at: CreatedAt;
 }
 
+/** Item photos (0004, D32). No item yet while the order is still being typed. */
+export interface PhotosTable {
+  id: Id;
+  order_item_id: number | null;
+  content_type: 'image/jpeg';
+  bytes: ColumnType<Buffer, Buffer, never>;
+  created_by: ColumnType<number, number, never>;
+  created_at: CreatedAt;
+}
+
 /** Named counters moved on inside a save, so numbers never skip (0002). */
 export interface CountersTable {
   name: Fixed<string>;
@@ -143,4 +153,5 @@ export interface Database {
   order_history: OrderHistoryTable;
   idempotency_keys: IdempotencyKeysTable;
   counters: CountersTable;
+  photos: PhotosTable;
 }

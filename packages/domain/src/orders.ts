@@ -42,8 +42,17 @@ export const mobileSchema = z.string().transform((s, ctx) => {
 export const isoDateSchema = z.string().refine(isIsoDate, 'Pick a date');
 
 const paiseSchema = z.number().int().min(0).max(MAX_PAISE, 'That amount is too large');
+const idSchema = z.number().int().positive();
 const METAL_IDS = METALS.map((m) => m.id) as [MetalId, ...MetalId[]];
 const METHOD_IDS = PAYMENT_METHODS.map((m) => m.id) as [PaymentMethod, ...PaymentMethod[]];
+
+/** A customer as kept on the customer page (CUS-1): notes such as ring size or a preferred finish. */
+export const customerSchema = z.object({
+  name: personName(60),
+  mobile: mobileSchema,
+  notes: text(200, 'the notes'),
+});
+export type CustomerInput = z.input<typeof customerSchema>;
 
 export const karigarSchema = z.object({
   name: personName(40),
@@ -62,10 +71,11 @@ export const orderItemSchema = z.object({
   weightMg: z.number().int().positive('Leave the weight empty if it isn\'t known').max(MAX_MG, 'That weight is too large').nullable(),
   size: text(30, 'the size'),
   notes: text(200, 'the notes'),
+  /** The item's photo (D32), sent ahead while the order is typed; null when there is none. */
+  photoId: idSchema.nullable().default(null),
 });
 export type OrderItemInput = z.input<typeof orderItemSchema>;
 
-const idSchema = z.number().int().positive();
 const itemsOf = <T extends z.ZodType>(item: T) => z.array(item).min(1, 'Add at least one item').max(20, 'At most 20 items on one order');
 
 /** What can be changed on an order later (ORD-6): everything but the customer and the payments. */
@@ -119,3 +129,8 @@ export const stepSchema = z.object({
   karigarId: idSchema.nullable().default(null),
 });
 export type StepInput = z.input<typeof stepSchema>;
+
+/** Photos are shrunk on the device before sending (D32): at most this many pixels on the long side. */
+export const PHOTO_MAX_SIDE = 1600;
+/** The most a photo may be once shrunk. */
+export const PHOTO_MAX_BYTES = 3 * 1024 * 1024;

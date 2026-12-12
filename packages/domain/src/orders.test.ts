@@ -27,7 +27,7 @@ describe('a new order', () => {
     const parsed = newOrderSchema.parse(order());
     expect(parsed.mobile).toBe('9820144310');
     expect(parsed.name).toBe('Rakesh Mehta');
-    expect(parsed.items[0]).toEqual({ category: 'Ring', metal: 'g22', weightMg: 4500, size: '12', notes: 'Plain band' });
+    expect(parsed.items[0]).toEqual({ category: 'Ring', metal: 'g22', weightMg: 4500, size: '12', notes: 'Plain band', photoId: null }); // no photo taken
   });
 
   it('needs only the mobile, name, one item and the delivery date', () => {
