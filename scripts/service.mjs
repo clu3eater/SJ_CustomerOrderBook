@@ -1,9 +1,13 @@
-// The last M0 laptop check: PostgreSQL and the server as Windows services that start by
-// themselves, as they will on the shop PC (Windows 10 Home has no other way to start them
-// before anyone signs in). The shop installer (M5) does the same with its own folders.
+// PostgreSQL and the server as Windows services, as on the shop PC. They do NOT start with
+// Windows (D31): someone starts them by hand, and they stop cleanly when Windows shuts down.
+// Starting the server starts PostgreSQL first (it depends on it). Anyone signed in to the PC
+// may start and stop them without administrator rights, so the shop's "Start order book"
+// icon (M5) needs no password. The shop installer (M5) does the same with its own folders.
 //
 //   npm run service -- plan        show what install would do; changes nothing (no administrator needed)
-//   npm run service -- install     administrator: register and start both services
+//   npm run service -- install     administrator: register both services and start them once
+//   npm run service -- start       start both (the database first); no administrator needed
+//   npm run service -- stop        stop both (the server first); no administrator needed
 //   npm run service -- status      are they installed, running, and does the server answer?
 //   npm run service -- test        administrator: kill the server by force; it must come back by itself
 //   npm run service -- uninstall   administrator: stop and remove both; the data stays, and
@@ -127,7 +131,8 @@ ${Object.entries(env).map(([k, v]) => `  <env name="${k}" value="${xmlEscape(v)}
     <domain>NT AUTHORITY</domain>
     <user>NetworkService</user>
   </serviceaccount>
-  <startmode>Automatic</startmode>
+  <!-- Started by hand, never with Windows (D31). -->
+  <startmode>Manual</startmode>
   <depend>${PG_SERVICE}</depend>
   <!-- Ctrl+C first, so the server closes its connections (main.ts); forced after 20 s. -->
   <stoptimeout>20 sec</stoptimeout>
@@ -159,10 +164,12 @@ function plan() {
   console.log('install would:');
   info(`1. stop PostgreSQL if it was started by hand (npm run db:start)`);
   info(`2. let ${ACCOUNT} change ${WRITABLE.map((d) => d.replace(ROOT + '\\', '')).join(', ')}`);
-  info(`3. register "${PG_SERVICE}" (pg_ctl register, automatic start, restart if it fails), and start it`);
-  info(`4. register "${SERVER_SERVICE}" (WinSW ${WINSW.replace(ROOT + '\\', '')}, automatic start after the database,`);
+  info(`3. register "${PG_SERVICE}" (pg_ctl register, started by hand, restart if it fails), and start it`);
+  info(`4. register "${SERVER_SERVICE}" (WinSW ${WINSW.replace(ROOT + '\\', '')}, started by hand after the database,`);
   info(`   restart after 5 s / 10 s / 60 s if it fails, logs in ${LOGS.replace(ROOT + '\\', '')}), and start it`);
-  info(`5. check that https://localhost:${PORT}/api/v1/health answers`);
+  info(`5. let anyone signed in to this PC start and stop both, without administrator rights`);
+  info(`6. check that https://localhost:${PORT}/api/v1/health answers`);
+  info(`Neither starts with Windows (D31): after a restart, run npm run service -- start`);
   mkdirSync(SERVICE_DIR, { recursive: true });
   writeFileSync(join(SERVICE_DIR, 'plan.xml'), winswXml());
   info(`The WinSW settings it would use are in ${join(SERVICE_DIR, 'plan.xml').replace(ROOT + '\\', '')}`);
@@ -196,7 +203,7 @@ async function install() {
   ok(`${ACCOUNT} may change ${WRITABLE.length} folders under data\\`);
 
   // 3. PostgreSQL, with its own service support. Its log goes to data\pgdata\log.
-  let r = run(PG_CTL, ['register', '-N', PG_SERVICE, '-U', ACCOUNT, '-D', CLUSTER, '-S', 'auto', '-w', '-t', '120',
+  let r = run(PG_CTL, ['register', '-N', PG_SERVICE, '-U', ACCOUNT, '-D', CLUSTER, '-S', 'demand', '-w', '-t', '120',
     '-o', '-c logging_collector=on -c log_directory=log -c log_filename=postgresql-%a.log -c log_truncate_on_rotation=on -c log_rotation_age=1d']);
   if (!r.ok) fail(`pg_ctl register: ${r.out}`);
   run('sc', ['description', PG_SERVICE, 'JCOMS database (PostgreSQL 18). The JCOMS server needs it.']);
@@ -215,11 +222,16 @@ async function install() {
   if (!r.ok || !(await waitForState(SERVER_SERVICE, 'RUNNING'))) fail(`${SERVER_SERVICE} did not start: ${r.out}\n  See data\\service\\logs.`);
   ok(`${SERVER_SERVICE} registered and running`);
 
-  // 5. It answers.
+  // 5. Started by hand, by whoever is at the PC: no administrator password for that.
+  for (const name of [PG_SERVICE, SERVER_SERVICE]) letUsersStartAndStop(name);
+  ok('Anyone signed in to this PC may start and stop both');
+
+  // 6. It answers.
   const ms = await waitForHealth(60_000);
   if (ms === undefined) fail(`The server is running but https://localhost:${PORT} does not answer. See data\\service\\logs\\${SERVER_SERVICE}.err.log`);
   ok(`https://localhost:${PORT} answers (${(ms / 1000).toFixed(1)} s after start)`);
-  console.log('\nNext: restart the laptop, then run `npm run service -- status` (no administrator needed).');
+  console.log('\nBoth are running now. They do not start with Windows: after a restart, run');
+  console.log('npm run service -- start   (no administrator needed), and npm run service -- stop to stop them.');
 }
 
 async function status() {
@@ -232,13 +244,65 @@ async function status() {
       continue;
     }
     const type = startType(name);
-    const fine = state === 'RUNNING' && type === 'AUTO_START';
-    good &&= fine;
-    console.log(`${fine ? '✓' : '✗'} ${name}: ${state}, start: ${type}`);
+    const byHand = type === 'DEMAND_START';
+    good &&= byHand;
+    console.log(`${byHand ? '✓' : '✗'} ${name}: ${state}, ${byHand ? 'started by hand' : `start: ${type}, should be started by hand (D31): reinstall`}`);
   }
+  const running = serviceState(SERVER_SERVICE) === 'RUNNING';
   const h = await health();
-  console.log(h ? `✓ https://localhost:${PORT} answers: shop date ${h.businessDate}` : `✗ https://localhost:${PORT} does not answer`);
-  if (!h || !good) process.exitCode = 1;
+  if (h) console.log(`✓ https://localhost:${PORT} answers: shop date ${h.businessDate}`);
+  else if (running) console.log(`✗ ${SERVER_SERVICE} is running but https://localhost:${PORT} does not answer. See data\\service\\logs`);
+  else if (good) console.log(`- Stopped. Start it with: npm run service -- start`);
+  if (!good || (running && !h)) process.exitCode = 1;
+}
+
+/** Lets anyone signed in at the PC ("interactive users") start, stop and query the service. */
+function letUsersStartAndStop(name) {
+  const current = run('sc', ['sdshow', name]).out.split(/\r?\n/).map((l) => l.trim()).find((l) => l.startsWith('D:'));
+  if (!current) fail(`Could not read the permissions of ${name}`);
+  // CC LC SW LO CR RC: query and read, as Windows gives interactive users by default; RP WP: start, stop.
+  const ace = '(A;;CCLCSWRPWPLOCRRC;;;IU)';
+  const next = /\(A;;[A-Z]*;;;IU\)/.test(current) ? current.replace(/\(A;;[A-Z]*;;;IU\)/, ace) : current.replace(/^D:/, `D:${ace}`);
+  const r = run('sc', ['sdset', name, next]);
+  if (!r.ok) fail(`Could not let users start ${name}: ${r.out}`);
+}
+
+function needInstalled() {
+  for (const name of [PG_SERVICE, SERVER_SERVICE]) {
+    if (serviceState(name) === 'missing') fail(`${name} is not installed. In an administrator terminal: npm run service -- install`);
+  }
+}
+
+/** What the shop's "Start order book" icon does. Windows starts the database first, because the server depends on it. */
+async function start() {
+  needInstalled();
+  if (serviceState(SERVER_SERVICE) !== 'RUNNING') {
+    const r = run('sc', ['start', SERVER_SERVICE]);
+    if (!r.ok && !/1056/.test(r.out)) {
+      fail(/\b5\b|Access is denied/i.test(r.out)
+        ? 'Windows refused: this install predates the start-by-hand change. Reinstall once from an administrator terminal (uninstall, then install).'
+        : `${SERVER_SERVICE} did not start: ${r.out}\n  See data\\service\\logs and data\\pgdata\\log.`);
+    }
+    if (!(await waitForState(SERVER_SERVICE, 'RUNNING'))) fail(`${SERVER_SERVICE} did not start. See data\\service\\logs.`);
+  }
+  ok(`${PG_SERVICE} and ${SERVER_SERVICE} running`);
+  const ms = await waitForHealth(60_000);
+  if (ms === undefined) fail(`The server is running but https://localhost:${PORT} does not answer. See data\\service\\logs\\${SERVER_SERVICE}.err.log`);
+  ok(`Ready: open https://localhost:${PORT}/`);
+}
+
+/** Stops the server, then the database. Windows does the same by itself when it shuts down. */
+async function stop() {
+  needInstalled();
+  for (const name of [SERVER_SERVICE, PG_SERVICE]) {
+    if (serviceState(name) === 'STOPPED') continue;
+    const r = run('sc', ['stop', name]);
+    if (!r.ok && !/1062/.test(r.out)) fail(/Access is denied/i.test(r.out)
+      ? 'Windows refused: this install predates the start-by-hand change. Reinstall once from an administrator terminal (uninstall, then install).'
+      : `${name} did not stop: ${r.out}`);
+    if (!(await waitForState(name, 'STOPPED', 60_000))) fail(`${name} did not stop within 60 s`);
+    ok(`${name} stopped`);
+  }
 }
 
 /** Kills the server's Node.js by force, as a crash would; WinSW and Windows must bring it back. */
@@ -283,7 +347,7 @@ async function uninstall() {
   ok(`Removed ${ACCOUNT}'s extra permissions. The data is untouched; start PostgreSQL by hand again with npm run db:start`);
 }
 
-const commands = { plan, install, status, test: crashTest, uninstall };
+const commands = { plan, install, start, stop, status, test: crashTest, uninstall };
 const what = process.argv[2];
 if (!commands[what]) fail(`Usage: npm run service -- ${Object.keys(commands).join('|')}`);
 await commands[what]();

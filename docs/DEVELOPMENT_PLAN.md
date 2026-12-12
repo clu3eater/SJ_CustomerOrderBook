@@ -52,7 +52,7 @@ Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end t
 | `npm run checks` | The laptop checks: certificate, Edge install, live updates through a forced stop, power cut while saving, backup → restore. Needs `npm run db:start`. `-- edge` or `-- database` runs one part; `-- trust` / `-- untrust` adds or removes the shop certificate on this PC |
 
 | `npm run tools` | Download WinSW and restic into `data/tools`, checked against their published checksums |
-| `npm run service -- plan` | What installing the Windows services would do. `install`, `test` and `uninstall` need an administrator terminal; `status` doesn't |
+| `npm run service -- plan` | What installing the Windows services would do. `install`, `test` and `uninstall` need an administrator terminal; `start`, `stop` and `status` don't. The services never start with Windows (D31) |
 
 Run the two `dev` commands in two terminals.
 
@@ -62,18 +62,18 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 
 | # | Weeks | What gets built | Done when | Settle first |
 |---|---|---|---|---|
-| **M0** Setup and checks | 2 | ✅ Repository, tooling, shared rules, server and screen skeletons, development database, Visit 1; HTTPS, Edge install, live updates through a restart, forced stop, backup → restore. **Still on the laptop:** server as a Windows service that starts by itself | The laptop runs the app the way the shop PC will | — |
+| **M0** Setup and checks | 2 | ✅ Repository, tooling, shared rules, server and screen skeletons, development database, Visit 1; HTTPS, Edge install, live updates through a restart, forced stop, backup → restore; server and PostgreSQL as Windows services, started by hand (D31) | The laptop runs the app the way the shop PC will | — |
 | **M1** Foundations | 3 | Database; staff sign-in with name + PIN, owner/staff permissions (AUTH-1…3); order history (AUD-1); protection against saving twice; live updates; the app frame built from the design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)): menu, search box, "can't reach the shop PC" banner, light/dark | Two devices signed in as different people see each other's changes live; staff don't see owner-only buttons | — |
 | **M2** Orders and steps | 3 | New order with items and iPad photos (ORD-1…7); customers created from it (CUS-1…3); karigar list (KAR-1); the order page with the step bar, back one step, on hold, cancel (STA-1…6) | A staff member enters an order from a slip in under a minute; a step tapped on the iPad shows on the PCs straight away | — |
 | **M3** Money | 2 | Payments, undo, refunds, money due, final amount at delivery (PAY-1…7) | Double taps and Wi-Fi drops never save a payment twice; any order's money due can be explained line by line | — |
 | **M4** Today and finding things | 1 | Today screen (TOD-1…2), search (SRCH-1), order filters (LIST-1), karigar page (KAR-2) | The owner can run the day from the Today screen | — |
-| **M5** Install, backups, go-live | 2 + pilot | Backups (BAK-1…5); shop PC installer and safe updates, **tested on a Windows 10 Home VM**; entering the open paper orders (MIG-1…2); staff training; a short time alongside the paper book | A backup restored onto a different PC works; the paper book is retired | Q18 (Windows 11 or new PC), which online storage and remote-access tool |
+| **M5** Install, backups, go-live | 2 + pilot | Backups (BAK-1…5); shop PC installer and safe updates, **tested on a Windows 10 Home VM**, including a "Start order book" desktop icon that works without an administrator password and nothing starting with Windows (D31); entering the open paper orders (MIG-1…2); staff training; a short time alongside the paper book | A backup restored onto a different PC works; the paper book is retired | Q18 (Windows 11 or new PC), which online storage and remote-access tool |
 
 **After go-live, only if the shop asks** (PRD §8): simple reports, karigar metal tracking, price calculator, old gold valuation, design catalogue. Each one is a small milestone of its own.
 
 ## Status
 
-**Now: M0, setup and checks.**
+**Now: M1, foundations.** M0 finished 12 Dec 2026.
 
 - [x] Git repository, npm workspaces, strict TypeScript, Vitest
 - [x] `packages/domain`: money (paise), weights (mg), metals and item types, order steps (including back one step), money due, Indian business dates. 78 tests, including the PDF's worked example
@@ -93,10 +93,10 @@ Estimates assume one developer working full-time. Weeks are working weeks.
   - live updates (SSE): after a forced stop the screen shows "Can't reach the shop PC" within about 5 s, and after the restart it reconnects by itself and reloads its data. A PC that loses power without closing the connection is noticed within 40 s;
   - PostgreSQL stopped by force while saving: every confirmed save is kept, a half-done one disappears whole, and it recovers by itself;
   - backup → restore (`pg_dump`/`pg_restore`) gives an identical copy whose payments and history still refuse changes. Encryption and the three copies come with BAK-1…5 in M5.
-- [ ] Trust the shop certificate on the laptop (`npm run checks -- trust`), rerun `npm run checks`, and install the app from Edge by hand
+- [x] Shop certificate trusted on the laptop and the app installed from Edge by hand, 12 Dec 2026. `npm run checks -- edge` passes with no workaround: padlock, no warning
 - [x] Tools and libraries, 12 Dec 2026: WinSW 2.14.2 and restic 0.20.0 (`npm run tools`, checksums verified); TanStack Query (wired: everything reloads after a reconnect), React Hook Form, Zod
 - [x] Order numbers with no gaps (ORD-7, D30), brought forward from M2 after the power-cut check showed the old numbering jumping: migration `0002-order-numbers`
-- [ ] Server and PostgreSQL as Windows services that start by themselves: `npm run service` is ready and checked as far as possible without administrator rights (the server's exact command runs; WinSW reads its settings). In an administrator terminal: `npm run service -- install`, restart the laptop, `npm run service -- status`, `npm run service -- test` (kills the server; it must come back), then `npm run service -- uninstall`
+- [x] Server and PostgreSQL as Windows services (`npm run service`), 12 Dec 2026: installed from an administrator terminal, both ran under Network Service and the server answered over HTTPS; the forced-stop test killed the server and WinSW had it back in about 8 s; uninstall removed both. Then changed to **started by hand** (D31): neither starts with Windows; `npm run service -- start` / `stop` work without administrator rights, and starting the server starts PostgreSQL first. **Still to check:** start and stop without administrator rights (needs one reinstall from an administrator terminal); otherwise on the Windows 10 VM in M5
 - [x] Prototype simplified to PRD v2.0 and republished (11 Dec 2026). Still in the earlier look, not D28
 
 ## Work at the shop
@@ -122,9 +122,10 @@ Show the working app on the laptop to the owner and staff. Let them enter an ord
 2. Restore a backup made on the laptop onto the shop PC, which also proves the restore works on a different PC.
 3. Set up the hourly and shutdown backup schedule; plug in the backup USB drive; set up the daily online copy in the shop's own storage account; hand the owner the sealed backup password.
 4. Set up the other 2 PCs (trust the shop certificate, then install from Edge) and the iPad (trust the certificate in Settings, then add to home screen). Each device gets the certificate from `/shop-certificate.crt` on the shop PC; check its fingerprint against the one the server logs.
-5. Add the owner, staff and their PINs, and the karigar list.
-6. Enter the open paper orders with the New order screen. Roughly 100–300 orders at under a minute each is about 2–5 hours of typing: start a few days before go-live, sharing the work across all 4 devices.
-7. Show the staff the app, then run alongside the paper book for a short time.
+5. Put the "Start order book" icon on the shop PC's desktop (D31) and show the owner and staff: click it each morning, and the other devices work once it says Ready.
+6. Add the owner, staff and their PINs, and the karigar list.
+7. Enter the open paper orders with the New order screen. Roughly 100–300 orders at under a minute each is about 2–5 hours of typing: start a few days before go-live, sharing the work across all 4 devices.
+8. Show the staff the app, then run alongside the paper book for a short time.
 
 ### Windows 10 Home on the shop PC
 
@@ -183,6 +184,7 @@ Confirmed 12 Dec 2026 (the four that were "to confirm at the start of M1").
 |---|---|
 | The app grows complicated again | Every new request is checked against "easy before complete"; extras wait until after go-live (PRD §8) |
 | The shop PC is switched off by mistake during the day | Clear "can't reach the shop PC" banner; unsaved entries are kept; staff told at go-live |
+| Nobody starts the order book in the morning, or after a power cut (D31) | One "Start order book" icon on the shop PC's desktop, shown to everyone at go-live; the "can't reach the shop PC" banner on the other devices is the reminder |
 | Open orders in the paper book at go-live | Entered with the normal New order screen over a few days before go-live |
 | The iPad certificate setup confuses staff | Done once by the developer at Visit 3; a one-page guide with screenshots |
 | The shop PC's Windows 10 loses security updates in Oct 2027 | Owner decides on Q18 before go-live; the installer and backup/restore make moving to a new PC a routine job |

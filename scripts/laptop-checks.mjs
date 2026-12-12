@@ -11,7 +11,7 @@
 // own throwaway databases, so the development data is never touched. Leaves nothing behind.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, X509Certificate } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:https';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -91,6 +91,14 @@ const EDGE = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]
   .find(existsSync);
 
 async function launchEdge(extraArgs = []) {
+  for (const old of readdirSync(tmpdir()).filter((name) => name.startsWith('jcoms-edge-'))) {
+    stopEdgeUsing(join(tmpdir(), old)); // a headless Edge left by an earlier run that crashed
+    try {
+      rmSync(join(tmpdir(), old), { recursive: true, force: true });
+    } catch {
+      // still locked: try again next run
+    }
+  }
   const profile = mkdtempSync(join(tmpdir(), 'jcoms-edge-'));
   const child = spawn(
     EDGE,
@@ -101,16 +109,46 @@ async function launchEdge(extraArgs = []) {
   const ready = await waitFor('Edge', async () => existsSync(portFile) && readFileSync(portFile, 'utf8').split('\n')[0], 20_000, 100);
   if (!ready.value) throw new Error('Edge did not start');
   const pages = await (await fetch(`http://127.0.0.1:${ready.value}/json/list`)).json();
+  const browserUrl = (await (await fetch(`http://127.0.0.1:${ready.value}/json/version`)).json()).webSocketDebuggerUrl;
   const cdp = await connectCdp(pages.find((p) => p.type === 'page').webSocketDebuggerUrl);
   return {
     cdp,
     async close() {
       cdp.close();
+      // msedge.exe hands itself off to another process at start, so killing the one we spawned
+      // can miss the real browser. Ask Edge to close, then stop anything still using this profile.
+      try {
+        const browser = await connectCdp(browserUrl);
+        await Promise.race([browser.send('Browser.close').catch(() => {}), delay(3_000)]);
+        browser.close();
+      } catch {
+        // already gone
+      }
       killTree(child);
+      stopEdgeUsing(profile);
       await delay(500);
-      rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+      // Edge's helper processes can hold files in the profile for a few seconds after it is killed.
+      // Tidying up is not one of the checks, so a profile that stays locked is left for next time.
+      try {
+        rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });
+      } catch {
+        console.log(`  (left Edge's temporary profile behind; it is removed on the next run: ${profile})`);
+      }
     },
   };
+}
+
+/** Stops every Edge process started with this temporary profile (only the checks' own headless Edge). */
+function stopEdgeUsing(profile) {
+  const script =
+    "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe'\" | " +
+    "Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:JCOMS_EDGE_PROFILE) } | " +
+    'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }';
+  spawnSync('powershell', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    stdio: 'ignore',
+    windowsHide: true,
+    env: { ...process.env, JCOMS_EDGE_PROFILE: profile },
+  });
 }
 
 function connectCdp(url) {
@@ -252,8 +290,8 @@ async function edgeChecks() {
       'Restart: the screen did not reconnect by itself',
     );
   } finally {
-    await edge?.close();
     killTree(server);
+    await edge?.close();
   }
 }
 

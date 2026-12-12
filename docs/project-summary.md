@@ -49,12 +49,13 @@
 ## Where it runs
 
 - **Your shop PC** (Windows 10 Home) keeps all the data and runs the app.
-  - It's on during shop hours and plugged into the UPS, and it starts the app by itself.
+  - It's on during shop hours and plugged into the UPS.
+  - **Each morning, someone clicks "Start order book"** on its desktop. It doesn't start by itself when the PC is switched on. It stops by itself when the PC shuts down.
   - Windows 10 stops getting security updates on 12 October 2027, so the PC should be upgraded to Windows 11 or replaced, ideally before go-live.
 - **Your other 2 PCs** open the app from a desktop icon, and **your iPad** from its home screen.
   - Each is set up once at installation to trust your shop PC, so the connection is private. Nobody has to do it again.
 - **No internet needed** to use it. The shop PC's internet is used only for the daily online backup and for remote updates, which you approve each time.
-- **If the shop PC is off,** the other devices can't use the app.
+- **If the shop PC is off, or the order book hasn't been started on it,** the other devices can't use the app.
 
 ## How it looks
 

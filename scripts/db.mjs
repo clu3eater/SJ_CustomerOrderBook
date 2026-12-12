@@ -80,12 +80,12 @@ function initCluster(env) {
 // While PostgreSQL is the jcoms-postgresql Windows service (npm run service -- install), Windows starts and stops it.
 const SERVICE = 'jcoms-postgresql';
 const isService = () => spawnSync('sc', ['query', SERVICE], { stdio: 'ignore', windowsHide: true }).status === 0;
-const SERVICE_NOTE = `PostgreSQL runs as the Windows service ${SERVICE} and starts with Windows. To start it by hand again: npm run service -- uninstall (administrator).`;
+const SERVICE_NOTE = `PostgreSQL is installed as the Windows service ${SERVICE}, so it is started and stopped with npm run service -- start / stop. To go back to db:start, run npm run service -- uninstall (administrator).`;
 
 function start() {
   if (!existsSync(join(CLUSTER, 'PG_VERSION'))) fail('No database yet. Run: npm run db:setup');
   if (isRunning()) return ok(`Already running on ${HOST}:${PORT}`);
-  if (isService()) fail(`${SERVICE_NOTE}\nIt isn't running now: start it with  sc start ${SERVICE}  (administrator).`);
+  if (isService()) fail(`${SERVICE_NOTE}\nIt isn't running now: npm run service -- start`);
   // stdio 'ignore' so the server process does not hold this terminal's pipes open.
   const r = run(exe('pg_ctl'), ['start', '-D', CLUSTER, '-l', LOG, '-w', '-t', '60'], { stdio: 'ignore' });
   if (r.status !== 0) {

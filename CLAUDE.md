@@ -42,7 +42,7 @@
 
 ## Stack (decided)
 
-React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) · TanStack Query · React Hook Form + Zod (Zod in `packages/domain`) · Node.js + Fastify · PostgreSQL + Kysely · Server-Sent Events · runs on the shop's Windows PC as Windows services (PostgreSQL via `pg_ctl register`, the server via WinSW), no internet needed. Backups with restic (M5).
+React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) · TanStack Query · React Hook Form + Zod (Zod in `packages/domain`) · Node.js + Fastify · PostgreSQL + Kysely · Server-Sent Events · runs on the shop's Windows PC as Windows services (PostgreSQL via `pg_ctl register`, the server via WinSW), **started by hand, never with Windows** (D31), no internet needed. Backups with restic (M5).
 
 ## Code
 
@@ -56,7 +56,7 @@ React + TypeScript web app (PWA) · Tailwind CSS v4 + shadcn/ui, restyled (D27) 
   - `npm run dev:web` serves port 5173 and proxies `/api`;
   - `npm run shop` builds the screens and runs the app like the shop PC: HTTPS on https://localhost:4443, settings in `apps/server/laptop-shop.env`;
   - `npm run tools` fetches WinSW and restic into `data/tools` (pinned versions, SHA-256 checked);
-  - `npm run service -- plan|install|status|test|uninstall` (`scripts/service.mjs`): PostgreSQL (`jcoms-postgresql`) and the server (`jcoms-server`, WinSW, https://localhost:4443) as Windows services under Network Service; install, test and uninstall need an administrator terminal. While installed, `db:start`/`db:stop` and the power-cut check refuse and say why;
+  - `npm run service -- plan|install|start|stop|status|test|uninstall` (`scripts/service.mjs`): PostgreSQL (`jcoms-postgresql`) and the server (`jcoms-server`, WinSW, https://localhost:4443) as Windows services under Network Service, manual start (D31): starting the server starts PostgreSQL first, and signed-in users may start and stop both without administrator rights. Install, test and uninstall need an administrator terminal. While installed, `db:start`/`db:stop` and the power-cut check refuse and say why;
   - `npm run checks` runs the laptop checks in `scripts/laptop-checks.mjs` (Edge via its DevTools protocol, power cut while saving, backup → restore) on port 4444 and throwaway databases; `-- trust` adds the shop certificate to this Windows user's trusted roots.
 - **Server pieces** (`apps/server/src/`):
   - `tls/certificates.ts`: the shop's own CA (D29), name-constrained to localhost and private addresses; the server certificate is reissued at start-up when near its end date or missing an address. Certificates live in `JCOMS_TLS_DIR` (`data/tls` on the laptop); a CA whose key is lost is never silently replaced;

@@ -189,10 +189,10 @@ Each would be a small milestone of its own:
 
 - **The shop PC (main computer)** holds all the data and runs the app.
   - It runs **Windows 10 Home** (D14), so nothing may rely on Windows 11 or Pro features.
-  - It's on during shop hours and plugged into the UPS, and it starts the app by itself.
+  - It's on during shop hours and plugged into the UPS. **The app is started by hand** each morning with the "Start order book" icon on its desktop, not when Windows starts (D31). It stops by itself when Windows shuts down.
 - **Devices (D15):** the main PC plus 2 other PCs, which use the app installed from Microsoft Edge; and 1 iPad, which uses it from the home screen. There's no desktop app (D7).
 - **No internet needed to use the app.** The shop PC's internet is used only for the online backup and remote updates, and the owner approves each remote session (D18).
-- **If the shop PC is off, the other devices can't use the app.** They show "Can't reach the shop PC" and keep any unsaved entry.
+- **If the shop PC is off, or the app hasn't been started on it, the other devices can't use the app.** They show "Can't reach the shop PC" and keep any unsaved entry.
 
 **Quality:**
 - **Speed:** instant with years of orders (~3,000 a year, D19).
@@ -205,7 +205,7 @@ Each would be a small milestone of its own:
 |---|---|---|
 | Screens | One web app: React + TypeScript (Vite), for the PCs and the iPad | — |
 | Look | Tailwind CSS v4 + shadcn/ui, restyled to the JCOMS design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)); Lucide icons; Inter, stored locally | D27, D28 |
-| Server | TypeScript, Node.js + Fastify, on the shop PC as a Windows service | D1 |
+| Server | TypeScript, Node.js + Fastify, on the shop PC as a Windows service, started by hand | D1, D31 |
 | Database | PostgreSQL on the shop PC; queries with Kysely | D1, D4 |
 | Live updates | Server-Sent Events | D2 |
 | HTTPS | The shop's own certificate, made on the shop PC; each device trusts it once | D29 |
@@ -264,5 +264,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D30 | 2026-12-12 | **Order numbers with no gaps** (ORD-7). The laptop checks showed that a plain database counter jumps after a power cut (1001, then 1034), which an owner could read as deleted orders. The number now comes from a counter moved on inside the same save |
 | D29 | 2026-12-12 | **HTTPS with the shop's own certificate.** The shop PC makes its own certificate authority once, limited to its own and private network addresses; each PC and the iPad trusts it once at set-up. The server certificate renews itself from it, so devices never need setting up again. Needed for installing from Edge and the iPad home screen |
 | D28 | 2026-12-11 | **The look: the "Royal Burgundy" palette in a Swiss-modernist style.** Oxblood, warm ivory, porcelain, antique gold, stone and ink; a strict grid, lines instead of boxes, square corners, one typeface (Inter). Chosen by the developer, to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+
+| D31 | 2026-12-12 | **The app is started by hand on the shop PC, not when Windows starts.** A "Start order book" icon on its desktop starts the database and then the server, with no administrator password. Both stop cleanly when Windows shuts down. If the server crashes while running, it still restarts itself. Until someone starts it, the other devices show "Can't reach the shop PC". Asked for by the developer |
 
 (D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).
