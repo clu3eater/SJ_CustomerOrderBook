@@ -3,40 +3,51 @@ import { cn } from '@/lib/cn';
 import { Money } from './money';
 
 /**
- * Estimate (or final amount), paid, and what is left: Due, Refund due or Fully paid
- * (on a cancelled order with nothing left to give back: Nothing owed).
- * The word changes, not only the colour.
+ * Estimate (or final amount), paid, and what is left (PAY-2, PAY-6). The word changes, not only the colour:
+ * - Due, or Fully paid;
+ * - Refund due, only once the amount is settled (cancelled, or a final amount set);
+ * - before that, with no estimate: Due "Set at hand-over"; paid beyond the estimate: Paid over the estimate;
+ * - on a cancelled order with nothing left to give back: Nothing owed.
  */
 export function MoneySummary({
   total,
   paid,
   totalLabel = 'Estimate',
   cancelled = false,
+  settled = cancelled,
 }: {
   total: Paise;
   paid: Paise;
   /** "Estimate", "Final amount" or "Cancelled order". */
   totalLabel?: string;
   cancelled?: boolean;
+  /** Cancelled, or a final amount set: see orderMoney(). */
+  settled?: boolean;
 }) {
   const due = subtractPaise(total, paid);
-  const [label, tone] =
-    due > 0 ? ['Due', 'text-ink'] : due < 0 ? ['Refund due', 'text-danger'] : [cancelled ? 'Nothing owed' : 'Fully paid', cancelled ? 'text-ink' : 'text-success'];
+  const noEstimate = !settled && total === 0;
+  const [label, tone] = noEstimate
+    ? ['Due', 'text-ink']
+    : due > 0
+      ? ['Due', 'text-ink']
+      : due < 0
+        ? settled
+          ? ['Refund due', 'text-danger']
+          : ['Paid over the estimate', 'text-ink']
+        : [cancelled ? 'Nothing owed' : 'Fully paid', cancelled ? 'text-ink' : 'text-success'];
   const shown = (due < 0 ? subtractPaise(paid, total) : due) as Paise;
 
   return (
     <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-y-1.5">
       <dt className="text-ink-2">{totalLabel}</dt>
-      <dd className="pl-4 text-right">
-        <Money value={total} />
-      </dd>
+      <dd className="pl-4 text-right">{noEstimate ? <span className="text-ink-2">Not given</span> : <Money value={total} />}</dd>
       <dt className="text-ink-2">Paid</dt>
       <dd className="pl-4 text-right">
         <Money value={paid} />
       </dd>
       <dt className={cn('flex items-end border-t border-rule pt-2 font-semibold', tone)}>{label}</dt>
-      <dd className={cn('border-t border-rule pt-2 pl-4 text-right text-figure', tone)}>
-        <Money value={shown} />
+      <dd className={cn('border-t border-rule pt-2 pl-4 text-right', noEstimate ? 'self-end text-ink-2' : 'text-figure', tone)}>
+        {noEstimate ? 'Set at hand-over' : <Money value={shown} />}
       </dd>
     </dl>
   );

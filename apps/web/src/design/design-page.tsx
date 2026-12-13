@@ -3,7 +3,9 @@ import { CircleCheck, CirclePause, CircleX, ClockAlert, IndianRupee, Pencil, Pho
 import { useState, type ReactNode } from 'react';
 import { Money, Weight } from '@/components/jcoms/money';
 import { MobileInput, MoneyInput, WeightInput } from '@/components/jcoms/number-inputs';
+import { BackupNote } from '@/components/jcoms/backup-note';
 import { MoneySummary } from '@/components/jcoms/money-summary';
+import { OrderRows } from '@/components/jcoms/order-rows';
 import { PaymentList } from '@/components/jcoms/payment-list';
 import { PinPad, StaffTiles } from '@/components/jcoms/pin-pad';
 import { EmptyState, FilterChips, Note, PageHeader, Section, StatFigure, StatRow } from '@/components/jcoms/layout';
@@ -293,11 +295,35 @@ export default function DesignPage() {
           </StatRow>
         </Part>
 
+        <Part title="Backup line (owner, Today and Settings)">
+          <BackupNote line={{ ok: true, text: 'Backups OK, last copy Sun 13 Dec, 15:02' }} />
+          <BackupNote line={{ ok: false, text: 'No backup since Sun 13 Dec, 13:02. Tell the developer.' }} />
+        </Part>
+
         <Part title="Money summary">
           <MoneySummary total={paise(6240000)} paid={paise(4400000)} />
           <MoneySummary totalLabel="Cancelled order" total={paise(0)} paid={paise(500000)} cancelled />
           <MoneySummary totalLabel="Cancelled order" total={paise(0)} paid={paise(0)} cancelled />
           <MoneySummary totalLabel="Final amount" total={paise(1800)} paid={paise(1800)} />
+          <MoneySummary total={paise(0)} paid={paise(800000)} />
+          <MoneySummary total={paise(3000000)} paid={paise(3200000)} />
+          <MoneySummary totalLabel="Final amount" total={paise(3000000)} paid={paise(3200000)} settled />
+        </Part>
+
+        <Part title="Order rows: as listed, ready (the mobile to call), money due">
+          {(['default', 'ready', 'due'] as const).map((mode) => (
+            <OrderRows
+              key={mode}
+              mode={mode}
+              today="2026-12-12"
+              empty="Nothing late."
+              orders={[
+                { orderNo: 1042, status: 'with_karigar', deliveryDate: '2026-12-09', urgent: true, customer: 'Priya Shah', mobile: '9820012345', items: 'Ring', karigar: 'Ramesh', due: paise(2200000) },
+                { orderNo: 1047, status: 'ready', deliveryDate: '2026-12-12', urgent: false, customer: 'Rakesh Mehta', mobile: '9820144310', items: 'Chain + 1 more', karigar: 'Anil', due: paise(4215000) },
+              ]}
+            />
+          ))}
+          <OrderRows orders={[]} today="2026-12-12" empty="Nothing late." />
         </Part>
 
         <Part title="Payments (the owner sees Undo)">
@@ -305,11 +331,11 @@ export default function DesignPage() {
             today="2026-12-12"
             onUndo={(p) => toast(`Undo the payment ${p.id}?`)}
             payments={[
-              { id: 1, amount: paise(4000000), method: 'upi', reference: '4417', receivedOn: '2026-11-28', reverses: null, undone: false, at: '2026-11-28T12:12:00Z', by: 'Asha' },
-              { id: 2, amount: paise(500000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: null, undone: true, at: '2026-12-02T05:35:00Z', by: 'Ravi' },
-              { id: 3, amount: paise(-500000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: 2, undone: false, at: '2026-12-02T10:40:00Z', by: 'Owner' },
-              { id: 4, amount: paise(400000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: null, undone: false, at: '2026-12-02T05:36:00Z', by: 'Ravi' },
-              { id: 5, amount: paise(-200000), method: 'cash', reference: '', receivedOn: '2026-12-12', reverses: null, undone: false, at: '2026-12-12T06:00:00Z', by: 'Owner' },
+              { id: 1, amount: paise(4000000), method: 'upi', reference: '4417', receivedOn: '2026-11-28', reverses: null, undone: false, beforeGoLive: true, at: '2026-11-28T12:12:00Z', by: 'Asha' },
+              { id: 2, amount: paise(500000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: null, undone: true, beforeGoLive: false, at: '2026-12-02T05:35:00Z', by: 'Ravi' },
+              { id: 3, amount: paise(-500000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: 2, undone: false, beforeGoLive: false, at: '2026-12-02T10:40:00Z', by: 'Owner' },
+              { id: 4, amount: paise(400000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: null, undone: false, beforeGoLive: false, at: '2026-12-02T05:36:00Z', by: 'Ravi' },
+              { id: 5, amount: paise(-200000), method: 'cash', reference: '', receivedOn: '2026-12-12', reverses: null, undone: false, beforeGoLive: false, at: '2026-12-12T06:00:00Z', by: 'Owner' },
             ]}
           />
         </Part>

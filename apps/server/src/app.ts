@@ -5,10 +5,13 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Kysely } from 'kysely';
 import { businessDate } from '@jcoms/domain';
 import { registerAuth } from './auth/routes';
+import type { Backups } from './backup/backups';
+import { registerBackups } from './backup/routes';
 import { registerOrders } from './orders/routes';
 import type { Database } from './db/schema';
 import { LiveUpdates } from './live';
 import { registerSaves } from './saves';
+import { registerSettings } from './settings';
 
 export interface AppOptions {
   logger?: boolean;
@@ -25,6 +28,8 @@ export interface AppOptions {
   heartbeatMs?: number;
   /** The database. Without it only the health check, live updates and the screens are served. */
   db?: Kysely<Database>;
+  /** Backups on this PC (BAK-1…4), shown to the owner. Needs `db`. */
+  backups?: Backups;
 }
 
 export function buildApp(options: AppOptions = {}): FastifyInstance {
@@ -66,6 +71,11 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     registerSaves(app, { db: options.db, live, now });
     registerAuth(app, { db: options.db, now });
     registerOrders(app, { db: options.db, now });
+    registerSettings(app, { db: options.db });
+    if (options.backups) {
+      options.backups.onChange = () => live.publish('changed', { topics: ['backups'] });
+      registerBackups(app, options.backups);
+    }
   }
 
   if (options.caCert) {

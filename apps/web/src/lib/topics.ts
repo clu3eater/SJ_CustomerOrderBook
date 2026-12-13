@@ -13,6 +13,10 @@ const TOPIC_QUERIES: Record<string, QueryKey[]> = {
   customers: [['customers']],
   // A renamed karigar shows on their orders too.
   karigars: [['karigars'], ['orders']],
+  // The owner's switches, e.g. entering the paper book (MIG-1).
+  settings: [['settings']],
+  // The owner's "Backups OK" line, after each backup or restore test (BAK-4).
+  backups: [['backups']],
 };
 
 export function queriesFor(topics: string[]): QueryKey[] {

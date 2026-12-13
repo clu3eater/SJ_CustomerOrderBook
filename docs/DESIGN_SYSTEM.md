@@ -200,7 +200,8 @@ shadcn/ui parts live in `components/ui/` (restyled: square, flat, tokens only). 
 | **StepBar** | The steps on the order page | see §7 | `<ol>` with `aria-current="step"` | Order |
 | **Section** | The 2 px rule, label and optional action ("Edit") | — | The label is a heading (`h2`) | All |
 | **StatFigure** | Big figure with its label | normal, warning, danger (Late count > 0) | The figure and label read as one link | Today, Customer |
-| **MoneySummary** | Estimate or final amount, Paid, Due / Refund due / Fully paid | due, refund due, fully paid | — | Order |
+| **BackupNote** | The owner's backup line: "Backups OK, last copy …" quiet in small grey type, or a danger Note on top of Today that opens Settings | ok, warning | — | Today, Settings |
+| **MoneySummary** | Estimate or final amount, Paid, Due / Refund due / Fully paid | due, refund due (settled amounts only), fully paid, nothing owed, no estimate ("Set at hand-over"), paid over the estimate | — | Order |
 | **PaymentList** | Payments, with undone ones struck through and labelled "undone" | normal, undone | Undo is a text button for the owner only | Order |
 | **HistoryList** | Who did what and when | — | Newest first | Order |
 | **OrderRow** | One order in a list: name, order no., items, delivery date, chip, money due | late, ready (shows the mobile) | The whole row is one link | Today, Customer, Karigar |
@@ -302,7 +303,8 @@ apps/web/
 ```
 
 - **Built in M2:** the order form parts (`order-form.tsx`), OrderTable (the OrderRow part, as table rows: `order-table.tsx`), PhotoPicker and PhotoThumb (`photo-picker.tsx`), and the order page's history and payment lists, inline in `screens/order-screen.tsx` until a second screen needs them.
-- **Not built yet; each comes with its screen:** Command (search, M4), BackupStatus (M5).
+- **Built in M4:** Command as the search box in the top bar (`components/shell/search-box.tsx`, on cmdk), OrderRow as short rows for Today and the karigar page (`components/jcoms/order-rows.tsx`); OrderTable gained a Karigar column for the Orders screen.
+- **Not built yet; each comes with its screen:** BackupStatus (M5).
 - **Imports** use the `@/` alias for `src/`.
 - **Theme:** `data-theme="light" | "dark"` on `<html>`, or no attribute to follow the device. ThemeMenu saves the choice on each device (`jcoms-theme` in localStorage). The `dark:` variant follows the same rule, but tokens switch by themselves, so it is rarely needed.
 - **Tailwind classes** use the token names: `bg-page`, `bg-surface`, `text-ink-2`, `border-rule`, `border-field`, `bg-brand`, `text-danger`. Spacing uses Tailwind's 4 px scale (`p-4` = 16 px), which matches §3. Sizes that are tokens: `h-(--control-h)`, `h-(--field-h)`, `z-(--z-dialog)`.

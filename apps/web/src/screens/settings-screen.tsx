@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { newStaffSchema, pinSchema } from '@jcoms/domain';
-import { KeyRound, Lock, Plus, UserMinus } from 'lucide-react';
+import { businessDate, newStaffSchema, pinSchema } from '@jcoms/domain';
+import { BookOpen, KeyRound, Lock, Plus, UserMinus } from 'lucide-react';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { PageHeader, Section } from '@/components/jcoms/layout';
+import { BackupNote } from '@/components/jcoms/backup-note';
+import { Note, PageHeader, Section } from '@/components/jcoms/layout';
 import { Button } from '@/components/ui/button';
 import { Confirm } from '@/components/ui/confirm';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
@@ -17,12 +18,15 @@ import { api } from '@/lib/api';
 import { newSaveKey } from '@/lib/random-id';
 import { useSaveKey } from '@/lib/save-key';
 import { sessionKeys, type Staff } from '@/lib/session';
+import { settingsKey, useSettings, type ShopSettings } from '@/lib/settings';
+import { backupLine, backupsKey, useBackups, type BackupStatus } from '@/lib/backups';
+import { dateTime } from '@/lib/format';
 
 type StaffRow = Staff & { locked: boolean };
 
 const pinFields = { type: 'password', inputMode: 'numeric', autoComplete: 'off', maxLength: 4, className: 'w-40' } as const;
 
-/** Settings, owner only (AUTH-1): staff and their PINs. Karigars and backups join later (M2, M5). */
+/** Settings, owner only (AUTH-1): staff and their PINs, entering the paper book (MIG-1) and backups (BAK-4). */
 export function SettingsScreen({ me }: { me: Staff }) {
   const queryClient = useQueryClient();
   const staff = useQuery({ queryKey: sessionKeys.staff, queryFn: () => api<{ staff: StaffRow[] }>('GET', '/staff') });
@@ -103,6 +107,9 @@ export function SettingsScreen({ me }: { me: Staff }) {
         )}
       </Section>
 
+      <PaperBookSection />
+      <BackupsSection />
+
       <AddStaffDialog open={adding} onOpenChange={setAdding} onAdded={changed} />
       <NewPinDialog person={pinFor} onClose={() => setPinFor(null)} onChanged={changed} />
       <Confirm
@@ -116,6 +123,97 @@ export function SettingsScreen({ me }: { me: Staff }) {
         onConfirm={() => removing && remove.mutate(removing)}
       />
     </>
+  );
+}
+
+/**
+ * Entering the open orders from the paper book before go-live (MIG-1, MIG-2): while it's on,
+ * New order on every device asks for the step each order is at and the advance already paid.
+ */
+function PaperBookSection() {
+  const queryClient = useQueryClient();
+  const settings = useSettings();
+  const on = settings.data?.paperBook ?? false;
+  const [confirmOff, setConfirmOff] = useState(false);
+  const save = useMutation({
+    mutationFn: (next: boolean) => api<ShopSettings>('PUT', '/settings/paper-book', { on: next }, { saveKey: newSaveKey() }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(settingsKey, data);
+      toast(data.paperBook ? 'Entering the paper book is on, on every device.' : 'Entering the paper book is off. New orders start at Booked.');
+    },
+    onError: (e) => toast(e.message),
+  });
+
+  return (
+    <Section title="Paper book" hint="Before go-live">
+      <div className="grid gap-3 py-2">
+        {on ? (
+          <Note icon={BookOpen} tone="warning">
+            <b>On.</b> New order asks which step each order is at now, and marks its advance as paid before go-live. Switch it off
+            on the go-live day, once the open orders are in.
+          </Note>
+        ) : (
+          <p className="text-ink-2">
+            Before go-live, switch this on to copy the open orders from the paper book with New order, on any device. Each order
+            starts at the step it's at now.
+          </p>
+        )}
+        <div>
+          <Button variant={on ? 'secondary' : 'primary'} busy={save.isPending} disabled={settings.isPending} onClick={() => (on ? setConfirmOff(true) : save.mutate(true))}>
+            {on ? 'Switch off: the paper book is done' : 'Start entering the paper book'}
+          </Button>
+        </div>
+      </div>
+      <Confirm
+        open={confirmOff}
+        onOpenChange={setConfirmOff}
+        title="Switch off entering the paper book?"
+        description="New orders will start at Booked again, with the advance taken today. Orders already entered stay as they are."
+        confirmLabel="Yes, switch off"
+        keepLabel="Keep it on"
+        onConfirm={() => save.mutate(false)}
+      />
+    </Section>
+  );
+}
+
+/** Backups on this PC (BAK-1…4): the last copy, the weekly check, and Back up now. */
+function BackupsSection() {
+  const queryClient = useQueryClient();
+  const backups = useBackups(true);
+  const today = businessDate(new Date());
+  const now = useMutation({
+    mutationFn: () => api<{ ok: boolean; status: BackupStatus }>('POST', '/backups'),
+    onSuccess: ({ ok, status }) => {
+      queryClient.setQueryData(backupsKey, status);
+      toast(ok ? 'Backup made.' : 'The backup failed. See Backups in Settings.');
+    },
+    onError: (e) => toast(e.message),
+  });
+  const status = backups.data;
+  const line = status ? backupLine(status, today) : null;
+
+  return (
+    <Section title="Backups" hint="Kept on this PC, encrypted, every hour">
+      <div className="grid gap-3 py-2">
+        {backups.isError && <p className="text-danger">{backups.error.message}</p>}
+        {status && !line && <p className="text-ink-2">Backups are off on this computer.</p>}
+        {line && <BackupNote line={line} />}
+        {status?.lastCheck && (
+          <p className="text-small text-ink-2">
+            Weekly check: the latest copy was restored and checked {dateTime(status.lastCheck.at, today)},{' '}
+            {status.lastCheck.ok ? 'it matched.' : 'it failed.'}
+          </p>
+        )}
+        {status?.setUp && (
+          <div>
+            <Button busy={now.isPending || status.busy} onClick={() => now.mutate()}>
+              Back up now
+            </Button>
+          </div>
+        )}
+      </div>
+    </Section>
   );
 }
 

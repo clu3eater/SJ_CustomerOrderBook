@@ -262,11 +262,10 @@ describe.skipIf(!url)('karigars, customers and new orders (KAR-1, ORD-1…4, ORD
     expect((await call('PUT', `/api/v1/orders/${orderNo}`, owner, body({ items, urgent: true }))).body).toEqual({ changed: true });
   });
 
-  it('the latest orders come newest first, with what is due', async () => {
-    const { orders, today } = (await call('GET', '/api/v1/orders', asha)).body;
+  it('the order list has one line per order, with what is due (the filters are in finding.test.ts)', async () => {
+    const { orders, today } = (await call('GET', '/api/v1/orders?show=all', asha)).body;
     expect(today).toBe('2026-12-12');
-    expect(orders[0].orderNo).toBeGreaterThan(orders[1].orderNo);
-    expect(orders.find((o: { orderNo: number }) => o.orderNo === 1001)).toEqual({
+    expect(orders.find((o: { orderNo: number }) => o.orderNo === 1001)).toMatchObject({
       orderNo: 1001,
       status: 'booked',
       deliveryDate: '2026-12-20',

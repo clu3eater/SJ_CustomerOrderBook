@@ -8,7 +8,7 @@ import type { Database } from '../db/schema';
  * What an order still owes (PAY rules in @jcoms/domain balanceDue): the final amount once set, else the
  * estimate, less everything paid; a cancelled order owes nothing, so its payments show as money to give back.
  */
-const DUE = sql`((CASE WHEN o.status = 'cancelled' THEN 0 ELSE coalesce(o.final_amount, o.estimate) END)
+export const DUE = sql`((CASE WHEN o.status = 'cancelled' THEN 0 ELSE coalesce(o.final_amount, o.estimate) END)
   - coalesce((SELECT sum(p.amount) FROM payments p WHERE p.order_id = o.id), 0))`;
 
 export interface OrderRow {
@@ -20,11 +20,27 @@ export interface OrderRow {
   mobile: string;
   /** "Ring", or "Ring + 2 more". */
   items: string;
+  /** Who it is with or for; null until one is picked. */
+  karigar: string | null;
   due: ReturnType<typeof paiseFromDecimal>;
 }
 
-/** One line per order, newest first. `where` filters `o` (orders) or `c` (customers). */
-export async function orderRows(db: Kysely<Database>, where: RawBuilder<unknown> = sql`true`, limit = 50): Promise<OrderRow[]> {
+const ORDER_BY = {
+  newest: sql`o.order_no DESC`,
+  /** Work in hand: the nearest delivery date first. */
+  soonest: sql`o.delivery_date, o.order_no`,
+  /** Finished work: the latest delivery date first. */
+  latest: sql`o.delivery_date DESC, o.order_no DESC`,
+  /** Who owes most first. */
+  due: sql`${DUE} DESC, o.delivery_date, o.order_no`,
+};
+
+/** One line per order. `where` filters `o` (orders), `c` (customers) or `k` (karigars). */
+export async function orderRows(
+  db: Kysely<Database>,
+  where: RawBuilder<unknown> = sql`true`,
+  { orderBy = 'newest', limit = 50 }: { orderBy?: keyof typeof ORDER_BY; limit?: number } = {},
+): Promise<OrderRow[]> {
   const rows = await sql<{
     order_no: number;
     status: OrderStatus;
@@ -32,17 +48,18 @@ export async function orderRows(db: Kysely<Database>, where: RawBuilder<unknown>
     urgent: boolean;
     customer: string;
     mobile: string;
+    karigar: string | null;
     first_item: string;
     item_count: string;
     due: string;
   }>`
-    SELECT o.order_no, o.status, o.delivery_date, o.urgent, c.name AS customer, c.mobile,
+    SELECT o.order_no, o.status, o.delivery_date, o.urgent, c.name AS customer, c.mobile, k.name AS karigar,
            (SELECT i.category FROM order_items i WHERE i.order_id = o.id ORDER BY i.position LIMIT 1) AS first_item,
            (SELECT count(*) FROM order_items i WHERE i.order_id = o.id) AS item_count,
            ${DUE}::numeric(14, 2)::text AS due
-    FROM orders o JOIN customers c ON c.id = o.customer_id
+    FROM orders o JOIN customers c ON c.id = o.customer_id LEFT JOIN karigars k ON k.id = o.karigar_id
     WHERE ${where}
-    ORDER BY o.order_no DESC
+    ORDER BY ${ORDER_BY[orderBy]}
     LIMIT ${limit}`.execute(db);
   return rows.rows.map((r) => ({
     orderNo: r.order_no,
@@ -52,6 +69,7 @@ export async function orderRows(db: Kysely<Database>, where: RawBuilder<unknown>
     customer: r.customer,
     mobile: r.mobile,
     items: Number(r.item_count) > 1 ? `${r.first_item} + ${Number(r.item_count) - 1} more` : r.first_item,
+    karigar: r.karigar,
     due: paiseFromDecimal(r.due),
   }));
 }

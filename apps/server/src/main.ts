@@ -1,6 +1,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { sql, type Kysely } from 'kysely';
 import { buildApp } from './app';
+import { Backups } from './backup/backups';
 import { loadConfig } from './config';
 import { createDb } from './db/connect';
 import { pendingMigrations } from './db/migrate';
@@ -44,6 +45,16 @@ async function openDatabase(url: string): Promise<Kysely<Database>> {
 
 const db = config.databaseUrl ? await openDatabase(config.databaseUrl) : undefined;
 
+// Backups (BAK-1…4): off on a PC without JCOMS_BACKUP_DIR, JCOMS_RESTIC and JCOMS_PG_BIN.
+const backups =
+  db &&
+  new Backups(db, config.backup && config.databaseUrl ? { ...config.backup, databaseUrl: config.databaseUrl, tlsDir: config.tlsDir } : undefined, {
+    version: config.version,
+    log: { info: (o, m) => app.log.info(o, m), error: (o, m) => app.log.error(o, m) },
+    // Serving the built screens means running like the shop, where backups must be set up.
+    expected: Boolean(config.webDir),
+  });
+
 const app = buildApp({
   logger: true,
   version: config.version,
@@ -51,6 +62,7 @@ const app = buildApp({
   caCert: certificates?.caCert,
   webDir: config.webDir,
   db,
+  backups,
 });
 if (!db) app.log.warn('No JCOMS_DATABASE_URL: signing in and saving are switched off');
 if (db) {
@@ -76,6 +88,8 @@ if (certificates) {
 
 const shutdown = async (signal: string) => {
   app.log.info(`${signal} received, closing`);
+  // One last copy as the app stops (BAK-1); Windows gives a stopping service little time, so it is capped.
+  await backups?.stop();
   await app.close();
   process.exit(0);
 };
@@ -84,6 +98,8 @@ process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
 try {
   await app.listen({ host: config.host, port: config.port });
+  if (config.backup) backups?.start();
+  else if (db && config.webDir) app.log.warn('Backups are off: JCOMS_BACKUP_DIR, JCOMS_RESTIC and JCOMS_PG_BIN are not all set');
   if (config.webDir) {
     const scheme = certificates ? 'https' : 'http';
     const host = config.host === '0.0.0.0' || config.host === '127.0.0.1' ? 'localhost' : config.host;

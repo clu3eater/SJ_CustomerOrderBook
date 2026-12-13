@@ -22,9 +22,10 @@ import type { Database } from '../db/schema';
 import { parse, problem, UNIQUE_VIOLATION } from '../http';
 import { Refused } from '../saves';
 import { registerCustomers } from './customers';
+import { registerFinding } from './finding';
 import { registerPayments } from './payments';
 import { attachPhoto, registerPhotos } from './photos';
-import { orderRows } from './queries';
+import { paperBookOn } from '../settings';
 
 /**
  * Karigars (KAR-1), customers (customers.ts), saving a new order
@@ -59,6 +60,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
   registerCustomers(app, { db, now });
   registerPhotos(app, { db });
   registerPayments(app);
+  registerFinding(app, { db, now });
 
   // ---- Karigars: everyone sees the list (to pick one); only the owner changes it.
 
@@ -128,6 +130,11 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       const today = businessDate(at);
       checkDeliveryDate(input.deliveryDate, at);
       if (input.karigarId !== null) await checkKarigar(tx, input.karigarId);
+      // The form was opened while the owner had the paper book on (MIG-1); it has been switched off since.
+      if (input.paperBook && !(await paperBookOn(tx))) {
+        throw new Refused(409, 'paper_book_off', 'Entering the paper book has been switched off. Go back and start the order again.');
+      }
+      const status = input.paperBook ? input.stepNow : 'booked';
 
       let customerId: number;
       if (input.customerId !== null) {
@@ -155,6 +162,8 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           urgent: input.urgent,
           notes: input.notes,
           estimate: paiseToDecimal(paise(input.estimate)),
+          status,
+          from_paper_book: input.paperBook,
           created_by: staff.id,
         })
         .returning(['id', 'order_no'])
@@ -178,7 +187,12 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       for (const [i, item] of input.items.entries()) {
         if (item.photoId !== null) await attachPhoto(tx, item.photoId, itemIds[i]!.id, ['items', i, 'photoId']);
       }
-      await history({ orderId: order.id, kind: 'created', toStatus: 'booked', details: { items: input.items.length } });
+      await history({
+        orderId: order.id,
+        kind: 'created',
+        toStatus: status,
+        details: input.paperBook ? { items: input.items.length, paperBook: true } : { items: input.items.length },
+      });
 
       if (input.advance > 0) {
         await tx
@@ -189,10 +203,15 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
             method: input.advanceMethod!,
             reference: input.advanceReference,
             received_on: today,
+            before_go_live: input.paperBook,
             created_by: staff.id,
           })
           .execute();
-        await history({ orderId: order.id, kind: 'payment', details: { amount: input.advance, method: input.advanceMethod, advance: true } });
+        await history({
+          orderId: order.id,
+          kind: 'payment',
+          details: { amount: input.advance, method: input.advanceMethod, advance: true, ...(input.paperBook && { beforeGoLive: true }) },
+        });
       }
 
       changed('orders', 'customers');
@@ -362,9 +381,6 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     });
   });
 
-  // ---- The latest orders, newest first. Enough to find an order until filters and search arrive (M4).
-
-  app.get('/api/v1/orders', { preHandler: app.requireStaff }, async () => ({ today: businessDate(now()), orders: await orderRows(db) }));
 
   // ---- One order, everything the order page shows.
 
@@ -399,7 +415,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       db
         .selectFrom('payments')
         .innerJoin('staff', 'staff.id', 'payments.created_by')
-        .select(['payments.id', 'payments.amount', 'payments.method', 'payments.reference', 'payments.received_on', 'payments.reverses_payment_id', 'payments.created_at', 'staff.name as by'])
+        .select(['payments.id', 'payments.amount', 'payments.method', 'payments.reference', 'payments.received_on', 'payments.reverses_payment_id', 'payments.before_go_live', 'payments.created_at', 'staff.name as by'])
         .where('payments.order_id', '=', o.id)
         .orderBy('payments.id')
         .execute(),
@@ -448,6 +464,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           receivedOn: p.received_on,
           reverses: p.reverses_payment_id,
           undone: undone.has(p.id),
+          beforeGoLive: p.before_go_live,
           at: p.created_at.toISOString(),
           by: p.by,
         })),

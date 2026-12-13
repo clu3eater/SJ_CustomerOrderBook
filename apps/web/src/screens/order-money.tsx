@@ -69,7 +69,7 @@ const issuesFromRefusal = (error: unknown): Issues => {
 };
 
 export function MoneySection({ order, today, isOwner, offline }: { order: Order; today: string; isOwner: boolean; offline: boolean }) {
-  const { total, paid } = orderMoney(order);
+  const { total, paid, settled } = orderMoney(order);
   const [adding, setAdding] = useState(false);
   const [undoing, setUndoing] = useState<OrderPayment | null>(null);
   const undo = useOrderSave<unknown>(order.orderNo);
@@ -81,7 +81,7 @@ export function MoneySection({ order, today, isOwner, offline }: { order: Order;
 
   return (
     <Section title="Money">
-      <MoneySummary total={total} paid={paid} totalLabel={label} cancelled={cancelled} />
+      <MoneySummary total={total} paid={paid} totalLabel={label} cancelled={cancelled} settled={settled} />
       <PaymentList payments={order.payments} today={today} onUndo={isOwner && !offline ? setUndoing : undefined} />
       {canAdd && (
         <p className="mt-3">
@@ -117,9 +117,11 @@ export function MoneySection({ order, today, isOwner, offline }: { order: Order;
 
 /** Add payment, or Money back (PAY-1, PAY-6). Lives inside the dialog, so it starts empty each time. */
 function PaymentForm({ order, onDone }: { order: Order; onDone: () => void }) {
-  const { paid, due } = orderMoney(order);
+  const { total, paid, due, settled } = orderMoney(order);
   const cancelled = order.status === 'cancelled';
-  const [direction, setDirection] = useState<'in' | 'back'>(cancelled || due < 0 ? 'back' : 'in');
+  // Only a settled amount can leave money to give back; paying beyond an estimate is not a refund.
+  const refund = settled && due < 0 ? negatePaise(due) : paise(0);
+  const [direction, setDirection] = useState<'in' | 'back'>(cancelled || refund > 0 ? 'back' : 'in');
   const [amount, setAmount] = useState<Paise | null>(null);
   const [method, setMethod] = useState<PaymentMethod | undefined>();
   const [reference, setReference] = useState('');
@@ -146,12 +148,14 @@ function PaymentForm({ order, onDone }: { order: Order; onDone: () => void }) {
   };
 
   const hint = back
-    ? due < 0
-      ? `Refund due ${formatINR(negatePaise(due))}. Paid so far ${formatINR(paid)}.`
+    ? refund > 0
+      ? `Refund due ${formatINR(refund)}. Paid so far ${formatINR(paid)}.`
       : `Paid so far ${formatINR(paid)}.`
-    : due > 0
-      ? `Due ${formatINR(due)}.`
-      : 'Nothing is due on this order.';
+    : !settled && total === 0
+      ? `No estimate: the amount is set at hand-over. Paid so far ${formatINR(paid)}.`
+      : due > 0
+        ? `Due ${formatINR(due)}.`
+        : 'Nothing is due on this order.';
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-4">

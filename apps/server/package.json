@@ -9,6 +9,7 @@
     "start": "tsx src/main.ts",
     "shop": "tsx --env-file-if-exists=../../data/dev.env --env-file=laptop-shop.env src/main.ts",
     "migrate": "tsx --env-file-if-exists=../../data/dev.env src/db/migrate-cli.ts",
+    "backup": "tsx --env-file-if-exists=../../data/dev.env --env-file=laptop-shop.env src/backup/cli.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

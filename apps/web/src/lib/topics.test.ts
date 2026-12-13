@@ -11,6 +11,12 @@ describe('what to reload after a change', () => {
   it('shows a renamed karigar on their orders too', () => {
     expect(queriesFor(['karigars'])).toEqual([['karigars'], ['orders']]);
   });
+  it('reloads the shop settings when the owner changes one', () => {
+    expect(queriesFor(['settings'])).toEqual([['settings']]);
+  });
+  it("reloads the owner's backup line after a backup", () => {
+    expect(queriesFor(['backups'])).toEqual([['backups']]);
+  });
   it('ignores topics no screen shows', () => {
     expect(queriesFor(['payments'])).toEqual([]);
   });

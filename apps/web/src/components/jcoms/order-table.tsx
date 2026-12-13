@@ -8,8 +8,19 @@ import type { OrderListRow } from '@/lib/orders';
 /**
  * Orders as rows (OrderRow, docs/DESIGN_SYSTEM.md §9): number, customer and items, delivery date with
  * Late and Urgent, the step, and what is due. Ready orders show the mobile to call. A row opens its order.
+ * `showKarigar`: a column for who has it (the Orders screen).
  */
-export function OrderTable({ orders, today, showCustomer = true }: { orders: OrderListRow[]; today: string; showCustomer?: boolean }) {
+export function OrderTable({
+  orders,
+  today,
+  showCustomer = true,
+  showKarigar = false,
+}: {
+  orders: OrderListRow[];
+  today: string;
+  showCustomer?: boolean;
+  showKarigar?: boolean;
+}) {
   const open = (orderNo: number) => (window.location.hash = `#orders/${orderNo}`);
   return (
     <Table>
@@ -18,6 +29,7 @@ export function OrderTable({ orders, today, showCustomer = true }: { orders: Ord
           <Th>Order</Th>
           <Th>{showCustomer ? 'Customer' : 'Items'}</Th>
           <Th>Delivery</Th>
+          {showKarigar && <Th>Karigar</Th>}
           <Th>Step</Th>
           <Th numeric>Due</Th>
         </tr>
@@ -52,6 +64,7 @@ export function OrderTable({ orders, today, showCustomer = true }: { orders: Ord
                   <LateFlag status={o.status} deliveryDate={o.deliveryDate} today={today} />
                 </span>
               </Td>
+              {showKarigar && <Td>{o.karigar ?? <span className="text-ink-2">Not yet</span>}</Td>}
               <Td>
                 <StepChip status={o.status} />
               </Td>

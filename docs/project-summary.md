@@ -35,8 +35,8 @@
 | **Customers** | Their orders and what they owe |
 | **Karigars** | Which orders each karigar has now, and which are late |
 | **Staff** | Each person signs in with their name and a 4-digit PIN |
-| **Backups** | Automatic, three locked (encrypted) copies: on the PC, on a USB drive, and online every day. You see "Backups OK" on Today |
-| **Old orders** | On go-live, the open orders from the paper book are entered with the same New order screen |
+| **Backups** | Automatic and locked (encrypted), every hour, kept on the shop PC. Tested every week by restoring one. You see "Backups OK" on Today |
+| **Old orders** | Before go-live, the open orders from the paper book are entered with the same New order screen, from any device. The owner switches on **Entering the paper book** in Settings: each order then starts at the step it has reached, and its advance shows as paid before go-live. The owner switches it off on the go-live day |
 
 ## Who can do what
 
@@ -51,10 +51,10 @@
 - **Your shop PC** (Windows 10 Home) keeps all the data and runs the app.
   - It's on during shop hours and plugged into the UPS.
   - **Each morning, someone clicks "Start order book"** on its desktop. It doesn't start by itself when the PC is switched on. It stops by itself when the PC shuts down.
-  - Windows 10 stops getting security updates on 12 October 2027, so the PC should be upgraded to Windows 11 or replaced, ideally before go-live.
+  - It stays on Windows 10. We sign it up for Microsoft's free security updates, which run until 12 October 2027.
 - **Your other 2 PCs** open the app from a desktop icon, and **your iPad** from its home screen.
   - Each is set up once at installation to trust your shop PC, so the connection is private. Nobody has to do it again.
-- **No internet needed** to use it. The shop PC's internet is used only for the daily online backup and for remote updates, which you approve each time.
+- **No internet needed** to use it. The shop PC's internet is used only for remote updates, which you approve each time. Backups stay on the shop PC.
 - **If the shop PC is off, or the order book hasn't been started on it,** the other devices can't use the app.
 
 ## How it looks

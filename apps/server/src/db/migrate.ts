@@ -4,6 +4,8 @@ import * as initial from './migrations/0001-initial';
 import * as orderNumbers from './migrations/0002-order-numbers';
 import * as karigarNames from './migrations/0003-karigar-names';
 import * as photos from './migrations/0004-photos';
+import * as settings from './migrations/0005-settings';
+import * as backupRuns from './migrations/0006-backup-runs';
 
 /**
  * Every migration, in order. Listed here rather than read from a folder so the
@@ -14,6 +16,8 @@ const migrations: Record<string, Migration> = {
   '0002-order-numbers': orderNumbers,
   '0003-karigar-names': karigarNames,
   '0004-photos': photos,
+  '0005-settings': settings,
+  '0006-backup-runs': backupRuns,
 };
 
 /** Brings the database up to date. Each migration runs in its own transaction. */

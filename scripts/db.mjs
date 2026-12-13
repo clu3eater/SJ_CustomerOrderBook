@@ -42,8 +42,9 @@ function readEnv() {
     .filter(l => /^[A-Z_]+=/.test(l)).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
 }
 
-const isRunning = () => existsSync(exe('pg_ctl')) && existsSync(CLUSTER)
-  && run(exe('pg_ctl'), ['status', '-D', CLUSTER], { quiet: true }).status === 0;
+// Asks the port, not pg_ctl: pg_ctl can't see a server run by the Windows service's account (Network Service).
+const isRunning = () => existsSync(exe('pg_isready'))
+  && run(exe('pg_isready'), ['-h', HOST, '-p', String(PORT), '-q'], { quiet: true }).status === 0;
 
 function unpack() {
   if (existsSync(exe('postgres'))) return ok('PostgreSQL binaries already unpacked');
@@ -113,10 +114,11 @@ function psqlAdmin(env, sql) {
 function createAppDb(env) {
   const role = psqlAdmin(env, "SELECT 1 FROM pg_roles WHERE rolname = 'jcoms'");
   if (!role) psqlAdmin(env, `CREATE ROLE jcoms LOGIN PASSWORD '${env.JCOMS_DEV_APP_PASSWORD}'`);
-  for (const db of ['jcoms', 'jcoms_test']) {
+  // The _restore_check ones are the spare databases the weekly backup restore test empties and fills (BAK-3).
+  for (const db of ['jcoms', 'jcoms_test', 'jcoms_restore_check', 'jcoms_test_restore_check']) {
     if (!psqlAdmin(env, `SELECT 1 FROM pg_database WHERE datname = '${db}'`)) psqlAdmin(env, `CREATE DATABASE ${db} OWNER jcoms`);
   }
-  ok('Role jcoms and databases jcoms, jcoms_test ready');
+  ok('Role jcoms and databases jcoms, jcoms_test and their spare restore-test databases ready');
 }
 
 function setup() {

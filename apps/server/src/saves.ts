@@ -18,7 +18,7 @@ import type { LiveUpdates } from './live';
  */
 
 /** What a save changed, so devices know what to reload. The screens map each to their queries. */
-export type Topic = 'staff' | 'orders' | 'customers' | 'karigars';
+export type Topic = 'staff' | 'orders' | 'customers' | 'karigars' | 'settings';
 
 export interface HistoryEntry {
   orderId: number;

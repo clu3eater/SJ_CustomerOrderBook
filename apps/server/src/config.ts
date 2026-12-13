@@ -12,6 +12,11 @@ export interface Config {
   webDir: string | undefined;
   /** PostgreSQL. On the laptop it comes from data/dev.env (npm run db:setup). */
   databaseUrl: string | undefined;
+  /**
+   * Backups (BAK-1…3, D34): the folder holding the restic repository and its password, restic.exe,
+   * and the folder with pg_dump and pg_restore. Backups are off unless all three are set.
+   */
+  backup: { dir: string; restic: string; pgBin: string } | undefined;
 }
 
 /**
@@ -37,5 +42,9 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
       .filter(Boolean),
     webDir: path(env.JCOMS_WEB_DIR),
     databaseUrl: env.JCOMS_DATABASE_URL || undefined,
+    backup:
+      env.JCOMS_BACKUP_DIR && env.JCOMS_RESTIC && env.JCOMS_PG_BIN
+        ? { dir: path(env.JCOMS_BACKUP_DIR)!, restic: path(env.JCOMS_RESTIC)!, pgBin: path(env.JCOMS_PG_BIN)! }
+        : undefined,
   };
 }

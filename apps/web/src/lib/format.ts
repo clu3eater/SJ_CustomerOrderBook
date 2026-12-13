@@ -20,3 +20,10 @@ export function dateTime(isoMoment: string, today: string): string {
   const at = new Date(isoMoment);
   return `${shortDate(businessDate(at), today)}, ${TIME.format(at)}`;
 }
+
+/** "2026-12-11" → "Friday 11 December", the heading on Today. */
+export function dayInWords(isoDate: string): string {
+  return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+    .format(new Date(`${isoDate}T00:00:00Z`))
+    .replace(',', '');
+}

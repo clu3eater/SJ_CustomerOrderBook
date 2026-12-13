@@ -1,9 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { formatINR, newOrderSchema, normaliseMobile, PAYMENT_METHODS, type NewOrder, type Paise } from '@jcoms/domain';
-import { ChevronLeft } from 'lucide-react';
+import { formatINR, newOrderSchema, normaliseMobile, PAPER_BOOK_STEPS, PAYMENT_METHODS, STATUS_LABEL, type NewOrder, type Paise } from '@jcoms/domain';
+import { BookOpen, ChevronLeft } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch, type Resolver } from 'react-hook-form';
-import { PageHeader, Section } from '@/components/jcoms/layout';
+import { Note, PageHeader, Section } from '@/components/jcoms/layout';
 import { MobileInput, MoneyInput } from '@/components/jcoms/number-inputs';
 import { PhotoSending, SaveButton } from '@/components/jcoms/photo-picker';
 import { blankItem, DeliveryFields, EstimateField, ItemsFields, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
@@ -15,8 +15,10 @@ import { toast } from '@/components/ui/toaster';
 import { api } from '@/lib/api';
 import { useCustomersByMobile, type CustomerMatch } from '@/lib/orders';
 import { useSaveKey } from '@/lib/save-key';
+import { useSettings } from '@/lib/settings';
 
 const METHODS = PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }));
+const PAPER_STEPS = PAPER_BOOK_STEPS.map((s) => ({ value: s, label: STATUS_LABEL[s] }));
 
 const blank = (mobile = ''): OrderFormValues => ({
   customerId: null,
@@ -31,6 +33,8 @@ const blank = (mobile = ''): OrderFormValues => ({
   advance: 0,
   advanceMethod: null,
   advanceReference: '',
+  paperBook: false,
+  stepNow: 'booked',
 });
 
 /**
@@ -55,12 +59,18 @@ export function NewOrderScreen({
   });
   const saveKey = useSaveKey();
   const { isSubmitting, errors } = form.formState;
+  // Before go-live the owner switches this on to enter the paper book (MIG-1).
+  const paperBook = useSettings().data?.paperBook ?? false;
+  useEffect(() => {
+    form.setValue('paperBook', paperBook);
+    if (!paperBook) form.setValue('stepNow', 'booked');
+  }, [form, paperBook]);
 
   const onSubmit = form.handleSubmit(async (input) => {
     try {
       const { order } = await api<{ order: { id: number; orderNo: number } }>('POST', '/orders', input, { saveKey: saveKey.key });
       saveKey.renew();
-      toast(`Order ${order.orderNo} saved. Write ${order.orderNo} on the slip.`);
+      toast(paperBook ? `Order ${order.orderNo} saved. Write ${order.orderNo} in the paper book.` : `Order ${order.orderNo} saved. Write ${order.orderNo} on the slip.`);
       window.location.hash = `#orders/${order.orderNo}`;
     } catch (error) {
       showSaveError(form, error);
@@ -76,14 +86,21 @@ export function NewOrderScreen({
             Back without saving
           </a>
           <PageHeader title="New order" sub="Copy it from the slip you've just written. Only the mobile, name, what it is and the delivery date are needed." />
+          {paperBook && (
+            <Note icon={BookOpen} tone="warning">
+              <b>Entering the paper book.</b> Copy an open order from the paper book, pick the step it's at now, and type the advance
+              already paid. The owner switches this off at go-live.
+            </Note>
+          )}
           <div className="grid items-start gap-7 pc:grid-cols-2">
             <div className="grid gap-7">
               <CustomerFields prefer={forCustomer?.customerId} />
               <ItemsFields />
             </div>
             <div className="grid gap-7">
+              {paperBook && <StepNowField />}
               <DeliveryFields today={today} />
-              <MoneyFields />
+              <MoneyFields paperBook={paperBook} />
             </div>
           </div>
           <div className="grid gap-3 border-t-2 border-ink pt-4">
@@ -207,8 +224,29 @@ function QuietButton({ onClick, children }: { onClick: () => void; children: Rea
   );
 }
 
+/** Where an order from the paper book has got to (MIG-1). With karigar needs the karigar, just below. */
+function StepNowField() {
+  const { control, formState } = useFormContext<OrderFormValues>();
+  const id = useId();
+  return (
+    <Section title="Step now" hint="From the paper book">
+      <div className="flex flex-col gap-1.5">
+        <span id={id} className="sr-only">
+          Step now
+        </span>
+        <Controller
+          control={control}
+          name="stepNow"
+          render={({ field }) => <ChoiceChips aria-labelledby={id} choices={PAPER_STEPS} value={field.value} onValueChange={field.onChange} />}
+        />
+        {formState.errors.stepNow && <p className="text-small text-danger">{formState.errors.stepNow.message}</p>}
+      </div>
+    </Section>
+  );
+}
+
 /** The estimate and the advance with how it was paid (ORD-3). Both optional. */
-function MoneyFields() {
+function MoneyFields({ paperBook }: { paperBook: boolean }) {
   const { control, register, formState } = useFormContext<OrderFormValues>();
   const advance = useWatch({ control, name: 'advance' });
   const methodId = useId();
@@ -222,7 +260,7 @@ function MoneyFields() {
           control={control}
           name="advance"
           render={({ field }) => (
-            <MoneyInput label="Advance taken" value={field.value ? (field.value as Paise) : null} onValueChange={(v) => field.onChange(v ?? 0)} />
+            <MoneyInput label={paperBook ? 'Advance already paid' : 'Advance taken'} value={field.value ? (field.value as Paise) : null} onValueChange={(v) => field.onChange(v ?? 0)} />
           )}
         />
         {advance > 0 && (

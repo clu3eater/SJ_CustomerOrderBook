@@ -28,6 +28,7 @@ const DATA = join(ROOT, 'data');
 const CLUSTER = join(DATA, 'pgdata');
 const TLS = join(DATA, 'tls');
 const SERVICE_DIR = join(DATA, 'service');
+const BACKUPS = join(DATA, 'backups');
 const LOGS = join(SERVICE_DIR, 'logs');
 const PG_CTL = join(DATA, 'pg18', 'pgsql', 'bin', 'pg_ctl.exe');
 const WEB = join(ROOT, 'apps', 'web', 'dist');
@@ -37,7 +38,7 @@ const PG_SERVICE = 'jcoms-postgresql';
 const SERVER_SERVICE = 'jcoms-server';
 const ACCOUNT = 'NT AUTHORITY\\NetworkService';
 const PORT = 4443;
-const WRITABLE = [CLUSTER, TLS, SERVICE_DIR]; // the only folders the services write to
+const WRITABLE = [CLUSTER, TLS, SERVICE_DIR, BACKUPS]; // the only folders the services write to
 
 const WINSW = join(SERVICE_DIR, `${SERVER_SERVICE}.exe`); // WinSW finds its settings by its own name
 const WINSW_XML = join(SERVICE_DIR, `${SERVER_SERVICE}.xml`);
@@ -125,6 +126,10 @@ function winswXml() {
     JCOMS_WEB_DIR: WEB,
     // The laptop's development database (data/dev.env). This file stays in the git-ignored data\ folder.
     JCOMS_DATABASE_URL: databaseUrl(),
+    // Backups (BAK-1…3, D34), set up once with `npm run backup -- init`.
+    JCOMS_BACKUP_DIR: BACKUPS,
+    JCOMS_RESTIC: toolPath('restic'),
+    JCOMS_PG_BIN: join(DATA, 'pg18', 'pgsql', 'bin'),
   };
   return `<?xml version="1.0" encoding="utf-8"?>
 <!-- Made by scripts/service.mjs. Re-made on every install. -->
@@ -205,6 +210,7 @@ async function install() {
 
   // 2. Permissions: only the folders the services write to.
   mkdirSync(LOGS, { recursive: true });
+  mkdirSync(BACKUPS, { recursive: true });
   for (const dir of WRITABLE) {
     const r = run('icacls', [dir, '/grant', `${ACCOUNT}:(OI)(CI)M`, '/T', '/C', '/Q']);
     if (!r.ok) fail(`icacls ${dir}: ${r.out}`);

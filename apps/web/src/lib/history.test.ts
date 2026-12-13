@@ -17,6 +17,8 @@ describe('an order\'s history in shop words', () => {
   it('says what happened to the order', () => {
     expect(words(line('created', { items: 1 }, null, 'booked'))).toBe('Order entered');
     expect(words(line('created', { items: 3 }, null, 'booked'))).toBe('Order entered, 3 items');
+    expect(words(line('created', { items: 1, paperBook: true }, null, 'booked'))).toBe('Entered from the paper book');
+    expect(words(line('created', { items: 2, paperBook: true }, null, 'with_karigar'))).toBe('Entered from the paper book, at With karigar');
     expect(words(line('step', { action: 'advance', karigarId: 3 }, 'booked', 'with_karigar'))).toBe('Sent to Ramesh');
     expect(words(line('step', { action: 'advance', karigarId: 9 }, 'booked', 'with_karigar'))).toBe('Sent to the karigar');
     expect(words(line('step', { action: 'advance' }, 'with_karigar', 'ready'))).toBe('Marked Ready');
@@ -30,6 +32,7 @@ describe('an order\'s history in shop words', () => {
 
   it('says how much was paid and how', () => {
     expect(words(line('payment', { amount: 1_000_000, method: 'upi', advance: true }))).toBe('Advance ₹10,000, UPI');
+    expect(words(line('payment', { amount: 1_000_000, method: 'cash', advance: true, beforeGoLive: true }))).toBe('Advance ₹10,000, Cash, paid before go-live');
     expect(words(line('payment', { amount: 450_050, method: 'cash' }))).toBe('Payment ₹4,500.50, Cash');
     expect(words(line('payment', { amount: -1_000_000, method: 'cash' }))).toBe('Money back ₹10,000, Cash');
     expect(words(line('payment_undone', { amount: 500_000, method: 'cash' }))).toBe('Payment of ₹5,000 undone');

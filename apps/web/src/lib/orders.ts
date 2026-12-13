@@ -1,5 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { paise, subtractPaise, sumPaise, type Category, type MetalId, type Mg, type OpenStep, type OrderStatus, type Paise, type PaymentMethod } from '@jcoms/domain';
+import {
+  paise,
+  subtractPaise,
+  sumPaise,
+  type Category,
+  type MetalId,
+  type Mg,
+  type OpenStep,
+  type OrderFilter,
+  type OrderStatus,
+  type Paise,
+  type PaymentMethod,
+} from '@jcoms/domain';
 import { api } from '@/lib/api';
 
 /** What the server sends for orders, customers and karigars (apps/server/src/orders/routes.ts). */
@@ -32,6 +44,8 @@ export interface OrderListRow {
   customer: string;
   mobile: string;
   items: string;
+  /** Who it is with or for; null until one is picked. */
+  karigar: string | null;
   due: Paise;
 }
 
@@ -54,6 +68,8 @@ export interface OrderPayment {
   receivedOn: string;
   reverses: number | null;
   undone: boolean;
+  /** Entered from the paper book: paid before the order book was used (MIG-1). */
+  beforeGoLive: boolean;
   at: string;
   by: string;
 }
@@ -93,15 +109,47 @@ export interface Order {
  * a cancelled order owes nothing. Money back counts as a negative payment, so paid is a plain sum.
  * A negative due is a refund to give.
  */
-export function orderMoney(order: Pick<Order, 'status' | 'estimate' | 'finalAmount' | 'payments'>): { total: Paise; paid: Paise; due: Paise } {
+export function orderMoney(order: Pick<Order, 'status' | 'estimate' | 'finalAmount' | 'payments'>): {
+  total: Paise;
+  paid: Paise;
+  due: Paise;
+  /**
+   * Whether the total is final: cancelled, or a final amount set (at hand-over, PAY-3). Until then
+   * the estimate is only a guess, so paying more than it is not a refund, and no estimate means
+   * the amount is set at hand-over.
+   */
+  settled: boolean;
+} {
   const paid = sumPaise(order.payments.map((p) => p.amount));
-  const total = order.status === 'cancelled' ? paise(0) : (order.finalAmount ?? order.estimate);
-  return { total, paid, due: subtractPaise(total, paid) };
+  const cancelled = order.status === 'cancelled';
+  const total = cancelled ? paise(0) : (order.finalAmount ?? order.estimate);
+  return { total, paid, due: subtractPaise(total, paid), settled: cancelled || order.finalAmount !== null };
 }
 
-/** Query keys. Live updates reload them by their first part (lib/topics.ts). */
+export interface TodayLists {
+  today: string;
+  late: OrderListRow[];
+  /** Due today or tomorrow and not ready yet. */
+  soon: OrderListRow[];
+  ready: OrderListRow[];
+  /** The five who owe most, and the total owed on every order. */
+  owing: { total: Paise; count: number; orders: OrderListRow[] };
+}
+
+export interface SearchResults {
+  orders: OrderListRow[];
+  customers: CustomerSummary[];
+}
+
+/**
+ * Query keys. Live updates reload them by their first part (lib/topics.ts): every list of orders
+ * starts with 'orders', so a step, a payment, a renamed customer or karigar reloads all of them.
+ */
 export const orderKeys = {
-  list: ['orders', 'list'] as const,
+  list: (show: OrderFilter) => ['orders', 'list', show] as const,
+  today: ['orders', 'today'] as const,
+  search: (q: string) => ['orders', 'search', q] as const,
+  karigar: (id: number) => ['orders', 'karigar', id] as const,
   one: (orderNo: number) => ['orders', orderNo] as const,
   karigars: ['karigars'] as const,
   customers: (mobile: string) => ['customers', 'mobile', mobile] as const,
@@ -113,8 +161,34 @@ export function useKarigars() {
   return useQuery({ queryKey: orderKeys.karigars, queryFn: () => api<{ karigars: Karigar[] }>('GET', '/karigars'), select: (d) => d.karigars });
 }
 
-export function useOrderList() {
-  return useQuery({ queryKey: orderKeys.list, queryFn: () => api<{ today: string; orders: OrderListRow[] }>('GET', '/orders') });
+export function useOrderList(show: OrderFilter) {
+  return useQuery({
+    queryKey: orderKeys.list(show),
+    queryFn: () => api<{ today: string; show: OrderFilter; counts: Record<OrderFilter, number>; orders: OrderListRow[] }>('GET', `/orders?show=${show}`),
+    // Keep the last list on screen while another filter loads.
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useToday() {
+  return useQuery({ queryKey: orderKeys.today, queryFn: () => api<TodayLists>('GET', '/today') });
+}
+
+/** What the search box found (SRCH-1). Asks only once something is typed. */
+export function useSearch(q: string) {
+  return useQuery({
+    queryKey: orderKeys.search(q),
+    queryFn: () => api<SearchResults>('GET', `/search?q=${encodeURIComponent(q)}`),
+    enabled: q.trim() !== '',
+    placeholderData: (previous) => previous,
+  });
+}
+
+export function useKarigar(id: number) {
+  return useQuery({
+    queryKey: orderKeys.karigar(id),
+    queryFn: () => api<{ today: string; karigar: Karigar & { active: boolean }; orders: OrderListRow[] }>('GET', `/karigars/${id}`),
+  });
 }
 
 export function useOrder(orderNo: number) {

@@ -37,6 +37,7 @@ export function PaymentList({
               </span>
               <span className="block text-small text-ink-2">
                 {dateTime(p.at, today)} · {p.by}
+                {p.beforeGoLive && ' · paid before go-live'}
                 {p.undone && ` · undone by ${undoneBy.get(p.id) ?? 'the owner'}`}
               </span>
             </span>

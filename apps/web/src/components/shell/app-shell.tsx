@@ -2,6 +2,7 @@ import { CalendarCheck, ClipboardList, Hammer, Plus, Settings, Users, UsersRound
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 import type { ScreenId } from '@/lib/route';
+import { SearchBox } from './search-box';
 import { ThemeMenu } from './theme-menu';
 import type { Connection } from './use-connection';
 
@@ -24,6 +25,8 @@ export interface AppShellProps {
   who?: ReactNode;
   /** Opens the Switch staff dialog (AUTH-2). */
   onSwitch?: () => void;
+  /** The search box (SRCH-1); off where nothing can be searched, like the design page. */
+  search?: boolean;
   children: ReactNode;
 }
 
@@ -31,7 +34,7 @@ export interface AppShellProps {
  * The frame (docs/DESIGN_SYSTEM.md §8): an oxblood menu on the left from 1000 px,
  * a row across the top below that; the header holds the connection status.
  */
-export function AppShell({ current, connection, isOwner, who, onSwitch, children }: AppShellProps) {
+export function AppShell({ current, connection, isOwner, who, onSwitch, search = false, children }: AppShellProps) {
   const screens = SCREENS.filter((s) => isOwner || !s.ownerOnly);
 
   return (
@@ -102,6 +105,7 @@ export function AppShell({ current, connection, isOwner, who, onSwitch, children
 
       <div className="flex min-w-0 flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-surface px-5 py-2.5 pc:px-8">
+          {search && <SearchBox className="max-w-[480px] min-w-0 flex-[1_1_240px]" />}
           <ConnectionStatus connection={connection} />
           <a
             href="#new"

@@ -1,35 +1,20 @@
 import { businessDate as dateAt } from '@jcoms/domain';
-import { Wrench } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { EmptyState, Note, PageHeader } from '@/components/jcoms/layout';
 import { AppShell } from '@/components/shell/app-shell';
 import { SignInScreen, SwitchDialog } from '@/components/shell/sign-in';
 import { useConnection } from '@/components/shell/use-connection';
-import { routeOf, type Route, type ScreenId } from '@/lib/route';
+import { routeOf, type Route } from '@/lib/route';
 import { useHash } from '@/lib/use-hash';
 import { useMe } from '@/lib/session';
 import { CustomerScreen, CustomersScreen } from '@/screens/customer-screens';
 import { EditOrderScreen } from '@/screens/edit-order-screen';
+import { KarigarScreen } from '@/screens/karigar-screen';
 import { KarigarsScreen } from '@/screens/karigars-screen';
 import { NewOrderScreen } from '@/screens/new-order-screen';
 import { OrderScreen } from '@/screens/order-screen';
 import { OrdersScreen } from '@/screens/orders-screen';
 import { SettingsScreen } from '@/screens/settings-screen';
-
-const TITLES: Record<ScreenId, string> = {
-  today: 'Today',
-  orders: 'Orders',
-  customers: 'Customers',
-  karigars: 'Karigars',
-  settings: 'Settings',
-};
-
-/** "2026-12-11" → "Friday 11 December". */
-function dayInWords(isoDate: string): string {
-  return new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
-    .format(new Date(`${isoDate}T00:00:00Z`))
-    .replace(',', '');
-}
+import { TodayScreen } from '@/screens/today-screen';
 
 export function App() {
   const { connection, businessDate } = useConnection();
@@ -82,7 +67,7 @@ export function App() {
       page = <EditOrderScreen key={shown.orderNo} orderNo={shown.orderNo} offline={offline} />;
       break;
     case 'orders':
-      page = <OrdersScreen />;
+      page = <OrdersScreen show={shown.show} />;
       break;
     case 'customers':
       page = <CustomersScreen />;
@@ -93,19 +78,26 @@ export function App() {
     case 'karigars':
       page = <KarigarsScreen isOwner={isOwner} />;
       break;
-    default:
-      page = (
-        <>
-          <PageHeader title={TITLES[shown.screen]} sub={businessDate ? dayInWords(businessDate) : undefined} />
-          <Note icon={Wrench}>Development build. The screens arrive milestone by milestone; see docs/DEVELOPMENT_PLAN.md.</Note>
-          <EmptyState>Nothing here yet.</EmptyState>
-        </>
-      );
+    case 'karigar':
+      page = <KarigarScreen key={shown.karigarId} karigarId={shown.karigarId} />;
+      break;
+    case 'today':
+      page = <TodayScreen who={me.data.name} isOwner={me.data.role === 'owner'} />;
+      break;
   }
 
   return (
     <AppShell
-      current={shown.screen === 'customer' ? 'customers' : shown.screen === 'new' || shown.screen === 'order' || shown.screen === 'edit' ? 'orders' : shown.screen}
+      current={
+        shown.screen === 'customer'
+          ? 'customers'
+          : shown.screen === 'karigar'
+            ? 'karigars'
+            : shown.screen === 'new' || shown.screen === 'order' || shown.screen === 'edit'
+              ? 'orders'
+              : shown.screen
+      }
+      search
       connection={connection}
       isOwner={isOwner}
       who={me.data.name}

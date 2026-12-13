@@ -20,7 +20,7 @@ import { useSaveKey } from '@/lib/save-key';
 
 /**
  * Karigars (KAR-1): name and phone. Everyone sees the list; only the owner adds, changes or
- * removes (AUTH-3: staff don't see those buttons). Their current orders join this page in M4 (KAR-2).
+ * removes (AUTH-3: staff don't see those buttons). A name opens what they have now (KAR-2).
  */
 export function KarigarsScreen({ isOwner }: { isOwner: boolean }) {
   const queryClient = useQueryClient();
@@ -73,7 +73,9 @@ export function KarigarsScreen({ isOwner }: { isOwner: boolean }) {
               {karigars.data?.map((k) => (
                 <Tr key={k.id}>
                   <Td>
-                    <b>{k.name}</b>
+                    <a href={`#karigars/${k.id}`} className="font-semibold text-ink underline underline-offset-2 hover:text-brand">
+                      {k.name}
+                    </a>
                   </Td>
                   <Td className="tabular-nums">{k.phone ? formatMobile(k.phone) : <span className="text-ink-2">—</span>}</Td>
                   {isOwner && (

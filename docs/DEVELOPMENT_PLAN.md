@@ -67,13 +67,13 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 | **M2** Orders and steps | 3 | New order with items and iPad photos (ORD-1…7); customers created from it (CUS-1…3); karigar list (KAR-1); the order page with the step bar, back one step, on hold, cancel (STA-1…6) | A staff member enters an order from a slip in under a minute; a step tapped on the iPad shows on the PCs straight away | — |
 | **M3** Money | 2 | Payments, undo, refunds, money due, final amount at delivery (PAY-1…7) | Double taps and Wi-Fi drops never save a payment twice; any order's money due can be explained line by line | — |
 | **M4** Today and finding things | 1 | Today screen (TOD-1…2), search (SRCH-1), order filters (LIST-1), karigar page (KAR-2) | The owner can run the day from the Today screen | — |
-| **M5** Install, backups, go-live | 2 + pilot | Backups (BAK-1…5); shop PC installer and safe updates, **tested on a Windows 10 Home VM**, including a "Start order book" desktop icon that works without an administrator password and nothing starting with Windows (D31); entering the open paper orders (MIG-1…2); staff training; a short time alongside the paper book | A backup restored onto a different PC works; the paper book is retired | Q18 (Windows 11 or new PC), which online storage and remote-access tool |
+| **M5** Install, backups, go-live | 2 + pilot | Backups (BAK-1…5); shop PC installer and safe updates, **tested on a Windows 10 Home VM**, including a "Start order book" desktop icon that works without an administrator password and nothing starting with Windows (D31); entering the open paper orders (MIG-1…2); staff training; a short time alongside the paper book | A backup restored onto a different PC works; the paper book is retired | Q19 (remote-access tool), by Visit 3 |
 
 **After go-live, only if the shop asks** (PRD §8): simple reports, karigar metal tracking, price calculator, old gold valuation, design catalogue. Each one is a small milestone of its own.
 
 ## Status
 
-**Now: M3, money.** M0 finished 12 Dec 2026, M1 on 12 Dec 2026, M2 on 12 Dec 2026 apart from timing a slip entry on the iPad.
+**Now: M5, go-live.** M0 finished 12 Dec 2026, M1, M2 (apart from timing a slip entry on the iPad), M3 and M4 (apart from the owner trying a day on Today) on 12 Dec 2026.
 
 - [x] Git repository, npm workspaces, strict TypeScript, Vitest
 - [x] `packages/domain`: money (paise), weights (mg), metals and item types, order steps (including back one step), money due, Indian business dates. 78 tests, including the PDF's worked example
@@ -92,7 +92,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
   - Edge can install the app (manifest, icons, HTTPS);
   - live updates (SSE): after a forced stop the screen shows "Can't reach the shop PC" within about 5 s, and after the restart it reconnects by itself and reloads its data. A PC that loses power without closing the connection is noticed within 40 s;
   - PostgreSQL stopped by force while saving: every confirmed save is kept, a half-done one disappears whole, and it recovers by itself;
-  - backup → restore (`pg_dump`/`pg_restore`) gives an identical copy whose payments and history still refuse changes. Encryption and the three copies come with BAK-1…5 in M5.
+  - backup → restore (`pg_dump`/`pg_restore`) gives an identical copy whose payments and history still refuse changes. The encrypted backups themselves (BAK-1…5) were built in M5.
 - [x] Shop certificate trusted on the laptop and the app installed from Edge by hand, 12 Dec 2026. `npm run checks -- edge` passes with no workaround: padlock, no warning
 - [x] Tools and libraries, 12 Dec 2026: WinSW 2.14.2 and restic 0.20.0 (`npm run tools`, checksums verified); TanStack Query (wired: everything reloads after a reconnect), React Hook Form, Zod
 - [x] Order numbers with no gaps (ORD-7, D30), brought forward from M2 after the power-cut check showed the old numbering jumping: migration `0002-order-numbers`
@@ -137,6 +137,27 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] Checked in Edge with two devices, 12 Dec 2026: a payment added on the iPad width showed on the PC at once without a reload; the owner's Undo struck it through on both; Asha never saw Undo; the hand-over took the last ₹24,500 and marked Delivered; ₹10,001 back on a cancelled order with ₹10,000 paid was refused under the amount
 - [ ] Show the money on a real order to the owner (Visit 2): any order's due explained line by line
 
+**M4 progress:**
+
+- [x] Today (TOD-1), 12 Dec 2026: four figures (Late, Due today or tomorrow, Ready to collect, Money due on N orders) over four lists whose rows open the order; Late and Ready open the matching filter. Follows changes from other devices live
+- [x] Orders with filters (LIST-1): Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All, each with its count, sorted by delivery date, with a Karigar column. The filter is in the address (`#orders?show=late`)
+- [x] Search (SRCH-1): one box in the top bar of every screen; order number, part of a mobile or part of a name; arrow keys and Enter open a result, Esc clears, `/` jumps to it
+- [x] Karigar page (KAR-2): from the Karigars list; the orders with them now, late ones first under their own heading
+- [x] Checked in Edge with two devices, 12 Dec 2026: a late order entered on the iPad showed on the owner's Today about 0.3 s later without a reload; the Late filter, search by name, number and part of a mobile ("90799 971"), Enter and Esc, and the karigar page with its two late orders
+- [ ] The owner runs a day from the Today screen (Visit 2 or the pilot)
+
+**M5 progress:**
+
+- [x] Entering the paper book (MIG-1, MIG-2), 13 Dec 2026: the owner's switch in Settings; while it's on, New order on every device shows a note, **Step now** (Booked, With karigar, Ready) and "Advance already paid", which is marked "paid before go-live". Switching it off refuses forms still open from before
+- [x] An order with an advance and no estimate no longer says "Refund due": Due reads "Set at hand-over" until a final amount is set; Refund due only once the amount is settled (PAY-2, PAY-6)
+- [x] Checked in Edge with two devices, 13 Dec 2026: the owner switched it on and the iPad's New order changed straight away without a reload; With karigar without a karigar was refused under the karigar field; the order saved at With karigar, Late, with "Entered from the paper book, at With karigar" and "Advance ₹8,000, Cash, paid before go-live"; switched off, New order went back to normal
+- [x] Backups on the shop PC (BAK-1…4, D34), 13 Dec 2026: `pg_dump` of the database, with its records counted from the same moment, kept encrypted by restic in one folder (`JCOMS_BACKUP_DIR`) with the shop certificates. At start if the last copy is over an hour old, every hour, and at stop (capped at 15 s). Every week the latest copy is restored into a spare database (`…_restore_check`) and its records counted against the copy; old copies thinned to hourly for 2 days, daily for 2 months, weekly for a year, then monthly. The owner sees "Backups OK, last copy …" on Today and in Settings (with Back up now), or a warning on top of Today when a copy failed, is over 2 hours old or the weekly check failed
+- [x] `npm run backup -- init | now | check | list | restore`: `init` makes the repository and prints the password to write down (BAK-5); `restore` puts a copy into an **empty** database only, and the certificates back if the PC has none, for moving to a new PC
+- [x] Tried on the laptop, 13 Dec 2026: set up, a copy of the development database, the restore test matched, and a restore into an empty spare database brought back the same 8 orders and 14 payments and the certificates; a second restore into the now-full database was refused
+- [ ] The copy at stop when **Windows shuts down**: WinSW passes on the stop, but Windows gives services only a few seconds then. Check on the Windows 10 VM; the hourly copies are the main guarantee
+- [ ] The weekly restore test and the hourly copies running under the service's Network Service account (VM, then Visit 3)
+- [ ] Shop PC installer, the "Start order book" icon and safe updates, tested on a Windows 10 Home VM
+
 ## Work at the shop
 
 The laptop is for development only; the app never runs for real on it. These are the things that **can only be done at the shop**. Everything else is done on the laptop.
@@ -158,7 +179,7 @@ Show the working app on the laptop to the owner and staff. Let them enter an ord
 
 1. Install the database and the server on the shop PC; set the fixed address on the router and give it to the server (`JCOMS_TLS_IPS`), so the shop certificate always includes it; open the firewall for the shop network only.
 2. Restore a backup made on the laptop onto the shop PC, which also proves the restore works on a different PC.
-3. Set up the hourly and shutdown backup schedule; plug in the backup USB drive; set up the daily online copy in the shop's own storage account; hand the owner the sealed backup password.
+3. Check the hourly backups run and the first weekly restore test passes; hand the owner the sealed backup password (D34: backups stay on the shop PC).
 4. Set up the other 2 PCs (trust the shop certificate, then install from Edge) and the iPad (trust the certificate in Settings, then add to home screen). Each device gets the certificate from `/shop-certificate.crt` on the shop PC; check its fingerprint against the one the server logs.
 5. Put the "Start order book" icon on the shop PC's desktop (D31) and show the owner and staff: click it each morning, and the other devices work once it says Ready.
 6. Add the owner, staff and their PINs, and the karigar list.
@@ -169,7 +190,7 @@ Show the working app on the laptop to the owner and staff. Let them enter an ord
 
 | What | Effect on the plan |
 |---|---|
-| **Security updates end 12 Oct 2027.** Only with the free consumer ESU enrolment, and only on version 22H2 | Go-live is around March–April 2027, so the PC would lose updates about 6 months later. **Owner's decision (Q18):** upgrade to Windows 11 if the PC qualifies (check with Microsoft's PC Health Check app), or move to a new PC. Either is much easier **before** go-live than after. Until then: make sure the PC is on 22H2 and enrolled in ESU |
+| **Security updates end 12 Oct 2027.** Only with the free consumer ESU enrolment, and only on version 22H2 | Go-live is around March–April 2027, so the PC would lose updates about 6 months later. **Decided (D33):** it stays on Windows 10. At Visit 3, make sure the PC is on 22H2 and enrolled in ESU |
 | **PostgreSQL 18's installer is officially tested on Windows Server only** | It is expected to work on desktop Windows, but we test it ourselves. The shop installer sets up PostgreSQL from its zip files and registers it as a service, so it doesn't depend on the official installer's checks |
 | **Node.js** | The installer bundles one fixed Node.js version, chosen after testing it on Windows 10. The code works on Node 24 or newer |
 | **No BitLocker** | Turn on Device Encryption if the PC supports it (Settings → Update & Security → Device encryption). Backups are encrypted either way |
@@ -179,7 +200,7 @@ Show the working app on the laptop to the owner and staff. Let them enter an ord
 ### Updates after go-live
 
 The shop PC has internet (D18), so updates and support can be done **remotely**:
-- **The tool:** a remote-access tool installed at Visit 3, set so the owner approves each session (no unattended access). It's chosen in M5.
+- **The tool:** a remote-access tool installed at Visit 3, set so the owner approves each session (no unattended access). Still to choose (Q19).
 - **The update itself:** the update runs the installer's safe update procedure: automatic backup first, then automatic roll-back if anything fails.
 - **The app stays offline:** it never needs the internet itself.
 
@@ -200,7 +221,7 @@ Say if you want any changed.
 | **TanStack Query** for server data on the screens | Loading, caching and reloading in one place; live updates just tell it what changed, and a reconnect reloads everything |
 | **React Hook Form + Zod** for forms | Handles the New order form's list of items without re-drawing on every key; Zod lives in `packages/domain` so the screens and the server check input with the same rules |
 | **Kysely migrations** | Already in use; listed in code (`migrate.ts`), so the shop build has nothing to find on disk |
-| **restic** 0.20.0 for backups (BAK-1…5, M5) | One program for encrypted, checked backups to the PC, the USB drive and online storage; restores are easy to test |
+| **restic** 0.20.0 for backups (BAK-1…5, M5) | One program for encrypted, checked backups on the shop PC (D34); restores are easy to test |
 | **WinSW** 2.14.2 (self-contained build) to run the server as a Windows service | Windows 10 Home has no built-in way to run Node.js as a service; WinSW restarts it if it fails and keeps rolling logs. PostgreSQL uses its own `pg_ctl register` |
 
 Confirmed 12 Dec 2026 (the four that were "to confirm at the start of M1").
@@ -225,4 +246,4 @@ Confirmed 12 Dec 2026 (the four that were "to confirm at the start of M1").
 | Nobody starts the order book in the morning, or after a power cut (D31) | One "Start order book" icon on the shop PC's desktop, shown to everyone at go-live; the "can't reach the shop PC" banner on the other devices is the reminder |
 | Open orders in the paper book at go-live | Entered with the normal New order screen over a few days before go-live |
 | The iPad certificate setup confuses staff | Done once by the developer at Visit 3; a one-page guide with screenshots |
-| The shop PC's Windows 10 loses security updates in Oct 2027 | Owner decides on Q18 before go-live; the installer and backup/restore make moving to a new PC a routine job |
+| The shop PC's Windows 10 loses security updates in Oct 2027 Decided to stay (D33); the installer and backup/restore make moving to a new PC a routine job if that changes |

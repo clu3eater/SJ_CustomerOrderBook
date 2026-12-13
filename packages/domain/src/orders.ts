@@ -3,7 +3,7 @@ import { isIsoDate } from './dates';
 import { CATEGORIES, METALS, type MetalId } from './metals';
 import { normaliseMobile } from './mobile';
 import { PAYMENT_METHODS, type PaymentMethod } from './payments';
-import { STEPS, type OrderStatus } from './status';
+import { STEPS, type OpenStep, type OrderStatus } from './status';
 
 /**
  * What a new order, a customer and a karigar may hold (PRD ORD-1…3, CUS-1, KAR-1).
@@ -88,6 +88,12 @@ const details = {
   estimate: paiseSchema,
 };
 
+/** The steps an order from the paper book can be at when it is entered (MIG-1). */
+export const PAPER_BOOK_STEPS = ['booked', 'with_karigar', 'ready'] as const satisfies readonly OpenStep[];
+
+/** The owner's switch for entering the paper book (MIG-1). */
+export const paperBookSwitchSchema = z.object({ on: z.boolean() });
+
 export const newOrderSchema = z
   .object({
     /** A known customer picked on the screen; null makes a new customer from mobile + name (ORD-4). */
@@ -100,10 +106,21 @@ export const newOrderSchema = z
     advance: paiseSchema,
     advanceMethod: z.enum(METHOD_IDS).nullable(),
     advanceReference: text(40, 'the reference'),
+    /**
+     * Entering an open order from the paper book before go-live (MIG-1), only while the owner has
+     * that switched on: it starts at the step it's at now, and its advance was paid before go-live.
+     */
+    paperBook: z.boolean().default(false),
+    stepNow: z.enum(PAPER_BOOK_STEPS).default('booked'),
   })
   .refine((o) => o.advance === 0 || o.advanceMethod !== null, {
     path: ['advanceMethod'],
     message: 'Pick how the advance was paid',
+  })
+  .refine((o) => o.paperBook || o.stepNow === 'booked', { path: ['stepNow'], message: 'A new order starts at Booked' })
+  .refine((o) => o.stepNow !== 'with_karigar' || o.karigarId !== null, {
+    path: ['karigarId'],
+    message: 'Pick the karigar who has it',
   });
 export type NewOrderInput = z.input<typeof newOrderSchema>;
 export type NewOrder = z.output<typeof newOrderSchema>;

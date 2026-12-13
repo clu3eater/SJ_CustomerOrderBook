@@ -1,14 +1,19 @@
+import { isOrderFilter, type OrderFilter } from '@jcoms/domain';
+
 /** The screens in the menu (components/shell/app-shell.tsx). */
 export type ScreenId = 'today' | 'orders' | 'customers' | 'karigars' | 'settings';
 const SCREEN_IDS: readonly string[] = ['today', 'orders', 'customers', 'karigars', 'settings'] satisfies ScreenId[];
 
 export type Route =
-  | { screen: ScreenId }
+  | { screen: Exclude<ScreenId, 'orders'> }
+  /** `#orders?show=late`: the Orders screen with one filter (LIST-1). */
+  | { screen: 'orders'; show: OrderFilter }
   /** `for`: New order for a known customer, from their page. */
   | { screen: 'new'; for?: { customerId: number; mobile: string } }
   | { screen: 'order'; orderNo: number }
   | { screen: 'edit'; orderNo: number }
-  | { screen: 'customer'; customerId: number };
+  | { screen: 'customer'; customerId: number }
+  | { screen: 'karigar'; karigarId: number };
 
 const whole = /^\d+$/;
 
@@ -25,9 +30,17 @@ export function routeOf(hash: string): Route {
   if (first === 'orders' && second && whole.test(second)) {
     return third === 'edit' ? { screen: 'edit', orderNo: Number(second) } : { screen: 'order', orderNo: Number(second) };
   }
+  if (first === 'orders') {
+    const show = new URLSearchParams(query).get('show');
+    return { screen: 'orders', show: isOrderFilter(show) ? show : 'open' };
+  }
   if (first === 'customers' && second && whole.test(second)) return { screen: 'customer', customerId: Number(second) };
-  return { screen: SCREEN_IDS.includes(first) ? (first as ScreenId) : 'today' };
+  if (first === 'karigars' && second && whole.test(second)) return { screen: 'karigar', karigarId: Number(second) };
+  return SCREEN_IDS.includes(first) ? { screen: first as Exclude<ScreenId, 'orders'> } : { screen: 'today' };
 }
+
+/** The address of the Orders screen showing one filter. */
+export const ordersShowing = (show: OrderFilter) => (show === 'open' ? '#orders' : `#orders?show=${show}`);
 
 /** The address of New order for a known customer. */
 export const newOrderFor = (customer: { id: number; mobile: string }) => `#new?customer=${customer.id}&mobile=${customer.mobile}`;

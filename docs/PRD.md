@@ -96,21 +96,21 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | ID | Requirement | Priority |
 |---|---|---|
 | PAY-1 | Add a payment at any time: amount, how it was paid (Cash, UPI, Card, Bank, Old gold), optional reference number. | Must |
-| PAY-2 | **Due = total − paid**, worked out automatically. The total is the final amount if entered, otherwise the estimate. | Must |
+| PAY-2 | **Due = total − paid**, worked out automatically. The total is the final amount if entered, otherwise the estimate. With no estimate and no final amount yet, the order says Due "Set at hand-over". | Must |
 | PAY-3 | At delivery, a final amount can be entered if it differs from the estimate. **Hand over to customer** asks for the final amount (empty: the estimate stands), the money taken now (it starts at what is due) and how, then **Mark Delivered** saves all of it at once. Money may still be due after delivery; it stays on the order until paid. The final amount can be corrected later in Edit details (by the owner once delivered). | Must |
 | PAY-4 | Payments are **never edited or deleted**. The owner can undo a wrong one; it stays visible, struck through, labelled "undone by …". An undo can't itself be undone: enter the payment again instead. | Must |
 | PAY-5 | A payment can't be saved twice, even on a double tap or slow Wi-Fi. | Must |
-| PAY-6 | Money given back (e.g. on a cancelled order) is entered as a refund. If the customer paid more than the total, the order shows **Refund due**. Money back can't be more than was paid on the order. A cancelled order takes no new payments; the owner reopens it first. | Must |
+| PAY-6 | Money given back (e.g. on a cancelled order) is entered as a refund. If the customer paid more than the total, the order shows **Refund due**, but only once the total is settled (cancelled, or a final amount set); paying more than an estimate shows "Paid over the estimate" instead. Money back can't be more than was paid on the order. A cancelled order takes no new payments; the owner reopens it first. | Must |
 | PAY-7 | The app is the shop's only record of advances and dues. | Must |
 
 ### 5.4 Today, search and lists
 
 | ID | Requirement | Priority |
 |---|---|---|
-| TOD-1 | Today shows: due today and tomorrow, late, ready to collect, money due. Each line opens the order. | Must |
+| TOD-1 | Today shows: due today and tomorrow, late, ready to collect, money due. Each line opens the order. *Late* is any open order past its delivery date (on hold too). *Due today or tomorrow* leaves out ready ones, which are under *Ready to collect* with the mobile to call. *Money due* shows the total and the five who owe most; a refund due on a cancelled order doesn't reduce it. The figures on top open the matching filter. | Must |
 | TOD-2 | The **New order** button is on every screen (F2 on the PCs). | Must |
-| SRCH-1 | One search box on every screen: mobile number, name or order number. | Must |
-| LIST-1 | The order list has filters (Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All) and is sorted by delivery date. | Must |
+| SRCH-1 | One search box on every screen: mobile number, name or order number. Digits find order numbers that start with them (the exact number first) and, from 3 digits, mobiles that contain them (spaces ignored); anything else finds names that contain it, from 2 letters. Arrow keys and Enter open a result; **/** jumps to the box on the PCs. | Must |
+| LIST-1 | The order list has filters (Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All) and is sorted by delivery date: the nearest first for work in hand, the latest first for Delivered, Cancelled and All. Each filter shows its count. *Due this week* is open orders due in the next 7 days. A list shows up to 200; search finds the rest. | Must |
 
 ### 5.5 Customers and karigars
 
@@ -120,7 +120,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | CUS-2 | The customer page shows their orders and the total they owe. | Must |
 | CUS-3 | Warn when a mobile number already belongs to another customer (families share numbers, so it's allowed after the warning). The New order screen lists the names on that number to tap; typing another name makes a new customer. | Should |
 | KAR-1 | Karigars: name and phone (optional), added, changed and removed by the owner; staff see the list. Two karigars on the list can't share a name. A removed karigar stays on the orders they had but can't be picked for new ones. | Must |
-| KAR-2 | The karigar page shows the orders they have now, with late ones highlighted. | Must |
+| KAR-2 | The karigar page shows the orders they have now, with late ones highlighted. "Have now" is *With karigar*, or on hold while with them; orders booked for them but not sent yet are not on it. A karigar's name on the Karigars screen opens it. | Must |
 
 ### 5.6 Staff and history
 
@@ -137,10 +137,10 @@ The owner sees one line on Today; nobody else has to think about backups.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| BAK-1 | Automatic backup every hour during shop hours, and when the PC shuts down. | Must |
-| BAK-2 | Three encrypted copies: on the shop PC, on a USB drive left plugged in, and a daily online copy in the shop's own account (D17, D18). | Must |
-| BAK-3 | Restore is tested automatically every week. | Must |
-| BAK-4 | The owner's Today screen shows "Backups OK", or a warning if the USB drive is missing or the online copy is out of date. | Must |
+| BAK-1 | Automatic backup every hour while the app is running, when it starts (if the last copy is over an hour old) and when it is stopped (D31: the app stops when Windows shuts down). | Must |
+| BAK-2 | Encrypted backups kept on the shop PC only, in a folder of their own; no online copy (D34). A USB drive can be added later as a second place with one setting. | Must |
+| BAK-3 | Restore is tested automatically every week: the latest copy is restored into a spare database and checked. | Must |
+| BAK-4 | The owner's Today screen shows "Backups OK" with the time of the last copy, or a warning if the last copy is more than 2 hours old while the app runs, or a backup or the weekly restore test failed. | Must |
 | BAK-5 | The owner keeps the backup password written down and sealed. | Must |
 
 ### 5.8 Go-live: open orders from the paper book
@@ -149,7 +149,7 @@ There are about 8–10 new orders a day, so roughly 100–300 will be open at go
 
 | ID | Requirement | Priority |
 |---|---|---|
-| MIG-1 | The open paper-book orders are entered with the normal New order screen, plus two extra fields: the step it's at now, and the advance already paid (marked "paid before go-live"). | Must |
+| MIG-1 | The open paper-book orders are entered with the normal New order screen, plus two extra fields: the step it's at now (Booked, With karigar or Ready; With karigar needs the karigar), and the advance already paid (marked "paid before go-live"). The owner switches **Entering the paper book** on in Settings before go-live and off on the go-live day; while it's on, New order on every device shows the two fields and a note saying so. The history says "Entered from the paper book, at With karigar". An order whose form was opened before the switch went off is refused and started again. | Must |
 | MIG-2 | Entry can start a few days before go-live, from all 4 devices at once. | Should |
 
 ## 6. Rules behind the scenes
@@ -191,7 +191,7 @@ Each would be a small milestone of its own:
   - It runs **Windows 10 Home** (D14), so nothing may rely on Windows 11 or Pro features.
   - It's on during shop hours and plugged into the UPS. **The app is started by hand** each morning with the "Start order book" icon on its desktop, not when Windows starts (D31). It stops by itself when Windows shuts down.
 - **Devices (D15):** the main PC plus 2 other PCs, which use the app installed from Microsoft Edge; and 1 iPad, which uses it from the home screen. There's no desktop app (D7).
-- **No internet needed to use the app.** The shop PC's internet is used only for the online backup and remote updates, and the owner approves each remote session (D18).
+- **No internet needed to use the app.** The shop PC's internet is used only for remote updates, and the owner approves each remote session (D18, D34). The remote-access tool is still to be chosen (Q19).
 - **If the shop PC is off, or the app hasn't been started on it, the other devices can't use the app.** They show "Can't reach the shop PC" and keep any unsaved entry.
 
 **Quality:**
@@ -229,7 +229,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 
 | # | Question | Needed for |
 |---|---|---|
-| Q18 | Windows 10 security updates end on **12 Oct 2027**. Before go-live, either upgrade the shop PC to Windows 11 (if it qualifies) or move the app to a new PC. Which one? | Go-live (owner's decision) |
+| Q19 | Which remote-access tool for owner-approved updates and support? Quick Assist (built into Windows, a code each time) is the simplest that fits D18. | Visit 3 |
 
 ## 12. Decision log
 
@@ -250,8 +250,8 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D14 | 2026-12-11 | The shop PC runs Windows 10 Home |
 | D15 | 2026-12-11 | Devices: 3 PCs (the main shop PC + 2 others) and 1 iPad |
 | D16 | 2026-12-11 | The billing software (ACME Pro) doesn't record advances, so advances and dues live only in this app. **The app has no link to billing (D20)** |
-| D17 | 2026-12-11 | Backups: three encrypted copies (PC, USB drive, daily online); the owner is responsible |
-| D18 | 2026-12-11 | The shop PC has internet, used only for the online backup and owner-approved remote updates |
+| D17 | 2026-12-11 | Backups: three encrypted copies (PC, USB drive, daily online); the owner is responsible. **Changed by D34** |
+| D18 | 2026-12-11 | The shop PC has internet, used only for the online backup and owner-approved remote updates. **Since D34: only for remote updates** |
 | D19 | 2026-12-11 | Volume: about 8–10 new orders a day |
 | D20 | 2026-12-11 | **A simple order book, not a billing system.** The customer gets the handwritten slip; staff enter the order from it. No bill numbers or billing link |
 | D21 | 2026-12-11 | **Steps: Booked → With karigar → Ready → Delivered**, plus On hold and Cancelled. A step can go back one to correct a mistake. (Design approved, Quality check and Returned removed) |
@@ -267,5 +267,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 
 | D31 | 2026-12-12 | **The app is started by hand on the shop PC, not when Windows starts.** A "Start order book" icon on its desktop starts the database and then the server, with no administrator password. Both stop cleanly when Windows shuts down. If the server crashes while running, it still restarts itself. Until someone starts it, the other devices show "Can't reach the shop PC". Asked for by the developer |
 | D32 | 2026-12-12 | **Item photos are kept in the database,** one per item, shrunk on the iPad to at most 1600 px (about 300 KB) before they are sent. The one backup then holds every photo with its order, and a photo is saved or lost together with its order. About 1 GB a year at 10 photos a day |
+| D33 | 2026-12-13 | **The shop PC stays on Windows 10 Home** (Q18): no upgrade to Windows 11 and no new PC planned. It is enrolled in Microsoft's free Extended Security Updates at Visit 3 (version 22H2), which give security fixes until 12 Oct 2027. After that the owner accepts the risk, or revisits this; moving to a new PC stays a routine job (install, then restore the latest backup) |
+| D34 | 2026-12-13 | **Backups only on the shop PC, no online copy** (replaces D17's three copies). Encrypted, every hour and at stop, with a weekly restore test. The owner accepts that a dead disk, theft or fire would lose the data together with its backups; a USB drive can be added later as a second place with one setting |
 
 (D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).

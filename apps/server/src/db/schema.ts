@@ -133,6 +133,30 @@ export interface CountersTable {
   value: number;
 }
 
+/** Shop settings the owner changes (0005), one row per setting, e.g. `paper_book` (MIG-1). */
+export interface SettingsTable {
+  key: string;
+  value: unknown;
+  updated_by: number;
+  updated_at: Default<Date>;
+}
+
+export type BackupKind = 'backup' | 'restore_check';
+export type BackupReason = 'start' | 'hourly' | 'stop' | 'owner' | 'weekly' | 'command';
+
+/** Each backup and weekly restore test (0006, BAK-1…4). */
+export interface BackupRunsTable {
+  id: Id;
+  kind: BackupKind;
+  reason: BackupReason;
+  started_at: Date;
+  finished_at: Date;
+  ok: boolean;
+  message: Default<string>;
+  snapshot: string | null;
+  details: Default<Record<string, unknown>>;
+}
+
 export interface IdempotencyKeysTable {
   key: Fixed<string>;
   staff_id: Fixed<number>;
@@ -154,4 +178,6 @@ export interface Database {
   idempotency_keys: IdempotencyKeysTable;
   counters: CountersTable;
   photos: PhotosTable;
+  settings: SettingsTable;
+  backup_runs: BackupRunsTable;
 }

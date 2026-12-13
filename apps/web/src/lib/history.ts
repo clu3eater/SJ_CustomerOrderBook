@@ -14,6 +14,11 @@ export function describeHistory(line: HistoryLine, { today, karigarName }: { tod
   switch (line.kind) {
     case 'created': {
       const items = Number(d.items ?? 1);
+      if (d.paperBook) {
+        // Entered before go-live (MIG-1), at the step it had reached in the paper book.
+        const at = line.to && line.to !== 'booked' ? `, at ${step(line.to)}` : '';
+        return `Entered from the paper book${at}`;
+      }
       return items > 1 ? `Order entered, ${items} items` : 'Order entered';
     }
     case 'step':
@@ -40,7 +45,7 @@ export function describeHistory(line: HistoryLine, { today, karigarName }: { tod
     case 'payment': {
       const how = typeof d.method === 'string' ? paymentMethodLabel(d.method as PaymentMethod) : '';
       const what = d.advance ? 'Advance' : Number(d.amount) < 0 ? 'Money back' : 'Payment';
-      return `${what} ${money(d.amount)}${how ? `, ${how}` : ''}`;
+      return `${what} ${money(d.amount)}${how ? `, ${how}` : ''}${d.beforeGoLive ? ', paid before go-live' : ''}`;
     }
     case 'payment_undone':
       return `${Number(d.amount) < 0 ? 'Money back' : 'Payment'} of ${money(d.amount)} undone`;

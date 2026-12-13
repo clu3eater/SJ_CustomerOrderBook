@@ -13,7 +13,7 @@ import { customerRows, orderRows } from './queries';
 export function registerCustomers(app: FastifyInstance, { db, now }: { db: Kysely<Database>; now: () => Date }): void {
   // With ?mobile=: the customers on that number, as the New order screen asks once 10 digits are in
   // (ORD-4). Families share numbers, so there may be more than one (CUS-3).
-  // Without: the latest customers, until search arrives (M4).
+  // Without: the latest customers (the Customers screen; search finds the others).
   app.get<{ Querystring: { mobile?: string } }>('/api/v1/customers', { preHandler: app.requireStaff }, async (request, reply) => {
     if (request.query.mobile === undefined) return { customers: await customerRows(db, sql`true`) };
     const mobile = normaliseMobile(request.query.mobile);
@@ -25,7 +25,7 @@ export function registerCustomers(app: FastifyInstance, { db, now }: { db: Kysel
     const id = Number(request.params.id);
     const [customer] = Number.isInteger(id) ? await customerRows(db, sql`c.id = ${id}`) : [];
     if (!customer) return problem(reply, 404, 'not_found', 'That customer is not in the book.');
-    return { today: businessDate(now()), customer, orders: await orderRows(db, sql`o.customer_id = ${id}`, 500) };
+    return { today: businessDate(now()), customer, orders: await orderRows(db, sql`o.customer_id = ${id}`, { limit: 500 }) };
   });
 
   /** Corrects a spelling, a changed number or the notes. Their orders show the new name. */

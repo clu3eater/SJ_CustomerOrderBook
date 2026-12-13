@@ -327,7 +327,8 @@ function psqlOrThrow(env, db, sql, opts) {
   return r.out;
 }
 
-const pgRunning = () => spawnSync(exe('pg_ctl'), ['status', '-D', CLUSTER], { stdio: 'ignore' }).status === 0;
+// Asks the port, not pg_ctl: pg_ctl can't see a server run by the Windows service's account (Network Service).
+const pgRunning = () => spawnSync(exe('pg_isready'), ['-h', PG.host, '-p', PG.port, '-q'], { stdio: 'ignore' }).status === 0;
 
 function freshDb(env, name) {
   psqlOrThrow(env, 'postgres', `DROP DATABASE IF EXISTS ${name} WITH (FORCE)`, { asAdmin: true });
