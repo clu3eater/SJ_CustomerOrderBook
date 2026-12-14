@@ -34,7 +34,8 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
   return {
     host: env.JCOMS_HOST ?? '127.0.0.1',
     port,
-    version: env.npm_package_version ?? '0.0.0',
+    // The shop package writes JCOMS_VERSION into its settings; npm scripts give the package version.
+    version: env.JCOMS_VERSION ?? env.npm_package_version ?? '0.0.0',
     tlsDir: path(env.JCOMS_TLS_DIR),
     tlsIps: (env.JCOMS_TLS_IPS ?? '')
       .split(',')

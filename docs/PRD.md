@@ -189,7 +189,7 @@ Each would be a small milestone of its own:
 
 - **The shop PC (main computer)** holds all the data and runs the app.
   - It runs **Windows 10 Home** (D14), so nothing may rely on Windows 11 or Pro features.
-  - It's on during shop hours and plugged into the UPS. **The app is started by hand** each morning with the "Start order book" icon on its desktop, not when Windows starts (D31). It stops by itself when Windows shuts down.
+  - It's on during shop hours and plugged into the UPS. **The app is started by hand** each morning with the "Start order book" icon on its desktop, not when Windows starts (D31). It stops by itself when Windows shuts down; the installer switches off Windows' Fast startup so that "Shut down" really stops it (D35).
 - **Devices (D15):** the main PC plus 2 other PCs, which use the app installed from Microsoft Edge; and 1 iPad, which uses it from the home screen. There's no desktop app (D7).
 - **No internet needed to use the app.** The shop PC's internet is used only for remote updates, and the owner approves each remote session (D18, D34). The remote-access tool is still to be chosen (Q19).
 - **If the shop PC is off, or the app hasn't been started on it, the other devices can't use the app.** They show "Can't reach the shop PC" and keep any unsaved entry.
@@ -269,5 +269,6 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D32 | 2026-12-12 | **Item photos are kept in the database,** one per item, shrunk on the iPad to at most 1600 px (about 300 KB) before they are sent. The one backup then holds every photo with its order, and a photo is saved or lost together with its order. About 1 GB a year at 10 photos a day |
 | D33 | 2026-12-13 | **The shop PC stays on Windows 10 Home** (Q18): no upgrade to Windows 11 and no new PC planned. It is enrolled in Microsoft's free Extended Security Updates at Visit 3 (version 22H2), which give security fixes until 12 Oct 2027. After that the owner accepts the risk, or revisits this; moving to a new PC stays a routine job (install, then restore the latest backup) |
 | D34 | 2026-12-13 | **Backups only on the shop PC, no online copy** (replaces D17's three copies). Encrypted, every hour and at stop, with a weekly restore test. The owner accepts that a dead disk, theft or fire would lose the data together with its backups; a USB drive can be added later as a second place with one setting |
+| D35 | 2026-12-14 | **Windows' Fast startup is switched off on the shop PC** (by the installer; uninstall puts it back). With it on, Windows 10's "Shut down" hibernates the services instead of stopping them, so the order book would be running again at the next power-on, against D31, and the copy at stop wouldn't be made. The PC takes a few seconds longer to start. Asked for by the developer |
 
 (D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).

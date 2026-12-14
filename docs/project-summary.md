@@ -50,7 +50,7 @@
 
 - **Your shop PC** (Windows 10 Home) keeps all the data and runs the app.
   - It's on during shop hours and plugged into the UPS.
-  - **Each morning, someone clicks "Start order book"** on its desktop. It doesn't start by itself when the PC is switched on. It stops by itself when the PC shuts down.
+  - **Each morning, someone clicks "Start order book"** on its desktop. It doesn't start by itself when the PC is switched on. It stops by itself when the PC shuts down. (Windows' "Fast startup" is switched off for this, so the PC takes a few seconds longer to start.)
   - It stays on Windows 10. We sign it up for Microsoft's free security updates, which run until 12 October 2027.
 - **Your other 2 PCs** open the app from a desktop icon, and **your iPad** from its home screen.
   - Each is set up once at installation to trust your shop PC, so the connection is private. Nobody has to do it again.

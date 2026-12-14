@@ -18,6 +18,7 @@
     "shop": "npm run build -w @jcoms/web && npm run shop -w @jcoms/server",
     "checks": "node scripts/laptop-checks.mjs",
     "tools": "node scripts/tools.mjs",
+    "package": "node scripts/package.mjs",
     "service": "node scripts/service.mjs",
     "backup": "npm run backup -w @jcoms/server --",
     "test": "npm run test --workspaces --if-present",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

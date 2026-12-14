@@ -29,13 +29,13 @@ prototype/              the clickable demo (index.html; simple order book, earli
                         and the design-system page (design-system.html)
 scripts/db.mjs          development database on the laptop (portable PostgreSQL 18 in data/)
 scripts/laptop-checks.mjs  the M0 checks (`npm run checks`), to repeat on the Windows 10 test machine in M5
-scripts/tools.mjs       WinSW and restic, pinned versions and checksums (`npm run tools`)
+scripts/tools.mjs       WinSW, restic, Node.js and the Visual C++ runtime, pinned versions and checksums (`npm run tools`)
 scripts/service.mjs     PostgreSQL and the server as Windows services (`npm run service`)
 data/                   git-ignored: PostgreSQL binaries, the dev cluster, dev.env, the shop certificates (tls/),
                         tools/ (WinSW, restic), service/ (WinSW settings and logs)
 ```
 
-Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end tests (M2).
+Added later: `scripts/package.mjs` and `scripts/shop/` (the shop PC installer, M5), Playwright end-to-end tests (M2).
 
 ## Commands
 
@@ -51,7 +51,8 @@ Added later: `apps/host-setup/` (shop PC installer, M5), Playwright end-to-end t
 | `npm run shop` | Build the screens and run the app the way the shop PC will: HTTPS on https://localhost:4443 with the shop certificate (made in `data/tls` on first start) |
 | `npm run checks` | The laptop checks: certificate, Edge install, live updates through a forced stop, power cut while saving, backup → restore. Needs `npm run db:start`. `-- edge` or `-- database` runs one part; `-- trust` / `-- untrust` adds or removes the shop certificate on this PC |
 
-| `npm run tools` | Download WinSW and restic into `data/tools`, checked against their published checksums |
+| `npm run tools` | Download WinSW, restic, the shop's Node.js and Microsoft's Visual C++ runtime installer into `data/tools`, checked against their published checksums |
+| `npm run package` | Make the shop PC's install package `dist/shop/JCOMS-<date>-<commit>.zip` (about 100 MB): the bundled server, the screens, PostgreSQL, Node.js, WinSW, restic and the installer in `scripts/shop/`. Needs `db:setup` and `tools` first |
 | `npm run service -- plan` | What installing the Windows services would do. `install`, `test` and `uninstall` need an administrator terminal; `start`, `stop` and `status` don't. The services never start with Windows (D31) |
 
 Run the two `dev` commands in two terminals.
@@ -155,8 +156,21 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] `npm run backup -- init | now | check | list | restore`: `init` makes the repository and prints the password to write down (BAK-5); `restore` puts a copy into an **empty** database only, and the certificates back if the PC has none, for moving to a new PC
 - [x] Tried on the laptop, 13 Dec 2026: set up, a copy of the development database, the restore test matched, and a restore into an empty spare database brought back the same 8 orders and 14 payments and the certificates; a second restore into the now-full database was refused
 - [ ] The copy at stop when **Windows shuts down**: WinSW passes on the stop, but Windows gives services only a few seconds then. Check on the Windows 10 VM; the hourly copies are the main guarantee
-- [ ] The weekly restore test and the hourly copies running under the service's Network Service account (VM, then Visit 3)
-- [ ] Shop PC installer, the "Start order book" icon and safe updates, tested on a Windows 10 Home VM
+- [x] Copies under the service's own Network Service account: the copy at start ran on the VM, 14 Dec 2026 (the owner's Settings showed "Backups OK, last copy Mon 14 Dec, 09:51")
+- [ ] The weekly restore test under Network Service (Visit 3, or leave the VM running a week)
+- [x] Windows 10 Home test machine `SHOP` in VirtualBox 7.2.22 on the laptop (disk on D:), 13 Dec 2026. VirtualBox only runs at normal speed with the laptop's own hypervisor off, so for these tests **Memory integrity is switched off**, virtualization-based security is off (`EnableVirtualizationBasedSecurity` = 0 under `HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard`, was 1) and `bcdedit /set hypervisorlaunchtype off` is set
+- [ ] **After the VM tests:** switch Memory integrity back on (Windows Security → Device security → Core isolation), and in an administrator terminal run `bcdedit /set hypervisorlaunchtype auto` and `reg add "HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard" /v EnableVirtualizationBasedSecurity /t REG_DWORD /d 1 /f`, then restart the laptop
+- [x] Shop PC installer (`npm run package`, `scripts/shop/`), tested on the Windows 10 Home 22H2 VM, 14 Dec 2026: "Install order book.cmd" asked for administrator rights once and set everything up. Then, as an ordinary user without administrator rights:
+  - both services under Network Service, started by hand, the server depending on the database; the database on 127.0.0.1:5433 only, the order book on port 443;
+  - the shop certificate trusted by Windows (checked without skipping verification), the data folder closed to the user;
+  - the user stopped both services; the desktop icon "Start order book" started them again and opened Edge at https://localhost with the padlock, and the owner set-up worked.
+- [x] Found by the VM test: PostgreSQL's programs need Microsoft's Visual C++ runtime (`vcruntime140.dll`, `vcruntime140_1.dll`, `msvcp140.dll`), which a fresh Windows 10 lacks, so initdb couldn't start. The package now carries Microsoft's signed installer (14.44, pinned in `npm run tools`) and the installer runs it silently first
+- [x] **Fast startup** (on by default in Windows 10) makes "Shut down" hibernate the services instead of stopping them, so the order book would be running again at the next power-on (against D31). Decided 14 Dec 2026 (D35): the installer switches it off and remembers the setting; uninstall puts it back. The VM can't hibernate, so check at Visit 3 that a Shut down and power-on leaves the order book stopped
+- [x] Safe updates (`scripts/shop/update.mjs`), 14 Dec 2026: the new package's "Install order book.cmd" updates a PC that already has the order book. A backup copy first (by the installed version, its id kept); both services stopped; the old program moved aside to `C:\Program Files\JCOMS.previous`; the new one copied in; the tables updated (one transaction); the order book started and checked to answer with the new version. Anything failing after the move puts the old program back, and the database too from that copy if the tables had changed
+- [x] Tested on the VM, 14 Dec 2026, with `--test-fail copied | migrated | started` (fails on purpose at that point): all three rolled back by themselves, the old version answering with the owner's account intact, the second one also putting the database back from its copy; then the real update ran in about 30 s. Test builds now carry the build time in their version (`…-changed-1013`), so an update can tell them apart
+- [x] Uninstall and a fresh install on the VM, 14 Dec 2026: uninstall removed both services, the firewall rule, the icon, the certificate's trust and the program, kept the data and put Fast startup back on; installing again over the kept data was refused; uninstall with `--delete-data` removed the data; a fresh install then ran with √ marks and a straight password box. The Visual C++ runtime is skipped when Windows already has that version or a newer one
+- [x] Found by the VM test: an update whose new version never started (the VM was slow then; Windows recorded no reason). The roll-back worked for real. Starting a service is now checked and retried: the database first, until Windows says it runs, then the order book; a refusal shows Windows' reason. The desktop icon starts them the same way
+- [x] The update test again with that change, 14 Dec 2026: two roll-backs on purpose and the real update passed, the test owner intact each time. In the third run the VM froze for minutes (VirtualBox's log: "VT-x is not available", so it ran in its slow fallback mode the whole time); the new database had started, but the wait ran out, and the update rolled back safely. Every wait now looks once more before it gives up, as a frozen PC's clock jumps past the deadline
 
 ## Work at the shop
 
