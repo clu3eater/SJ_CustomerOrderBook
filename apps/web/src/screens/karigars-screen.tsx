@@ -73,7 +73,7 @@ export function KarigarsScreen({ isOwner }: { isOwner: boolean }) {
               {karigars.data?.map((k) => (
                 <Tr key={k.id}>
                   <Td>
-                    <a href={`#karigars/${k.id}`} className="font-semibold text-ink underline underline-offset-2 hover:text-brand">
+                    <a href={`#karigars/${k.id}`} className="font-semibold text-ink underline underline-offset-2 hover:text-brand-ink">
                       {k.name}
                     </a>
                   </Td>

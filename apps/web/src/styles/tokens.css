@@ -1,5 +1,5 @@
 /*
- * JCOMS design tokens: docs/DESIGN_SYSTEM.md §2. The only file where colours are typed.
+ * JCOMS design tokens: docs/DESIGN_SYSTEM.md §2 (D36: a maroon binding, soft cards). The only file where colours are typed.
  * Each colour is light-dark(light, dark). The theme follows the device unless
  * <html data-theme="light|dark"> overrides it (the theme menu sets it, per device).
  * tokens.test.ts checks every text pair for 4.5:1 and every mark for 3:1.
@@ -7,40 +7,53 @@
 :root {
   color-scheme: light dark;
 
-  --page: light-dark(#F8F4ED, #171413);
-  --surface: light-dark(#FDFBF7, #1F1B1A);
-  --surface-2: light-dark(#EFE8DF, #2A2523);
-  --rule: light-dark(#DDD3CA, #3A3431);
-  --field-border: light-dark(#8E847C, #7D736C);
-  --ink: light-dark(#292522, #F3EEE6);
-  --ink-2: light-dark(#625A54, #B3A99F);
-  --brand: light-dark(#542C36, #9C5466);
-  --brand-hover: light-dark(#45232C, #8A4657);
-  --on-brand: light-dark(#FDFBF7, #FFFFFF);
-  --sidebar: light-dark(#542C36, #2B161C);
-  --sidebar-current: light-dark(#45232C, #3D2028);
-  --sidebar-ink: light-dark(#F8F4ED, #F3EEE6);
-  --sidebar-ink-2: light-dark(#CDB9BE, #C2AEB3);
-  --gold: light-dark(#AD9363, #C9AF7E);
-  --gold-ink: light-dark(#7A6438, #D4BC8E);
-  --success: light-dark(#2F5E45, #8CC7A3);
-  --on-success: light-dark(#FDFBF7, #171413);
+  /* stone greys: the page, white cards on it, a lighter grey inside cards */
+  --page: light-dark(#EDEDEA, #121111);
+  --surface: light-dark(#FFFFFF, #1C1B1B);
+  --surface-2: light-dark(#F5F5F3, #262424);
+  --rule: light-dark(#E2E1DD, #353232);
+  --field-border: light-dark(#878480, #85807E);
+  --ink: light-dark(#1A1918, #F2F0EE);
+  --ink-2: light-dark(#5C5956, #B4AEAB);
+  /* the binding: the menu down the left (the top bar below 1000 px), deep maroon like a
+     bahi-khata's cloth cover. Its text, a quieter text, and the hover and current-item shade. */
+  --binding: light-dark(#5E0B10, #3B1115);
+  --binding-hi: light-dark(#741219, #571A1F);
+  --on-binding: light-dark(#FBF3F2, #F6ECEB);
+  --binding-ink-2: light-dark(#DDBDBB, #D1B2AF);
+  /* maroon: buttons and the one figure that matters most */
+  --brand: light-dark(#800000, #B2463D);
+  --brand-hover: light-dark(#660000, #963830);
+  --on-brand: light-dark(#FFFFFF, #FFFFFF);
+  /* maroon as text, on the page, cards and the maroon tint */
+  --brand-ink: light-dark(#800000, #F2A097);
+  /* a lighter red-brown for marks: bars, finished steps */
+  --mark: light-dark(#B5524A, #D9776C);
+  --success: light-dark(#2D6A3E, #8CC7A3);
+  --on-success: light-dark(#FFFFFF, #141112);
   --warning: light-dark(#8A5A0B, #E2B15C);
   --danger: light-dark(#B3261E, #F2877A);
-  /* the focus ring and the current step: oxblood in light, gold in dark */
-  --focus: light-dark(#542C36, #C9AF7E);
-  --step-current: light-dark(#542C36, #C9AF7E);
+  /* the focus ring and the current step */
+  --focus: light-dark(#800000, #F2A097);
+  --step-current: light-dark(#800000, #D9776C);
+  /* what shadows are made of (menus and dialogs only) */
+  --shade: light-dark(#1A1918, #000000);
 
   /* tints, mixed from the tokens above */
-  --scrim: color-mix(in srgb, var(--ink) 40%, transparent);
+  --scrim: color-mix(in srgb, var(--shade) 40%, transparent);
+  --brand-tint: color-mix(in srgb, var(--brand) 10%, var(--surface));
+  --success-tint: color-mix(in srgb, var(--success) 12%, var(--surface));
   --warning-tint: color-mix(in srgb, var(--warning) 12%, var(--surface));
   --danger-tint: color-mix(in srgb, var(--danger) 10%, var(--surface));
+
+  /* shadows: menus and dialogs only; cards are white on the grey page, with no edge */
+  --menu-shadow: 0 2px 6px color-mix(in srgb, var(--shade) 8%, transparent), 0 12px 32px color-mix(in srgb, var(--shade) 14%, transparent);
 
   /* sizes: 40 px controls with a mouse, 44 px on touch; big buttons 52 px */
   --control-h: 40px;
   --control-big-h: 52px;
   --field-h: 44px;
-  --sidebar-w: 232px;
+  --sidebar-w: 256px;
 
   /* layers */
   --z-sticky: 10;

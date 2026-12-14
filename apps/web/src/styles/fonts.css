@@ -1,3 +1,4 @@
-/* Inter, stored in the app (no internet at the shop). The opsz file carries the
-   weight and optical-size axes, so 32 px titles get Inter Display's shapes. */
-@import '@fontsource-variable/inter/opsz.css';
+/* Bricolage Grotesque, stored in the app (no internet at the shop). The opsz file carries the
+   weight and optical-size axes: 15 px text gets the calm text shapes, 34 px titles the display ones.
+   Its latin-ext part holds the ₹ sign. */
+@import '@fontsource-variable/bricolage-grotesque/opsz.css';

@@ -41,7 +41,7 @@ export const backupPaths = (s: Pick<BackupSettings, 'dir'>) => ({
 export const isSetUp = (s: BackupSettings) => existsSync(join(backupPaths(s).repo, 'config')) && existsSync(backupPaths(s).password);
 
 /** The tables that hold the shop's records, counted in each backup and checked after a restore. */
-const TABLES = ['staff', 'customers', 'karigars', 'orders', 'order_items', 'payments', 'order_history', 'photos', 'settings'] as const;
+const TABLES = ['staff', 'customers', 'karigars', 'orders', 'order_items', 'payments', 'order_history', 'photos', 'settings', 'metals', 'metal_rates'] as const;
 export type Census = Record<(typeof TABLES)[number], number> & { paymentsTotal: string };
 
 /** What a backup holds, saved beside the dump (`manifest.json`). */

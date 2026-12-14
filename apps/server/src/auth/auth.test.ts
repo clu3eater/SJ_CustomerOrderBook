@@ -6,6 +6,7 @@ import { PIN_TRIES } from '@jcoms/domain';
 import { buildApp } from '../app';
 import type { Database } from '../db/schema';
 import { freshTestDb, testDatabaseUrl } from '../db/test-db';
+import { resetOwnerPin } from './owner-pin';
 import { hashPin, verifyPin } from './pins';
 import { COOKIE, hashToken } from './sessions';
 
@@ -72,6 +73,11 @@ describe.skipIf(!url)('signing in, switching staff and the staff list (AUTH-1…
     expect((await call('GET', '/api/v1/sign-in')).body).toMatchObject({ needsSetup: true, canSetUpHere: false });
     const fromIpad = await call('POST', '/api/v1/setup', { body: { name: 'Owner', pin: '1111' } });
     expect(fromIpad.status).toBe(403);
+  });
+
+  it('a PIN reset before anyone is set up changes nothing', async () => {
+    expect(await resetOwnerPin(db, '1234', clock)).toBeUndefined();
+    expect(await db.selectFrom('staff').select('id').execute()).toEqual([]);
   });
 
   it('the first person becomes the owner and is signed in', async () => {
@@ -182,6 +188,21 @@ describe.skipIf(!url)('signing in, switching staff and the staff list (AUTH-1…
     expect((await call('DELETE', `/api/v1/staff/${ids.Owner}`, { cookie: owner })).status).toBe(409);
     // A new Kiran can be added later: only active names must differ.
     expect((await call('POST', '/api/v1/staff', { cookie: owner, body: { name: 'Kiran', pin: '3333' } })).status).toBe(201);
+  });
+
+  it('a forgotten owner PIN: the reset unlocks the owner and signs them out everywhere, nobody else (AUTH-4)', async () => {
+    const { cookie: ownerHere } = await signIn('Owner', '1111');
+    const { cookie: ashaHere } = await signIn('Asha', '2222');
+    for (let i = 0; i < PIN_TRIES; i++) await signIn('Owner', '0000');
+    expect((await signIn('Owner', '1111')).status).toBe(423);
+
+    expect(await resetOwnerPin(db, '4321', clock)).toBe('Owner');
+    for (const cookie of [owner, ownerHere]) expect((await call('GET', '/api/v1/me', { cookie })).status).toBe(401);
+    expect((await call('GET', '/api/v1/me', { cookie: ashaHere })).body.staff.name).toBe('Asha');
+    expect((await signIn('Owner', '1111')).status).toBe(401);
+    const back = await signIn('Owner', '4321');
+    expect(back.status).toBe(200);
+    owner = back.cookie!;
   });
 
   it('refuses a save sent from another website', async () => {

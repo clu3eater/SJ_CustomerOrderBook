@@ -48,7 +48,8 @@ function useTypedText<T>(value: T | null, show: (v: T) => string, read: (text: s
 
 const rupeesText = (p: Paise) => formatINR(p).replace('₹', '');
 
-export function MoneyInput({ label, value, onValueChange, hint, error, required, placeholder, className }: TypedInputProps<Paise>) {
+/** `suffix`: what the amount is for, at the end of the field ("/10 g" beside a rate). */
+export function MoneyInput({ label, value, onValueChange, hint, error, required, placeholder, className, suffix }: TypedInputProps<Paise> & { suffix?: ReactNode }) {
   const t = useTypedText(value, rupeesText, parseRupees);
   return (
     <Field
@@ -62,6 +63,7 @@ export function MoneyInput({ label, value, onValueChange, hint, error, required,
         <Input
           {...control}
           prefix="₹"
+          suffix={suffix}
           align="end"
           inputMode="decimal"
           autoComplete="off"

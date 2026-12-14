@@ -76,7 +76,7 @@ export function PhotoThumb({ id, label, size = 'size-16' }: { id: number; label:
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${size} shrink-0 border border-rule bg-surface-2`} aria-label={`Show the photo of ${label}`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${size} shrink-0 overflow-hidden rounded-control border border-rule bg-surface-2`} aria-label={`Show the photo of ${label}`}>
         <img src={photoUrl(id)} alt="" className="size-full object-cover" />
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

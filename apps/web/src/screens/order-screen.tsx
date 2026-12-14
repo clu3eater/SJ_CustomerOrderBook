@@ -1,16 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { businessDate, formatMobile, isOverdue, METALS, STATUS_LABEL, type OrderStatus, type Step, type StepInput } from '@jcoms/domain';
+import { businessDate, formatMobile, isOverdue, rateUnitLabel, STATUS_LABEL, type OrderStatus, type Step, type StepInput } from '@jcoms/domain';
 import { ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleX, ClockAlert, Info, PackageCheck, Phone, RotateCcw, Send, Undo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmptyState, Note, PageHeader, Section } from '@/components/jcoms/layout';
-import { Weight } from '@/components/jcoms/money';
+import { Money, Weight } from '@/components/jcoms/money';
 import { PhotoThumb } from '@/components/jcoms/photo-picker';
 import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
 import { Button } from '@/components/ui/button';
 import { Confirm } from '@/components/ui/confirm';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
+import { ComboField } from '@/components/ui/combo-field';
 import { Field } from '@/components/ui/field';
-import { Select } from '@/components/ui/select';
 import { toast } from '@/components/ui/toaster';
 import { api, ApiError } from '@/lib/api';
 import { dateTime, shortDate } from '@/lib/format';
@@ -20,7 +20,6 @@ import { useSaveKey } from '@/lib/save-key';
 import type { Staff } from '@/lib/session';
 import { HandOverForm, MoneySection } from './order-money';
 
-const metalLabel = (id: string) => METALS.find((m) => m.id === id)?.label ?? id;
 
 /** The order page (STA-1…6): the step bar and its buttons, items, money, details and history. */
 export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Staff; offline: boolean }) {
@@ -32,7 +31,7 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
     return (
       <>
         <BackToOrders />
-        <PageHeader title={`Order ${orderNo}`} />
+        <PageHeader title="Order" />
         <EmptyState>{query.error.message}</EmptyState>
       </>
     );
@@ -52,29 +51,29 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
             {order.customer.name} <StepChip status={order.status} />
             <LateFlag status={order.status} deliveryDate={order.deliveryDate} today={today} />
             {order.urgent && order.status !== 'delivered' && order.status !== 'cancelled' && (
-              <span className="text-small font-semibold text-brand">Urgent</span>
+              <span className="inline-flex h-6 items-center rounded-full bg-brand px-2.5 text-small font-semibold text-on-brand">Urgent</span>
             )}
           </>
         }
         sub={
           <>
             Order <b className="text-ink tabular-nums">{order.orderNo}</b> · {items} ·{' '}
-            <a href={`#customers/${order.customer.id}`} className="text-ink underline underline-offset-2 hover:text-brand">
+            <a href={`#customers/${order.customer.id}`} className="text-ink underline underline-offset-2 hover:text-brand-ink">
               Customer page
             </a>
           </>
         }
       />
-      <div className="grid items-start gap-7 pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid gap-7">
+      <div className="grid items-start gap-5 pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid gap-5">
           <StepSection order={order} today={today} isOwner={isOwner} offline={offline} karigarName={karigarName} />
           <Section title="Items">
             <ul>
               {order.items.map((item) => (
                 <li key={item.id} className="flex items-start gap-3 border-b border-rule py-2.5 last:border-b-0">
-                  {item.photoId !== null && <PhotoThumb id={item.photoId} label={`${item.category}, order ${order.orderNo}`} />}
+                  {item.photoId !== null && <PhotoThumb id={item.photoId} label={`${item.category}, ${order.customer.name}`} />}
                   <span>
-                    <b>{item.category}</b> · {metalLabel(item.metal)}
+                    <b>{item.category}</b> · {item.metalName}
                     {item.weightMg !== null && (
                       <>
                         {' · '}
@@ -82,6 +81,11 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
                       </>
                     )}
                     {item.size && ` · size ${item.size}`}
+                    {item.rate !== null && item.rateUnit !== null && (
+                      <span className="block text-small text-ink-2">
+                        Booked at <Money value={item.rate} /> {rateUnitLabel(item.rateUnit)}
+                      </span>
+                    )}
                     {item.notes && <span className="block text-small text-ink-2">{item.notes}</span>}
                   </span>
                 </li>
@@ -101,13 +105,13 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
             </ol>
           </Section>
         </div>
-        <div className="grid gap-7 max-pc:row-start-1">
+        <div className="grid gap-5 max-pc:row-start-1">
           <MoneySection order={order} today={today} isOwner={isOwner} offline={offline} />
           <Section
             title="Details"
             action={
               (!closed || isOwner) && (
-                <a href={`#orders/${order.orderNo}/edit`} className="text-ink underline underline-offset-2 hover:text-brand">
+                <a href={`#orders/${order.orderNo}/edit`} className="text-ink underline underline-offset-2 hover:text-brand-ink">
                   Edit details
                 </a>
               )
@@ -182,12 +186,12 @@ function StepSection({
   const { status } = order;
 
   const tap = useMutation({
-    mutationFn: ({ action, karigarId = null }: { action: Action; karigarId?: number | null }) =>
-      api<{ status: OrderStatus }>('POST', `/orders/${order.orderNo}/step`, { action, from: status, karigarId }, { saveKey: saveKey.key }),
+    mutationFn: ({ action, karigarId = null, newKarigar = '' }: { action: Action } & Partial<KarigarPick>) =>
+      api<{ status: OrderStatus }>('POST', `/orders/${order.orderNo}/step`, { action, from: status, karigarId, newKarigar }, { saveKey: saveKey.key }),
     onSuccess: ({ status: now }) => {
       saveKey.renew();
       setAsking(null);
-      toast(`Order ${order.orderNo}: ${STATUS_LABEL[now]}.`);
+      toast(`${order.customer.name}: ${STATUS_LABEL[now]}.`);
       void queryClient.invalidateQueries({ queryKey: orderKeys.one(order.orderNo) });
     },
     onError: (error) => {
@@ -198,7 +202,7 @@ function StepSection({
     },
   });
   const busy = tap.isPending;
-  const run = (action: Action, karigarId?: number | null) => tap.mutate({ action, karigarId });
+  const run = (action: Action, karigar?: KarigarPick) => tap.mutate({ action, ...karigar });
 
   const atStep: Step | null = status === 'on_hold' || status === 'cancelled' ? order.previousStep : status;
   const canBack = (status === 'with_karigar' || status === 'ready' || (status === 'delivered' && isOwner)) && !offline;
@@ -247,7 +251,7 @@ function StepSection({
   }
 
   return (
-    <section aria-label="Step" className="grid gap-4 border-t-2 border-ink pt-3">
+    <section aria-label="Step" className="grid gap-5 rounded-card bg-surface p-4 tablet:p-5">
       <StepBar state={{ status, previousStep: order.previousStep }} notes={stepNotes(order, today, karigarName)} />
       <NextNote order={order} today={today} atStep={atStep} />
       {asking === 'hand_over' && status === 'ready' ? (
@@ -277,7 +281,7 @@ function StepSection({
         </div>
       )}
 
-      <PickKarigar open={asking === 'karigar'} onClose={() => setAsking(null)} busy={busy} onPick={(id) => run('advance', id)} />
+      <PickKarigar open={asking === 'karigar'} onClose={() => setAsking(null)} busy={busy} onPick={(karigar) => run('advance', karigar)} />
       <Confirm
         open={asking === 'cancel'}
         onOpenChange={(open) => !open && setAsking(null)}
@@ -340,43 +344,45 @@ function NextNote({ order, today, atStep }: { order: Order; today: string; atSte
   return null;
 }
 
-/** Moving to With karigar asks which karigar when none is set (STA-2). */
-function PickKarigar({ open, onClose, busy, onPick }: { open: boolean; onClose: () => void; busy: boolean; onPick: (id: number) => void }) {
+/** A karigar from the list, or a new name that the save adds to the list (D38). */
+type KarigarPick = { karigarId: number | null; newKarigar: string };
+
+/** Moving to With karigar asks which karigar when none is set (STA-2): one from the list, or a new name (D38). */
+function PickKarigar({ open, onClose, busy, onPick }: { open: boolean; onClose: () => void; busy: boolean; onPick: (karigar: KarigarPick) => void }) {
   const karigars = useKarigars();
-  const [picked, setPicked] = useState<number | null>(null);
+  const [picked, setPicked] = useState('');
   const list = karigars.data ?? [];
+  const names = list.map((k) => k.name);
+  const known = list.find((k) => k.name === picked);
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
+      {/* The list drops down over the dialog's edge rather than scrolling inside it. */}
+      <DialogContent className="overflow-visible">
         <DialogTitle>Send to which karigar?</DialogTitle>
-        {list.length === 0 ? (
-          <DialogDescription>There are no karigars on the list yet. The owner adds them under Karigars.</DialogDescription>
-        ) : (
-          <>
-            <DialogDescription>The order moves to With karigar.</DialogDescription>
-            <Field label="Karigar" required>
-              {(c) => (
-                <Select {...c} value={picked ?? ''} onChange={(e) => setPicked(e.target.value ? Number(e.target.value) : null)}>
-                  <option value="" disabled>
-                    Pick…
-                  </option>
-                  {list.map((k) => (
-                    <option key={k.id} value={k.id}>
-                      {k.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </>
-        )}
-        <DialogFooter>
-          {list.length > 0 && (
-            <Button variant="primary" busy={busy} disabled={picked === null} onClick={() => picked !== null && onPick(picked)}>
-              <Send aria-hidden strokeWidth={1.5} />
-              Send
-            </Button>
+        <DialogDescription>The order moves to With karigar.</DialogDescription>
+        <Field label="Karigar" hint={picked !== '' && !known ? 'New karigar: added to the list when you send.' : undefined} required>
+          {({ id: _, ...c }) => (
+            <ComboField
+              {...c}
+              label="Karigar"
+              value={picked}
+              names={names}
+              onChange={setPicked}
+              addLabel={(name) => `Add karigar “${name}”`}
+              placeholder={names.length ? 'Pick or type a name…' : 'Type a name…'}
+            />
           )}
+        </Field>
+        <DialogFooter>
+          <Button
+            variant="primary"
+            busy={busy}
+            disabled={picked === ''}
+            onClick={() => picked !== '' && onPick(known ? { karigarId: known.id, newKarigar: '' } : { karigarId: null, newKarigar: picked })}
+          >
+            <Send aria-hidden strokeWidth={1.5} />
+            Send
+          </Button>
           <Button onClick={onClose}>Not yet</Button>
         </DialogFooter>
       </DialogContent>

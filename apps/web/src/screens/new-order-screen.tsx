@@ -28,6 +28,7 @@ const blank = (mobile = ''): OrderFormValues => ({
   deliveryDate: '',
   urgent: false,
   karigarId: null,
+  newKarigar: '',
   notes: '',
   estimate: 0,
   advance: 0,
@@ -59,7 +60,7 @@ export function NewOrderScreen({
   });
   const saveKey = useSaveKey();
   const { isSubmitting, errors } = form.formState;
-  // Before go-live the owner switches this on to enter the paper book (MIG-1).
+  // Before go-live the owner switches this on to enter the old orders (MIG-1).
   const paperBook = useSettings().data?.paperBook ?? false;
   useEffect(() => {
     form.setValue('paperBook', paperBook);
@@ -70,7 +71,7 @@ export function NewOrderScreen({
     try {
       const { order } = await api<{ order: { id: number; orderNo: number } }>('POST', '/orders', input, { saveKey: saveKey.key });
       saveKey.renew();
-      toast(paperBook ? `Order ${order.orderNo} saved. Write ${order.orderNo} in the paper book.` : `Order ${order.orderNo} saved. Write ${order.orderNo} on the slip.`);
+      toast(paperBook ? `Order ${order.orderNo} saved. Write ${order.orderNo} next to the old order in the paper book.` : `Order ${order.orderNo} saved. Write ${order.orderNo} on the slip.`);
       window.location.hash = `#orders/${order.orderNo}`;
     } catch (error) {
       showSaveError(form, error);
@@ -80,7 +81,7 @@ export function NewOrderScreen({
   return (
     <FormProvider {...form}>
       <PhotoSending>
-        <form onSubmit={onSubmit} noValidate className="grid gap-7">
+        <form onSubmit={onSubmit} noValidate className="grid gap-5">
           <a href="#orders" className="-mb-4 inline-flex items-center gap-1 justify-self-start text-ink-2 hover:text-ink">
             <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.5} />
             Back without saving
@@ -88,22 +89,22 @@ export function NewOrderScreen({
           <PageHeader title="New order" sub="Copy it from the slip you've just written. Only the mobile, name, what it is and the delivery date are needed." />
           {paperBook && (
             <Note icon={BookOpen} tone="warning">
-              <b>Entering the paper book.</b> Copy an open order from the paper book, pick the step it's at now, and type the advance
-              already paid. The owner switches this off at go-live.
+              <b>Entering old orders.</b> Copy an order that's already open, pick the step it's at now, and type the advance already
+              paid. The owner switches this off at go-live.
             </Note>
           )}
-          <div className="grid items-start gap-7 pc:grid-cols-2">
-            <div className="grid gap-7">
+          <div className="grid items-start gap-5 pc:grid-cols-2">
+            <div className="grid gap-5">
               <CustomerFields prefer={forCustomer?.customerId} />
-              <ItemsFields />
+              <ItemsFields autoRate={!paperBook} />
             </div>
-            <div className="grid gap-7">
+            <div className="grid gap-5">
               {paperBook && <StepNowField />}
               <DeliveryFields today={today} />
               <MoneyFields paperBook={paperBook} />
             </div>
           </div>
-          <div className="grid gap-3 border-t-2 border-ink pt-4">
+          <div className="grid gap-3 rounded-card bg-surface p-4 tablet:p-5">
             {errors.root && <p className="text-danger">{errors.root.message}</p>}
             {offline && <p className="text-danger">Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</p>}
             <div className="flex flex-wrap items-center gap-2.5">
@@ -218,18 +219,18 @@ function Known({ customer }: { customer: CustomerMatch }) {
 
 function QuietButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="text-ink underline underline-offset-2 hover:text-brand">
+    <button type="button" onClick={onClick} className="text-ink underline underline-offset-2 hover:text-brand-ink">
       {children}
     </button>
   );
 }
 
-/** Where an order from the paper book has got to (MIG-1). With karigar needs the karigar, just below. */
+/** Where an old order has got to (MIG-1). With karigar needs the karigar, just below. */
 function StepNowField() {
   const { control, formState } = useFormContext<OrderFormValues>();
   const id = useId();
   return (
-    <Section title="Step now" hint="From the paper book">
+    <Section title="Step now" hint="Old order">
       <div className="flex flex-col gap-1.5">
         <span id={id} className="sr-only">
           Step now

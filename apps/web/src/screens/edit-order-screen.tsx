@@ -25,10 +25,11 @@ const valuesOf = (order: Order): OrderFormValues => ({
   customerId: order.customer.id,
   mobile: order.customer.mobile,
   name: order.customer.name,
-  items: order.items.map(({ id, category, metal, weightMg, size, notes, photoId }) => ({ id, category, metal, weightMg, size, notes, photoId })),
+  items: order.items.map(({ id, category, metal, weightMg, size, notes, photoId, rate, rateUnit }) => ({ id, category, metal, weightMg, size, notes, photoId, rate, rateUnit })),
   deliveryDate: order.deliveryDate,
   urgent: order.urgent,
   karigarId: order.karigar?.id ?? null,
+  newKarigar: '',
   notes: order.notes,
   estimate: order.estimate,
   // Shown, and sent, only once the order has one; otherwise the server leaves it alone.
@@ -64,15 +65,15 @@ function EditForm({ order, today, offline }: { order: Order; today: string; offl
   return (
     <FormProvider {...form}>
       <PhotoSending>
-        <form onSubmit={onSubmit} noValidate className="grid gap-7">
+        <form onSubmit={onSubmit} noValidate className="grid gap-5">
           <a href={back} className="-mb-4 inline-flex items-center gap-1 justify-self-start text-ink-2 hover:text-ink">
             <ChevronLeft aria-hidden className="size-[18px]" strokeWidth={1.5} />
             Back without saving
           </a>
-          <PageHeader title={`Edit order ${order.orderNo}`} sub={`${order.customer.name}. Payments are changed under Money, not here.`} />
-          <div className="grid items-start gap-7 pc:grid-cols-2">
+          <PageHeader title="Edit details" sub={`${order.customer.name}. Payments are changed under Money, not here.`} />
+          <div className="grid items-start gap-5 pc:grid-cols-2">
             <ItemsFields />
-            <div className="grid gap-7">
+            <div className="grid gap-5">
               <DeliveryFields today={today} current={order.karigar} />
               <Section title="Money">
                 <div className="grid gap-4 tablet:grid-cols-2">
@@ -82,7 +83,7 @@ function EditForm({ order, today, offline }: { order: Order; today: string; offl
               </Section>
             </div>
           </div>
-          <div className="grid gap-3 border-t-2 border-ink pt-4">
+          <div className="grid gap-3 rounded-card bg-surface p-4 tablet:p-5">
             {errors.root && <p className="text-danger">{errors.root.message}</p>}
             {offline && <p className="text-danger">Can't reach the shop PC. Saving is paused until it's back. Nothing you've typed is lost.</p>}
             <div className="flex flex-wrap items-center gap-2.5">

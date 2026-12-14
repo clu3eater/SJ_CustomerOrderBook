@@ -6,6 +6,8 @@ import * as karigarNames from './migrations/0003-karigar-names';
 import * as photos from './migrations/0004-photos';
 import * as settings from './migrations/0005-settings';
 import * as backupRuns from './migrations/0006-backup-runs';
+import * as itemNames from './migrations/0007-item-names';
+import * as metalsRates from './migrations/0008-metals-rates';
 
 /**
  * Every migration, in order. Listed here rather than read from a folder so the
@@ -18,6 +20,8 @@ const migrations: Record<string, Migration> = {
   '0004-photos': photos,
   '0005-settings': settings,
   '0006-backup-runs': backupRuns,
+  '0007-item-names': itemNames,
+  '0008-metals-rates': metalsRates,
 };
 
 /** Brings the database up to date. Each migration runs in its own transaction. */

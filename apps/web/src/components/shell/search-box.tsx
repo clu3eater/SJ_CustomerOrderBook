@@ -12,10 +12,10 @@ const groupClass = cn(
   '[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1',
   '[&_[cmdk-group-heading]]:text-label [&_[cmdk-group-heading]]:text-ink-2',
 );
-const itemClass = 'flex cursor-pointer items-center justify-between gap-4 px-3 py-2 data-[selected=true]:bg-surface-2';
+const itemClass = 'flex cursor-pointer items-center justify-between gap-4 rounded-control px-3 py-2 data-[selected=true]:bg-surface-2';
 
 /**
- * The one search box (SRCH-1, Command in docs/DESIGN_SYSTEM.md §9), in the top bar of every screen.
+ * The one search box (SRCH-1, Command in docs/DESIGN_SYSTEM.md §9): in the menu on a PC, the top bar below that.
  * An order number, part of a mobile or part of a name; results drop down under it. Arrow keys move,
  * Enter opens, Esc clears. "/" jumps to it from anywhere that isn't a text field.
  */
@@ -71,8 +71,8 @@ export function SearchBox({ className }: { className?: string }) {
         }
       }}
     >
-      <div className="flex h-(--control-h) items-center gap-2 border border-field bg-surface px-3 focus-within:outline-2 focus-within:outline-offset-[-1px] focus-within:outline-ink">
-        <Search aria-hidden className="size-[18px] shrink-0 text-ink-2" strokeWidth={1.5} />
+      <div className="flex h-(--control-h) items-center gap-2 rounded-control bg-on-binding/12 px-3 text-on-binding focus-within:bg-surface focus-within:text-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-on-binding">
+        <Search aria-hidden className="size-[18px] shrink-0 opacity-80" strokeWidth={1.75} />
         <Command.Input
           ref={input}
           value={text}
@@ -82,10 +82,10 @@ export function SearchBox({ className }: { className?: string }) {
           }}
           onFocus={() => setOpen(true)}
           onBlur={() => setOpen(false)}
-          placeholder="Search name, mobile or order no."
-          className="h-full min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-2"
+          placeholder="Search"
+          className="h-full min-w-0 flex-1 bg-transparent text-current outline-none placeholder:text-current placeholder:opacity-80"
         />
-        <kbd aria-hidden className="hidden border border-rule px-1.5 font-sans text-small text-ink-2 pc:inline">
+        <kbd aria-hidden className="hidden rounded-[6px] border border-current/30 px-1.5 font-sans text-small opacity-80 pc:inline">
           /
         </kbd>
       </div>
@@ -93,7 +93,7 @@ export function SearchBox({ className }: { className?: string }) {
         <Command.List
           // Keeps the focus in the box while a result is tapped, so the tap lands.
           onMouseDown={(e) => e.preventDefault()}
-          className="absolute inset-x-0 top-full z-(--z-menu) mt-1 max-h-[min(60dvh,480px)] min-w-[min(26rem,calc(100vw-2.5rem))] overflow-y-auto border border-ink bg-surface py-1 text-ink"
+          className="absolute top-full left-0 z-(--z-menu) mt-1.5 max-h-[min(60dvh,480px)] w-full min-w-[min(26rem,calc(100vw-1.5rem))] overflow-y-auto rounded-card bg-surface p-1 text-ink shadow-menu"
         >
           {message ? (
             <p className="px-3 py-2 text-ink-2">{message}</p>
@@ -104,7 +104,7 @@ export function SearchBox({ className }: { className?: string }) {
                   {data!.orders.map((o) => (
                     <Command.Item key={o.orderNo} value={`order-${o.orderNo}`} onSelect={() => go(`#orders/${o.orderNo}`)} className={itemClass}>
                       <span className="min-w-0">
-                        <b className="tabular-nums">#{o.orderNo}</b> {o.customer}
+                        <b>{o.customer}</b> <span className="text-small text-ink-2 tabular-nums">#{o.orderNo}</span>
                         <span className="block text-small text-ink-2">{o.items}</span>
                       </span>
                       <StepChip status={o.status} />

@@ -1,10 +1,10 @@
 /*
  * The Tailwind theme, built only from the JCOMS tokens (docs/DESIGN_SYSTEM.md §12).
- * Tailwind's own palette, radii, shadows and type sizes are switched off: its colour,
- * rounded, shadow and text-size classes produce nothing.
+ * Tailwind's own palette, radii, shadows and type sizes are switched off: only ours exist.
+ * Corners: rounded-control, rounded-card, rounded-panel, rounded-full. Shadow: shadow-menu.
  *
  * Classes: bg-page, bg-surface, bg-surface-2, border-rule, border-field, text-ink,
- * text-ink-2, bg-brand, text-on-brand, text-success, text-warning, text-danger, …
+ * text-ink-2, bg-brand, text-on-brand, bg-binding, text-on-binding, text-success, text-warning, text-danger, …
  * Type: text-title, text-figure, text-heading, text-body, text-input, text-label, text-small.
  * Breakpoints: tablet: (600 px and up), pc: (1000 px and up). touch: for coarse pointers.
  */
@@ -21,19 +21,22 @@
   --text-*: initial;
   --breakpoint-*: initial;
 
-  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  /* Bricolage Grotesque (D36): one family; its optical-size axis gives calm shapes at 15 px
+     and the bolder display shapes at 32 px and up. Has the ₹ sign and even-width figures. */
+  --font-sans: 'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif;
 
-  --text-title: 32px;
-  --text-title--line-height: 36px;
-  --text-title--letter-spacing: -0.02em;
+  --text-title: 34px;
+  --text-title--line-height: 38px;
+  --text-title--letter-spacing: -0.025em;
   --text-title--font-weight: 700;
-  --text-figure: 32px;
-  --text-figure--line-height: 36px;
-  --text-figure--letter-spacing: -0.01em;
-  --text-figure--font-weight: 600;
+  --text-figure: 34px;
+  --text-figure--line-height: 38px;
+  --text-figure--letter-spacing: -0.02em;
+  --text-figure--font-weight: 650;
   --text-heading: 18px;
   --text-heading--line-height: 24px;
-  --text-heading--font-weight: 600;
+  --text-heading--letter-spacing: -0.01em;
+  --text-heading--font-weight: 650;
   --text-body: 15px;
   --text-body--line-height: 22px;
   --text-input: 16px;
@@ -44,6 +47,11 @@
   --text-small: 13px;
   --text-small--line-height: 18px;
   --text-small--font-weight: 500;
+
+  /* corners (D36): rounded-control for buttons and fields, rounded-card, rounded-panel; rounded-full for pills */
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
 
   --breakpoint-tablet: 600px;
   --breakpoint-pc: 1000px;
@@ -64,14 +72,16 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-on-brand: var(--on-brand);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-current: var(--sidebar-current);
-  --color-sidebar-ink: var(--sidebar-ink);
-  --color-sidebar-ink-2: var(--sidebar-ink-2);
-  --color-gold: var(--gold);
-  --color-gold-ink: var(--gold-ink);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-tint: var(--brand-tint);
+  --color-mark: var(--mark);
+  --color-binding: var(--binding);
+  --color-binding-hi: var(--binding-hi);
+  --color-on-binding: var(--on-binding);
+  --color-binding-ink-2: var(--binding-ink-2);
   --color-success: var(--success);
   --color-on-success: var(--on-success);
+  --color-success-tint: var(--success-tint);
   --color-warning: var(--warning);
   --color-warning-tint: var(--warning-tint);
   --color-danger: var(--danger);
@@ -79,6 +89,7 @@
   --color-focus: var(--focus);
   --color-step-current: var(--step-current);
   --color-scrim: var(--scrim);
+  --shadow-menu: var(--menu-shadow);
 
   /* shadcn/ui's names, so a part copied from shadcn looks right before it is restyled.
      Not `input`: that is our 16 px type size, and a colour of the same name would

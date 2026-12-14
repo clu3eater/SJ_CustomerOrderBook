@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Note } from '@/components/jcoms/layout';
 import { PinPad, StaffTiles, timeOf } from '@/components/jcoms/pin-pad';
+import { Wordmark } from '@/components/jcoms/wordmark';
 import { ConnectionStatus, OfflineBanner } from '@/components/shell/app-shell';
 import type { Connection } from '@/components/shell/use-connection';
 import { Button } from '@/components/ui/button';
@@ -104,13 +105,13 @@ export function SignInScreen({ connection }: { connection: Connection }) {
       {connection === 'offline' && <OfflineBanner />}
       <div className="grid flex-1 content-start justify-items-center px-4 py-10 tablet:content-center">
         <div className="grid w-full max-w-[520px] gap-4">
-          <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="text-heading font-bold tracking-[-0.01em]">
-              JCOMS <span className="font-normal text-ink-2">Order book</span>
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p>
+              <Wordmark tone="page" />
             </p>
             <ConnectionStatus connection={connection} />
           </header>
-          <main className="grid gap-5 border border-ink bg-surface p-6">{body}</main>
+          <main className="grid gap-5 rounded-panel bg-surface p-6">{body}</main>
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ export interface TileStaff {
   lockedUntil?: string | null;
 }
 
-/** Big name tiles to tap. The chosen one has an oxblood border. */
+/** Big name tiles to tap. The chosen one has a maroon edge. */
 export function StaffTiles({ staff, chosen, onChoose }: { staff: TileStaff[]; chosen: number | null; onChoose: (id: number) => void }) {
   return (
     <div role="group" aria-label="Who's using this device?" className="grid grid-cols-2 gap-3 tablet:grid-cols-3">
@@ -27,11 +27,11 @@ export function StaffTiles({ staff, chosen, onChoose }: { staff: TileStaff[]; ch
           aria-pressed={s.id === chosen}
           onClick={() => onChoose(s.id)}
           className={cn(
-            'flex min-h-[88px] flex-col items-start gap-2 border border-field bg-surface p-4 text-left font-semibold text-ink hover:bg-surface-2',
+            'flex min-h-[88px] flex-col items-start gap-2 rounded-card border border-rule bg-surface p-4 text-left font-semibold text-ink hover:border-field',
             'aria-pressed:border-brand aria-pressed:ring-1 aria-pressed:ring-brand aria-pressed:ring-inset',
           )}
         >
-          <span aria-hidden className="grid size-10 place-content-center bg-brand text-heading text-on-brand">
+          <span aria-hidden className="grid size-10 place-content-center rounded-full bg-brand text-heading text-on-brand">
             {initials(s.name)}
           </span>
           <span className="break-words">{s.name}</span>
@@ -105,7 +105,7 @@ export function PinPad({ title, onComplete, onCancel, error, busy }: PinPadProps
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const keyClass = 'h-16 border border-field bg-surface text-[24px] font-medium text-ink hover:bg-surface-2 disabled:opacity-45';
+  const keyClass = 'h-16 rounded-card border border-rule bg-surface text-[24px] font-medium text-ink hover:bg-surface-2 disabled:opacity-45';
 
   return (
     <div className="grid justify-items-center gap-4 pt-2">

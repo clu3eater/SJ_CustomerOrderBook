@@ -31,7 +31,7 @@ export function ChoiceChips<T extends string>({ choices, value, onValueChange, c
           key={choice.value}
           value={choice.value}
           className={cn(
-            'h-(--control-h) border border-field bg-surface px-3.5 text-body font-medium text-ink transition-colors hover:bg-surface-2',
+            'h-(--control-h) rounded-full border border-field bg-surface px-4 text-body font-medium text-ink transition-colors hover:bg-surface-2',
             'data-[state=checked]:border-brand data-[state=checked]:bg-brand data-[state=checked]:text-on-brand',
           )}
         >

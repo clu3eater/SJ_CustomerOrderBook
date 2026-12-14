@@ -1,5 +1,5 @@
 import { sql, type Kysely } from 'kysely';
-import { CATEGORIES, METALS, PAYMENT_METHODS, STEPS } from '@jcoms/domain';
+import { PAYMENT_METHODS, STEPS } from '@jcoms/domain';
 
 /**
  * The first schema (PRD §10). Kept plain on purpose: one row per thing the shop
@@ -9,6 +9,10 @@ import { CATEGORIES, METALS, PAYMENT_METHODS, STEPS } from '@jcoms/domain';
  * Never edit a migration that has run at the shop; add a new one instead.
  */
 const list = (values: readonly string[]) => values.map((v) => `'${v}'`).join(', ');
+// The item list as it was when this ran; 0007 replaced the check with any name (D38).
+const FIRST_CATEGORIES = ['Ring', 'Chain', 'Necklace', 'Bangles', 'Earrings', 'Mangalsutra', 'Bracelet', 'Pendant', 'Anklet', 'Other'];
+// The metal list as it was when this ran; 0008 made it the owner's list of metal types (D39).
+const FIRST_METALS = ['g24', 'g22', 'g18', 'silver'];
 const STATUSES = list([...STEPS, 'on_hold', 'cancelled']);
 const OPEN_STEPS = list(STEPS.filter((s) => s !== 'delivered'));
 
@@ -88,8 +92,8 @@ const statements = [
     id integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     order_id integer NOT NULL REFERENCES orders (id),
     position smallint NOT NULL CHECK (position >= 1),
-    category text NOT NULL CHECK (category IN (${list(CATEGORIES)})),
-    metal text NOT NULL CHECK (metal IN (${list(METALS.map((m) => m.id))})),
+    category text NOT NULL CHECK (category IN (${list(FIRST_CATEGORIES)})),
+    metal text NOT NULL CHECK (metal IN (${list(FIRST_METALS)})),
     weight_g numeric(9, 3) CHECK (weight_g > 0),
     size text NOT NULL DEFAULT '',
     notes text NOT NULL DEFAULT '',

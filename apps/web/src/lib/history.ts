@@ -15,9 +15,9 @@ export function describeHistory(line: HistoryLine, { today, karigarName }: { tod
     case 'created': {
       const items = Number(d.items ?? 1);
       if (d.paperBook) {
-        // Entered before go-live (MIG-1), at the step it had reached in the paper book.
+        // An old order, entered before go-live (MIG-1) at the step it had reached.
         const at = line.to && line.to !== 'booked' ? `, at ${step(line.to)}` : '';
-        return `Entered from the paper book${at}`;
+        return `Entered as an old order${at}`;
       }
       return items > 1 ? `Order entered, ${items} items` : 'Order entered';
     }

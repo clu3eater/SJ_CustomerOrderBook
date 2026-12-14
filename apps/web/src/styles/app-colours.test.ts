@@ -11,16 +11,16 @@ const manifest = JSON.parse(manifestText) as { theme_color: string; background_c
 const same = (a: string | undefined, b: string | undefined) => expect(a?.toLowerCase()).toBe(b?.toLowerCase());
 
 describe('colours outside the stylesheet', () => {
-  it('the installed app\'s title bar and splash screen use the menu and page colours', () => {
-    same(manifest.theme_color, tokens.sidebar?.light);
+  it('the installed app\'s title bar is the maroon binding, its splash screen the page', () => {
+    same(manifest.theme_color, tokens.binding?.light);
     same(manifest.background_color, tokens.page?.light);
   });
 
-  it('the browser bar uses the menu colour in light and dark', () => {
+  it('the browser bar is the maroon binding in light and dark', () => {
     const meta = (scheme: string) =>
       new RegExp(`<meta name="theme-color" content="(#[0-9A-Fa-f]{6})" media="\\(prefers-color-scheme: ${scheme}\\)"`).exec(indexHtml)?.[1];
-    same(meta('light'), tokens.sidebar?.light);
-    same(meta('dark'), tokens.sidebar?.dark);
+    same(meta('light'), tokens.binding?.light);
+    same(meta('dark'), tokens.binding?.dark);
   });
 
   it('the page links the manifest, which lists the icons Edge needs to install the app', () => {

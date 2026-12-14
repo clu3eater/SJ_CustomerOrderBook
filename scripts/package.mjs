@@ -8,6 +8,7 @@
 //
 //   Install order book.cmd       asks for administrator rights, then runs app\setup\setup.mjs
 //   Uninstall order book.cmd     the same for app\setup\uninstall.mjs (keeps the data)
+//   Reset owner PIN.cmd          the same for app\setup\owner-pin.mjs (AUTH-4)
 //   READ ME.txt
 //   app\VERSION                  <date>-<git commit>, -changed-<hhmm> when built from uncommitted changes
 //                                (so two test builds on one day differ, and an update can tell them apart)
@@ -70,6 +71,7 @@ await build({
     main: join(ROOT, 'apps', 'server', 'src', 'main.ts'),
     migrate: join(ROOT, 'apps', 'server', 'src', 'db', 'migrate-cli.ts'),
     backup: join(ROOT, 'apps', 'server', 'src', 'backup', 'cli.ts'),
+    'owner-pin': join(ROOT, 'apps', 'server', 'src', 'auth', 'owner-pin-cli.ts'),
   },
   outdir: join(app, 'server'),
   bundle: true,
@@ -125,14 +127,15 @@ if errorlevel 1 (
   powershell.exe -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs"
   exit /b
 )
-title JCOMS order book
+title SJ Order Book
 "%~dp0app\\node\\node.exe" "%~dp0app\\setup\\${script}" %*
 echo.
 pause
 `;
-writeFileSync(join(dir, 'Install order book.cmd'), elevate('setup.mjs', 'Installs the JCOMS order book on this PC, or updates it if it is already there.').replace(/\n/g, '\r\n'));
-writeFileSync(join(dir, 'Uninstall order book.cmd'), elevate('uninstall.mjs', 'Removes the JCOMS order book from this PC; the shop\'s data stays.').replace(/\n/g, '\r\n'));
-writeFileSync(join(dir, 'READ ME.txt'), `JCOMS order book ${version}
+writeFileSync(join(dir, 'Install order book.cmd'), elevate('setup.mjs', 'Installs SJ Order Book on this PC, or updates it if it is already there.').replace(/\n/g, '\r\n'));
+writeFileSync(join(dir, 'Uninstall order book.cmd'), elevate('uninstall.mjs', 'Removes SJ Order Book from this PC; the shop\'s data stays.').replace(/\n/g, '\r\n'));
+writeFileSync(join(dir, 'Reset owner PIN.cmd'), elevate('owner-pin.mjs', 'Sets a new PIN for the owner, who forgot theirs.').replace(/\n/g, '\r\n'));
+writeFileSync(join(dir, 'READ ME.txt'), `SJ Order Book ${version}, Shahane Jewellers' order book
 
 To install on the shop PC (Windows 10 or 11):
 1. Unzip this whole folder, for example onto the Desktop.
@@ -147,6 +150,8 @@ It makes a backup copy first, keeps the shop's data, and puts the old version ba
 if anything goes wrong.
 
 To remove it: "Uninstall order book.cmd". The shop's data stays in C:\\ProgramData\\JCOMS.
+
+If the owner forgot their PIN: "Reset owner PIN.cmd" on the shop PC (administrator).
 `.replace(/\n/g, '\r\n'));
 
 // One zip, made with Windows' own tar (not Git's, which can't make zips).

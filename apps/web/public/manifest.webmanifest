@@ -1,17 +1,17 @@
 {
   "id": "/",
-  "name": "JCOMS · Shop order book",
-  "short_name": "Order book",
-  "description": "The shop's order book: orders, steps, karigars and money due.",
+  "name": "SJ Order Book · Shahane Jewellers",
+  "short_name": "SJ Order Book",
+  "description": "Shahane Jewellers' order book: orders, steps, karigars and money due.",
   "lang": "en-IN",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#F8F4ED",
-  "theme_color": "#542C36",
+  "background_color": "#EDEDEA",
+  "theme_color": "#5E0B10",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

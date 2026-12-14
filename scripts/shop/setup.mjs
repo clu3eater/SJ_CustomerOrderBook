@@ -86,7 +86,7 @@ function installed() {
 async function install() {
   checkPackage(SOURCE);
   if (installed()) return update({ source: SOURCE, version: VERSION, testFail: value('--test-fail') });
-  console.log(`\n  JCOMS order book ${VERSION}: installing on this PC\n`);
+  console.log(`\n  SJ Order Book ${VERSION}: installing on this PC\n`);
   for (const [port, host] of [[PORT, '0.0.0.0'], [PG_PORT, '127.0.0.1']]) {
     if (!(await portFree(port, host))) fail(`Port ${port} is already used by another program on this PC. Nothing was changed.`);
   }

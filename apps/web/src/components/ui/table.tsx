@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
-/* Tables: a 1 px ink line under the headings, stone hairlines between rows, numbers on the right. */
+/* Tables: quiet headings over a hairline, hairlines between rows, numbers on the right. */
 
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
@@ -16,7 +16,7 @@ export function Th({ className, numeric, ...props }: ComponentProps<'th'> & { nu
     <th
       scope="col"
       className={cn(
-        'border-b border-ink py-2 pr-3 text-left text-label whitespace-nowrap text-ink-2 last:pr-0',
+        'border-b border-rule py-2 pr-3 text-left text-small font-semibold whitespace-nowrap text-ink-2 last:pr-0',
         numeric && 'text-right',
         className,
       )}
@@ -29,7 +29,7 @@ export function Td({ className, numeric, ...props }: ComponentProps<'td'> & { nu
   return (
     <td
       className={cn(
-        'border-b border-rule py-2.5 pr-3 align-top last:pr-0',
+        'border-b border-rule py-3 pr-3 align-top last:pr-0 [tr:last-child>&]:border-b-0',
         numeric && 'text-right whitespace-nowrap tabular-nums',
         className,
       )}

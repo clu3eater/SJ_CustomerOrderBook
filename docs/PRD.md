@@ -32,13 +32,13 @@ It is **not** a billing system:
 3. **As the work happens,** anyone taps the next step: *With karigar → Ready → Delivered*. Every device sees it straight away.
 4. **When it's Ready,** the app shows the customer's mobile number so someone can call them.
 5. **The customer comes back with the slip.** Staff search the customer's mobile number or name, see the money due, take the balance and tap *Delivered*.
-6. **Each morning, the owner opens Today:** what's due, what's late, what's ready, and who owes money.
+6. **Each morning,** someone types today's metal rates on Today, from the shop's rate board, and the owner sees what's due, what's late, what's ready, and who owes money.
 
 ## 3. Users and signing in
 
 | Role | Can do |
 |---|---|
-| **Staff** | Everything day to day: new orders, steps, payments, assign a karigar, edit order details |
+| **Staff** | Everything day to day: new orders, steps, payments, assign a karigar, edit order details, type today's metal rates |
 | **Owner** | Everything staff can, plus the owner-only actions below |
 
 **Owner-only actions:**
@@ -46,6 +46,7 @@ It is **not** a billing system:
 - undo a payment;
 - reopen a delivered or cancelled order;
 - manage staff and karigars;
+- manage the metal types (RATE-1);
 - see backups.
 
 - **Signing in:** tap your name and enter a 4-digit PIN. The device stays signed in, and switching to another staff member takes two taps.
@@ -56,13 +57,13 @@ It is **not** a billing system:
 
 | Screen | What's on it |
 |---|---|
-| **Today** | Due today and tomorrow · Late · Ready to collect · Money due. A big **New order** button |
+| **Today** | Today's metal rates at the top (RATE-2), then Due today and tomorrow · Late · Ready to collect · Money due. A big **New order** button |
 | **New order** | One page: customer, items, delivery date, karigar, amount and advance |
 | **Order** | The steps as a big progress bar (one tap to move on), which karigar has it, money (total / paid / due), add payment, history |
 | **Orders** | A search box plus filters: Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All |
 | **Customer** | Name, mobile, notes, their orders, total they owe |
 | **Karigars** | The karigar list; each one shows the orders they have now, with late ones highlighted |
-| **Settings** (owner) | Staff and PINs, karigar list, backup status |
+| **Settings** (owner) | Staff and PINs, metal types, karigar list, backup status |
 
 ## 5. Requirements
 
@@ -73,7 +74,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | ID | Requirement | Priority |
 |---|---|---|
 | ORD-1 | Fields: customer (mobile + name), delivery date, Urgent yes/no, karigar (optional, can be set later), notes. The app gives each order its own number. There is no slip number field (D25). The staff member who entered the order is recorded automatically. | Must |
-| ORD-2 | One or more items: what it is (Ring, Chain, Necklace, Bangles, Earrings, Mangalsutra, Bracelet, Pendant, Anklet, Other), metal (Gold 24K / 22K / 18K, Silver), approximate weight in grams (optional), size (optional), notes, photo (optional, from the iPad camera). | Must |
+| ORD-2 | One or more items: what it is, picked from the list (Ring, Chain, Necklace, Bangles, Earrings, Mangalsutra, Bracelet, Pendant, Anklet) or typed. A typed name that isn't on the list joins it for every device once the order is saved; one that is, ignoring capitals and spaces, is that name (D38). Then the metal (from the owner's list, RATE-1), the rate it was booked at (RATE-3), approximate weight in grams (optional), size (optional), notes, photo (optional, from the iPad camera). | Must |
 | ORD-3 | Money: the estimated total as written on the slip, and the advance with how it was paid. Both optional (a repair may have no advance). | Must |
 | ORD-4 | Typing a known customer's mobile number fills in the name and shows their open orders. A new number creates the customer. A customer picked this way keeps their saved name: a new order never renames them, because families share numbers. | Must |
 | ORD-5 | Entering an order from a slip takes **under a minute**. | Must |
@@ -85,7 +86,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | ID | Requirement | Priority |
 |---|---|---|
 | STA-1 | Steps: **Booked → With karigar → Ready → Delivered**, shown as a big progress bar on the order. | Must |
-| STA-2 | One tap moves to the next step. Moving to *With karigar* asks which karigar if none is set. *Ready* shows the customer's mobile to call. *Delivered* opens the hand-over form (PAY-3). | Must |
+| STA-2 | One tap moves to the next step. Moving to *With karigar* asks which karigar if none is set: one from the list, or a new name typed, which joins the list (KAR-1). *Ready* shows the customer's mobile to call. *Delivered* opens the hand-over form (PAY-3). | Must |
 | STA-3 | A step can go back one, to correct a mistake. Going back from *Delivered* is owner-only. | Must |
 | STA-4 | **On hold** (remembers the step it was at) and **Cancelled** (owner-only; the owner can reopen it). | Must |
 | STA-5 | **Late** shows automatically when the delivery date has passed and the order isn't delivered or cancelled. It's a flag, not a step. | Must |
@@ -119,7 +120,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | CUS-1 | Customer: name, mobile, notes (e.g. ring size). Created from the New order screen. | Must |
 | CUS-2 | The customer page shows their orders and the total they owe. | Must |
 | CUS-3 | Warn when a mobile number already belongs to another customer (families share numbers, so it's allowed after the warning). The New order screen lists the names on that number to tap; typing another name makes a new customer. | Should |
-| KAR-1 | Karigars: name and phone (optional), added, changed and removed by the owner; staff see the list. Two karigars on the list can't share a name. A removed karigar stays on the orders they had but can't be picked for new ones. | Must |
+| KAR-1 | Karigars: name and phone (optional), changed and removed by the owner; staff see the list. The owner adds them on the Karigars screen, and anyone entering an order can add one by typing a new name where the karigar is picked (New order, Edit details, Send to karigar): saving adds them to the list, with no phone (D38). Two karigars on the list can't share a name: a typed name already on the list, ignoring capitals, is that karigar. A removed karigar stays on the orders they had but can't be picked for new ones. | Must |
 | KAR-2 | The karigar page shows the orders they have now, with late ones highlighted. "Have now" is *With karigar*, or on hold while with them; orders booked for them but not sent yet are not on it. A karigar's name on the Karigars screen opens it. | Must |
 
 ### 5.6 Staff and history
@@ -129,6 +130,7 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | AUTH-1 | The owner adds and removes staff and sets their PINs. On a new shop PC the first person to open the app becomes the owner; that can only be done on the shop PC itself. Removed staff can't sign in, but their name stays on what they saved. | Must |
 | AUTH-2 | Sign in with name + 4-digit PIN; switch staff in two taps; the device stays signed in. After 5 wrong PINs in a row the name is locked for 5 minutes; a new PIN from the owner unlocks it at once. | Must |
 | AUTH-3 | Staff don't see owner-only buttons. | Must |
+| AUTH-4 | If the owner forgets their PIN, an administrator on the shop PC sets a new one with "Reset owner PIN" from the install package. It also unlocks the owner and signs them out on every device. There is no reset from the screens. The shop PC's everyday Windows account is a standard user, and the owner keeps the administrator password, so staff can't run it. | Must |
 | AUD-1 | Every order keeps a simple history: what changed, who, when. | Must |
 
 ### 5.7 Backups
@@ -143,14 +145,23 @@ The owner sees one line on Today; nobody else has to think about backups.
 | BAK-4 | The owner's Today screen shows "Backups OK" with the time of the last copy, or a warning if the last copy is more than 2 hours old while the app runs, or a backup or the weekly restore test failed. | Must |
 | BAK-5 | The owner keeps the backup password written down and sealed. | Must |
 
-### 5.8 Go-live: open orders from the paper book
+### 5.8 Go-live: old orders
 
 There are about 8–10 new orders a day, so roughly 100–300 will be open at go-live.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| MIG-1 | The open paper-book orders are entered with the normal New order screen, plus two extra fields: the step it's at now (Booked, With karigar or Ready; With karigar needs the karigar), and the advance already paid (marked "paid before go-live"). The owner switches **Entering the paper book** on in Settings before go-live and off on the go-live day; while it's on, New order on every device shows the two fields and a note saying so. The history says "Entered from the paper book, at With karigar". An order whose form was opened before the switch went off is refused and started again. | Must |
+| MIG-1 | The old orders (already open in the paper book at go-live) are entered with the normal New order screen, plus two extra fields: the step it's at now (Booked, With karigar or Ready; With karigar needs the karigar), and the advance already paid (marked "paid before go-live"). The owner switches **Entering old orders** on in Settings before go-live and off on the go-live day (D37); while it's on, New order on every device shows the two fields and a note saying so. The history says "Entered as an old order, at With karigar". An order whose form was opened before the switch went off is refused and started again. | Must |
 | MIG-2 | Entry can start a few days before go-live, from all 4 devices at once. | Should |
+
+### 5.9 Metal rates
+
+| ID | Requirement | Priority |
+|---|---|---|
+| RATE-1 | **Metal types.** The owner keeps the list in Settings: a name, and how its rate is written (per gram, per 10 g or per kg). It starts with Gold 24K, Gold 22K and Gold 18K (per 10 g) and Silver (per kg). Two metals can't share a name. A metal no longer used is hidden, not deleted: new items can't pick it, and orders that have it keep it. At least one metal stays shown. | Must |
+| RATE-2 | **Today's rate.** Each morning, the owner or a staff member types each metal's rate from the shop's rate board, in one form on Today (D39); no internet. Today shows the rates at the top, with the change since the last rate and who set them when. Until they're set, it shows the last rates, marked as such. A correction later in the day is a new rate; the latest one counts. | Must |
+| RATE-3 | **Booking rate.** Each item on a new order records the rate it was booked at, in its metal's way of writing it. It's filled in from today's rate for that metal, and can be changed, typed when today's isn't set, or left empty. It isn't filled in while entering old orders (MIG-1). The order page shows "Booked at ₹71,900 per 10 g". It is a record only: no price is worked out from it (D24). | Must |
+| RATE-4 | Every rate is kept with who set it and when. Rates are never changed or deleted; PostgreSQL refuses it, as for payments. | Must |
 
 ## 6. Rules behind the scenes
 
@@ -167,7 +178,7 @@ Nobody sees these, and the code never breaks them.
 |---|---|
 | Billing, invoices, GST bills, bill numbers | Billing stays outside the app (D20) |
 | Printing of any kind | The customer gets the handwritten slip (D5, D20) |
-| Daily gold/silver rates, rate locks | A promised rate is written on the slip, or in the order notes (D22) |
+| Rates fetched from the internet | Today's rates are typed each morning from the shop's rate board (D39) |
 | Price calculator | Staff work out the estimate as they do today |
 | Old gold valuation | Old gold is a payment method with an amount |
 | Karigar metal issued/returned, labour payments | Later, only if asked |
@@ -204,7 +215,7 @@ Each would be a small milestone of its own:
 | Part | Choice | Decision |
 |---|---|---|
 | Screens | One web app: React + TypeScript (Vite), for the PCs and the iPad | — |
-| Look | Tailwind CSS v4 + shadcn/ui, restyled to the JCOMS design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)); Lucide icons; Inter, stored locally | D27, D28 |
+| Look | Tailwind CSS v4 + shadcn/ui, restyled to the JCOMS design system ([DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)); Lucide icons; Bricolage Grotesque, stored locally | D27, D36 |
 | Server | TypeScript, Node.js + Fastify, on the shop PC as a Windows service, started by hand | D1, D31 |
 | Database | PostgreSQL on the shop PC; queries with Kysely | D1, D4 |
 | Live updates | Server-Sent Events | D2 |
@@ -216,7 +227,8 @@ Each would be a small milestone of its own:
 - customers;
 - karigars;
 - orders;
-- order items;
+- order items, each with the rate it was booked at;
+- metal types, and the rates typed each day (insert-only);
 - photos: one per item, kept in PostgreSQL (D32);
 - payments (insert-only);
 - order history, step changes included (insert-only);
@@ -229,7 +241,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 
 | # | Question | Needed for |
 |---|---|---|
-| Q19 | Which remote-access tool for owner-approved updates and support? Quick Assist (built into Windows, a code each time) is the simplest that fits D18. | Visit 3 |
+| Q19 | Which remote-access tool for owner-approved updates and support? Quick Assist (built into Windows, a code each time) is the simplest that fits D18. | The first remote update (until then, updates are put in at the shop from a USB stick) |
 
 ## 12. Decision log
 
@@ -255,7 +267,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D19 | 2026-12-11 | Volume: about 8–10 new orders a day |
 | D20 | 2026-12-11 | **A simple order book, not a billing system.** The customer gets the handwritten slip; staff enter the order from it. No bill numbers or billing link |
 | D21 | 2026-12-11 | **Steps: Booked → With karigar → Ready → Delivered**, plus On hold and Cancelled. A step can go back one to correct a mistake. (Design approved, Quality check and Returned removed) |
-| D22 | 2026-12-11 | **No daily rates and no rate lock** in the app |
+| D22 | 2026-12-11 | *(Replaced by D39.)* **No daily rates and no rate lock** in the app |
 | D23 | 2026-12-11 | **Two roles: Owner and Staff.** Staff sign in with name + 4-digit PIN |
 | D24 | 2026-12-11 | Price calculator, old gold valuation, karigar metal tracking, design catalogue and reports: **only if the shop asks, after go-live** |
 | D25 | 2026-12-11 | **No slip number** in the app. Orders are found by the customer's mobile number, name or the app's order number |
@@ -263,12 +275,17 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D27 | 2026-12-11 | **Styling: Tailwind CSS v4 + shadcn/ui**, fully restyled (Radix underneath, Lucide icons). The design tokens are CSS variables; a development-only reference page in the app; no Figma library. Replaces the "plain CSS" option that was still to be confirmed |
 | D30 | 2026-12-12 | **Order numbers with no gaps** (ORD-7). The laptop checks showed that a plain database counter jumps after a power cut (1001, then 1034), which an owner could read as deleted orders. The number now comes from a counter moved on inside the same save |
 | D29 | 2026-12-12 | **HTTPS with the shop's own certificate.** The shop PC makes its own certificate authority once, limited to its own and private network addresses; each PC and the iPad trusts it once at set-up. The server certificate renews itself from it, so devices never need setting up again. Needed for installing from Edge and the iPad home screen |
-| D28 | 2026-12-11 | **The look: the "Royal Burgundy" palette in a Swiss-modernist style.** Oxblood, warm ivory, porcelain, antique gold, stone and ink; a strict grid, lines instead of boxes, square corners, one typeface (Inter). Chosen by the developer, to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| D28 | 2026-12-11 | *(Replaced by D36.)* **The look: the "Royal Burgundy" palette in a Swiss-modernist style.** Oxblood, warm ivory, porcelain, antique gold, stone and ink; a strict grid, lines instead of boxes, square corners, one typeface (Inter). Chosen by the developer, to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
 
 | D31 | 2026-12-12 | **The app is started by hand on the shop PC, not when Windows starts.** A "Start order book" icon on its desktop starts the database and then the server, with no administrator password. Both stop cleanly when Windows shuts down. If the server crashes while running, it still restarts itself. Until someone starts it, the other devices show "Can't reach the shop PC". Asked for by the developer |
 | D32 | 2026-12-12 | **Item photos are kept in the database,** one per item, shrunk on the iPad to at most 1600 px (about 300 KB) before they are sent. The one backup then holds every photo with its order, and a photo is saved or lost together with its order. About 1 GB a year at 10 photos a day |
 | D33 | 2026-12-13 | **The shop PC stays on Windows 10 Home** (Q18): no upgrade to Windows 11 and no new PC planned. It is enrolled in Microsoft's free Extended Security Updates at Visit 3 (version 22H2), which give security fixes until 12 Oct 2027. After that the owner accepts the risk, or revisits this; moving to a new PC stays a routine job (install, then restore the latest backup) |
 | D34 | 2026-12-13 | **Backups only on the shop PC, no online copy** (replaces D17's three copies). Encrypted, every hour and at stop, with a weekly restore test. The owner accepts that a dead disk, theft or fire would lose the data together with its backups; a USB drive can be added later as a second place with one setting |
 | D35 | 2026-12-14 | **Windows' Fast startup is switched off on the shop PC** (by the installer; uninstall puts it back). With it on, Windows 10's "Shut down" hibernates the services instead of stopping them, so the order book would be running again at the next power-on, against D31, and the copy at stop wouldn't be made. The PC takes a few seconds longer to start. Asked for by the developer |
+| D36 | 2026-12-14 | **The look: the maroon binding**, replacing D28's Swiss style. A deep maroon menu down the left on a PC (a bar across the top on the iPad and phone), like the cloth cover of the shop's old order book; the screen is a stone-grey page with white cards on it, without edges or shadows. Today's four figures in one strip split by hairlines; step names as plain pills; Urgent the only solid maroon tag; Late said in red words ("6 days late"); the steps on the order page as a track of circles. No initials avatars, icon tiles, progress bars or greeting. Maroon (`#800000`, the binding `#5E0B10`) is the one strong colour, Bricolage Grotesque (stored in the app) the one font; rounded corners; shadows only on menus and dialogs. Order numbers show only on the order page, in search results and in the message after saving a new order. Chosen by the developer from a reference dashboard of soft cards, after trying strict Swiss Modernism and Corporate Modernism, then made plainer so it doesn't look like a template; to be shown to the owner. Details in [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| D37 | 2026-12-14 | **The go-live switch is called "Entering old orders"** (MIG-1), no longer "Entering the paper book". Staff still write every new order in the paper book first, to work out the amount with the customer, so "paper book" on screen read as the daily work. Only the words changed: the code still calls it `paperBook`. Asked for by the developer |
+| D38 | 2026-12-14 | **What an item is, and the karigar, can be typed as well as picked** (ORD-2, KAR-1). A name not on the list joins it when the order is saved, on every device. So anyone entering an order, staff too, can add a karigar (name only); changing and removing karigars stays with the owner. The item list is the usual items plus every name used on an order, so "Other" is gone; a typed name that matches one on the list, ignoring capitals and spaces, is that one. A misspelt item name leaves the list once no order uses it (correct it in Edit details). Asked for by the developer |
+| D39 | 2026-12-14 | **Daily metal rates, and a booking rate on each item** (RATE-1…4), replacing D22. Each morning the owner or staff type today's rate for each metal from the shop's rate board; Today shows them at the top, with the change since the last rate. No internet: D18 is unchanged. Each metal's rate is written its own way (gold per 10 g, silver per kg), and the owner can add metal types in Settings. Each item on a new order records the rate it was booked at, filled in from today's rate and changeable. Recorded only: no price is worked out from it (the price calculator stays out, D24). Asked for by the developer |
+| D40 | 2026-12-14 | **The app is called SJ Order Book, with Shahane Jewellers' swan logo.** The shop's logo (a gold swan "S" with a "j", kept in `docs/brand/`) is the app's icon on the PCs, the iPad and in the browser tab, and sits beside the name in the menu and on the sign-in screen, with "Shahane Jewellers" under the name. JCOMS stays only as the code name: folders, Windows services, the firewall rule, the install package's file name and, for now, the name of the shop certificate. Asked for by the developer, with the shop's logo |
 
 (D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).

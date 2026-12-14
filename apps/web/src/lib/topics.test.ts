@@ -17,6 +17,10 @@ describe('what to reload after a change', () => {
   it("reloads the owner's backup line after a backup", () => {
     expect(queriesFor(['backups'])).toEqual([['backups']]);
   });
+  it("reloads the metal pickers, today's rates and the orders when the owner changes the metal types", () => {
+    expect(queriesFor(['metals'])).toEqual([['metals'], ['rates'], ['orders']]);
+    expect(queriesFor(['rates'])).toEqual([['rates']]);
+  });
   it('ignores topics no screen shows', () => {
     expect(queriesFor(['payments'])).toEqual([]);
   });

@@ -2,6 +2,7 @@ export * from './rounding';
 export * from './money';
 export * from './weight';
 export * from './metals';
+export * from './names';
 export * from './payments';
 export * from './status';
 export * from './balance';

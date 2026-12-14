@@ -1,4 +1,4 @@
-import { mg, PAYMENT_METHODS, paise, type Mg, type Paise, type PaymentMethod } from '@jcoms/domain';
+import { findName, itemNames, mg, PAYMENT_METHODS, paise, type Mg, type Paise, type PaymentMethod } from '@jcoms/domain';
 import { CircleCheck, CirclePause, CircleX, ClockAlert, IndianRupee, Pencil, Phone, Undo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Money, Weight } from '@/components/jcoms/money';
@@ -8,12 +8,14 @@ import { MoneySummary } from '@/components/jcoms/money-summary';
 import { OrderRows } from '@/components/jcoms/order-rows';
 import { PaymentList } from '@/components/jcoms/payment-list';
 import { PinPad, StaffTiles } from '@/components/jcoms/pin-pad';
+import { RateStrip } from '@/components/jcoms/rate-strip';
 import { EmptyState, FilterChips, Note, PageHeader, Section, StatFigure, StatRow } from '@/components/jcoms/layout';
 import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
 import { ConnectionStatus, OfflineBanner } from '@/components/shell/app-shell';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ChoiceChips } from '@/components/ui/choice-chips';
+import { ComboField } from '@/components/ui/combo-field';
 import { Confirm } from '@/components/ui/confirm';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
@@ -22,6 +24,7 @@ import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { toast } from '@/components/ui/toaster';
 import { contrast, parseTokens } from '@/lib/contrast';
 import { applyTheme, readTheme, type ThemeChoice } from '@/lib/theme';
+import type { RateBoard, RateEntry } from '@/lib/rates';
 import tokensCss from '@/styles/tokens.css?raw';
 
 /*
@@ -33,6 +36,27 @@ import tokensCss from '@/styles/tokens.css?raw';
 const TODAY = '2026-12-11';
 const tokens = parseTokens(tokensCss);
 
+/** Today's rate board (RATE-2) in its states: up, down, no change and a first rate; not set today; none yet. */
+const rate = (rupees: number, unit: RateEntry['unit'], date: string, at = '04:35'): RateEntry => ({
+  rate: paise(rupees * 100),
+  unit,
+  date,
+  at: `${date}T${at}:00Z`,
+  by: 'Asha',
+});
+const YESTERDAY = '2026-12-10';
+const RATES_SET: RateBoard = {
+  today: TODAY,
+  metals: [
+    { id: 'g24', name: 'Gold 24K', unit: '10g', today: rate(78450, '10g', TODAY), last: rate(78100, '10g', YESTERDAY) },
+    { id: 'g22', name: 'Gold 22K', unit: '10g', today: rate(71900, '10g', TODAY), last: rate(71900, '10g', YESTERDAY) },
+    { id: 'silver', name: 'Silver', unit: '1kg', today: rate(92000, '1kg', TODAY), last: rate(92500, '1kg', YESTERDAY) },
+    { id: 'm5', name: 'Platinum', unit: '1g', today: rate(3150, '1g', TODAY), last: null },
+  ],
+};
+const RATES_NOT_SET: RateBoard = { today: TODAY, metals: RATES_SET.metals.map((m) => ({ ...m, today: null, last: m.last ?? (m.today && { ...m.today, date: YESTERDAY }) })) };
+const RATES_NONE: RateBoard = { today: TODAY, metals: RATES_SET.metals.slice(0, 2).map((m) => ({ ...m, today: null, last: null })) };
+
 /** Which ground each token is read on, and the ratio it needs. */
 const CHECK: Record<string, [string, number]> = {
   'field-border': ['surface', 3],
@@ -40,10 +64,8 @@ const CHECK: Record<string, [string, number]> = {
   'ink-2': ['surface-2', 4.5],
   brand: ['page', 3],
   'on-brand': ['brand', 4.5],
-  'sidebar-ink': ['sidebar', 4.5],
-  'sidebar-ink-2': ['sidebar', 4.5],
-  gold: ['sidebar', 3],
-  'gold-ink': ['surface-2', 4.5],
+  'brand-ink': ['surface-2', 4.5],
+  mark: ['surface', 3],
   success: ['surface-2', 4.5],
   'on-success': ['success', 4.5],
   warning: ['surface-2', 4.5],
@@ -65,6 +87,41 @@ function Ratio({ name, mode }: { name: string; mode: 'light' | 'dark' }) {
         on {check[0]}, needs {check[1]}
       </span>
     </span>
+  );
+}
+
+const DEMO_ITEMS = itemNames(['Nose pin', 'Toe ring']);
+const DEMO_KARIGARS = ['Anil Verma', 'Mahesh', 'Ramesh Soni'];
+
+/** "What" and the karigar: pick from the list or type a new name (D38). Type "kada" or "Suresh". */
+function ComboDemo() {
+  const [what, setWhat] = useState('Nose pin');
+  const [karigar, setKarigar] = useState('');
+  return (
+    <>
+      <Field label="What" hint={what !== '' && !findName(what, DEMO_ITEMS) ? 'New: it joins the list when you save.' : undefined} required>
+        {({ id: _, ...c }) => (
+          <ComboField {...c} label="What" value={what} names={DEMO_ITEMS} onChange={setWhat} addLabel={(n) => `Add “${n}”`} placeholder="Pick or type…" />
+        )}
+      </Field>
+      <Field label="Karigar (can be set later)" hint={karigar !== '' && !DEMO_KARIGARS.includes(karigar) ? 'New karigar: added to the list when you save.' : undefined}>
+        {({ id: _, ...c }) => (
+          <ComboField
+            {...c}
+            label="Karigar"
+            value={karigar}
+            names={DEMO_KARIGARS}
+            onChange={setKarigar}
+            addLabel={(n) => `Add karigar “${n}”`}
+            noneLabel="Not yet"
+            placeholder="Not yet"
+          />
+        )}
+      </Field>
+      <Field label="With an error" error="Pick or type what it is" required>
+        {({ id: _, ...c }) => <ComboField {...c} label="With an error" value="" names={DEMO_ITEMS} onChange={() => {}} addLabel={(n) => `Add “${n}”`} />}
+      </Field>
+    </>
   );
 }
 
@@ -129,7 +186,7 @@ export default function DesignPage() {
   return (
     <main className="mx-auto grid max-w-[1240px] gap-12 px-5 py-8 pc:px-8">
       <PageHeader
-        title="JCOMS design system"
+        title="SJ Order Book design system"
         sub="Every token and part, in the real app. Development only; the written rules are in docs/DESIGN_SYSTEM.md."
         action={
           <ChoiceChips
@@ -177,7 +234,7 @@ export default function DesignPage() {
         </Table>
       </Section>
 
-      <Section title="Type" hint="Inter only">
+      <Section title="Type" hint="Bricolage Grotesque only">
         <dl className="grid">
           {(
             [
@@ -263,6 +320,10 @@ export default function DesignPage() {
           <Checkbox label="Urgent" checked={urgent} onCheckedChange={(v) => setUrgent(v === true)} />
         </Part>
 
+        <Part title="Pick or type a name (What, karigar)">
+          <ComboDemo />
+        </Part>
+
         <Part title="Choice chips">
           <span id="paid-by" className="text-label text-ink-2">
             Advance paid by
@@ -293,6 +354,15 @@ export default function DesignPage() {
             <StatFigure label="Late" value={2} tone="danger" href="#/design" />
             <StatFigure label="Money due on 7 orders" value={<Money value={paise(24145000)} />} />
           </StatRow>
+        </Part>
+
+        <Part title="Today's rate: set (up, no change, down, first rate), not set today, none yet, offline">
+          <div className="grid gap-8">
+            <RateStrip board={RATES_SET} />
+            <RateStrip board={RATES_NOT_SET} />
+            <RateStrip board={RATES_NONE} />
+            <RateStrip board={RATES_SET} offline />
+          </div>
         </Part>
 
         <Part title="Backup line (owner, Today and Settings)">

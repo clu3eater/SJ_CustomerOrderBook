@@ -11,6 +11,7 @@ import { registerOrders } from './orders/routes';
 import type { Database } from './db/schema';
 import { LiveUpdates } from './live';
 import { registerSaves } from './saves';
+import { registerRates } from './rates';
 import { registerSettings } from './settings';
 
 export interface AppOptions {
@@ -72,6 +73,7 @@ export function buildApp(options: AppOptions = {}): FastifyInstance {
     registerAuth(app, { db: options.db, now });
     registerOrders(app, { db: options.db, now });
     registerSettings(app, { db: options.db });
+    registerRates(app, { db: options.db, now });
     if (options.backups) {
       options.backups.onChange = () => live.publish('changed', { topics: ['backups'] });
       registerBackups(app, options.backups);

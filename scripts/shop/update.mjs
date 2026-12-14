@@ -49,7 +49,7 @@ export async function update({ source, version, testFail }) {
     fail('Run the update from the new package\'s folder ("Install order book.cmd"), not from the installed program.');
   }
   const from = readVersion(APP);
-  console.log(`\n  JCOMS order book: updating this PC from ${from} to ${version}\n`);
+  console.log(`\n  SJ Order Book: updating this PC from ${from} to ${version}\n`);
   if (from === version) note(`This PC already has ${version}: it is put in again, which repairs a damaged program.`);
   if (testFail) note(`! Test run: it will fail on purpose after "${testFail}" to try the roll-back.`);
   const wasRunning = serviceState(SERVER_SERVICE) === 'RUNNING';

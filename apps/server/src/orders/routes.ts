@@ -5,9 +5,11 @@ import {
   businessDate,
   daysBetween,
   editOrderSchema,
+  findName,
   gramsFromDecimal,
   gramsToDecimal,
   isOpen,
+  itemNames,
   karigarSchema,
   mg,
   newOrderSchema,
@@ -20,11 +22,12 @@ import {
 } from '@jcoms/domain';
 import type { Database } from '../db/schema';
 import { parse, problem, UNIQUE_VIOLATION } from '../http';
-import { Refused } from '../saves';
+import { Refused, type SaveContext } from '../saves';
 import { registerCustomers } from './customers';
 import { registerFinding } from './finding';
 import { registerPayments } from './payments';
 import { attachPhoto, registerPhotos } from './photos';
+import { checkMetals } from '../rates';
 import { paperBookOn } from '../settings';
 
 /**
@@ -56,13 +59,45 @@ async function checkKarigar(tx: Transaction<Database>, karigarId: number): Promi
   if (!karigar) throw new Refused(409, 'karigar_gone', 'That karigar was just removed from the list. Pick another, or leave it for later.', { path: ['karigarId'] });
 }
 
+/**
+ * A karigar typed where one is picked, who wasn't on the list (D38): anyone saving an order adds
+ * them, by name only, in the same save. If the name is on the list by now (another device, or a
+ * different case), that karigar is used instead.
+ */
+async function addKarigar(tx: Transaction<Database>, name: string, changed: SaveContext['changed']): Promise<number> {
+  const named = () => tx.selectFrom('karigars').select('id').where(sql<boolean>`lower(name) = lower(${name})`).where('active', '=', true).executeTakeFirst();
+  const found = await named();
+  if (found) return found.id;
+  const added = await tx
+    .insertInto('karigars')
+    .values({ name })
+    .onConflict((oc) => oc.expression(sql`lower(name)`).where('active', '=', true).doNothing())
+    .returning('id')
+    .executeTakeFirst();
+  changed('karigars');
+  return added?.id ?? (await named())!.id;
+}
+
+/** Every name on the "What" list (ORD-2, D38): the usual items, then every name used on an order. */
+async function knownItemNames(db: Kysely<Database> | Transaction<Database>): Promise<string[]> {
+  const used = await db.selectFrom('order_items').select('category').distinct().orderBy('category').execute();
+  return itemNames(used.map((r) => r.category));
+}
+
+/** A typed item name that is on the list, ignoring case, takes the list's spelling, so each is listed once. */
+async function withKnownNames<T extends { category: string }>(tx: Transaction<Database>, items: T[]): Promise<T[]> {
+  const known = await knownItemNames(tx);
+  return items.map((item) => ({ ...item, category: findName(item.category, known) ?? item.category }));
+}
+
 export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<Database>; now: () => Date }): void {
   registerCustomers(app, { db, now });
   registerPhotos(app, { db });
   registerPayments(app);
   registerFinding(app, { db, now });
 
-  // ---- Karigars: everyone sees the list (to pick one); only the owner changes it.
+  // ---- Karigars: everyone sees the list (to pick one); only the owner changes it here.
+  // Anyone saving an order can add a karigar by typing a new name (addKarigar, D38).
 
   app.get('/api/v1/karigars', { preHandler: app.requireStaff }, async () => ({
     karigars: await db.selectFrom('karigars').select(['id', 'name', 'phone']).where('active', '=', true).orderBy(sql`lower(name)`).execute(),
@@ -120,8 +155,14 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     }),
   );
 
-  // ---- A new order from the slip (ORD-1…3). One save: the customer if new, the order, its items,
-  // the advance as a payment, and the history lines. The number comes from PostgreSQL (ORD-7).
+  // ---- The "What" list for items (ORD-2, D38). It changes only when an order is saved, so the
+  // screens keep it under the 'orders' topic.
+
+  app.get('/api/v1/item-names', { preHandler: app.requireStaff }, async () => ({ names: await knownItemNames(db) }));
+
+  // ---- A new order from the slip (ORD-1…3). One save: the customer if new, a karigar typed as new,
+  // the order, its items, the advance as a payment, and the history lines. The number comes from
+  // PostgreSQL (ORD-7).
 
   app.post('/api/v1/orders', { preHandler: app.requireStaff }, async (request, reply) => {
     const input = parse(newOrderSchema, request.body, reply);
@@ -130,9 +171,12 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       const today = businessDate(at);
       checkDeliveryDate(input.deliveryDate, at);
       if (input.karigarId !== null) await checkKarigar(tx, input.karigarId);
-      // The form was opened while the owner had the paper book on (MIG-1); it has been switched off since.
+      const karigarId = input.newKarigar ? await addKarigar(tx, input.newKarigar, changed) : input.karigarId;
+      const items = await withKnownNames(tx, input.items);
+      await checkMetals(tx, items);
+      // The form was opened while the owner had entering old orders on (MIG-1); it has been switched off since.
       if (input.paperBook && !(await paperBookOn(tx))) {
-        throw new Refused(409, 'paper_book_off', 'Entering the paper book has been switched off. Go back and start the order again.');
+        throw new Refused(409, 'paper_book_off', 'Entering old orders has been switched off. Go back and start the order again.');
       }
       const status = input.paperBook ? input.stepNow : 'booked';
 
@@ -156,7 +200,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         .insertInto('orders')
         .values({
           customer_id: customerId,
-          karigar_id: input.karigarId,
+          karigar_id: karigarId,
           booked_on: today,
           delivery_date: input.deliveryDate,
           urgent: input.urgent,
@@ -172,7 +216,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       const itemIds = await tx
         .insertInto('order_items')
         .values(
-          input.items.map((item, i) => ({
+          items.map((item, i) => ({
             order_id: order.id,
             position: i + 1,
             category: item.category,
@@ -180,11 +224,13 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
             weight_g: item.weightMg === null ? null : gramsToDecimal(mg(item.weightMg)),
             size: item.size,
             notes: item.notes,
+            rate: item.rate === null ? null : paiseToDecimal(paise(item.rate)),
+            rate_unit: item.rateUnit,
           })),
         )
         .returning('id')
         .execute();
-      for (const [i, item] of input.items.entries()) {
+      for (const [i, item] of items.entries()) {
         if (item.photoId !== null) await attachPhoto(tx, item.photoId, itemIds[i]!.id, ['items', i, 'photoId']);
       }
       await history({
@@ -245,7 +291,9 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
 
       let karigarId = order.karigar_id;
       if (input.action === 'advance' && result.to === 'with_karigar') {
-        if (input.karigarId !== null) {
+        if (input.newKarigar) {
+          karigarId = await addKarigar(tx, input.newKarigar, changed);
+        } else if (input.karigarId !== null) {
           await checkKarigar(tx, input.karigarId);
           karigarId = input.karigarId;
         }
@@ -289,33 +337,56 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         throw new Refused(403, 'owner_only', `This order is ${STATUS_LABEL[order.status].toLowerCase()}. Only the owner can change it now.`);
       }
       if (order.delivery_date !== input.deliveryDate) checkDeliveryDate(input.deliveryDate, at);
+      // A removed karigar may stay on an order that has them, but can't be picked anew.
       if (input.karigarId !== null && input.karigarId !== order.karigar_id) await checkKarigar(tx, input.karigarId);
-      if (input.karigarId === null && (order.status === 'with_karigar' || order.previous_step === 'with_karigar')) {
+      const karigarId = input.newKarigar ? await addKarigar(tx, input.newKarigar, changed) : input.karigarId;
+      if (karigarId === null && (order.status === 'with_karigar' || order.previous_step === 'with_karigar')) {
         throw new Refused(400, 'karigar_needed', 'The karigar has this order: pick who, or move it back a step first.', { path: ['karigarId'] });
       }
 
       const before = await tx
         .selectFrom('order_items')
         .leftJoin('photos', 'photos.order_item_id', 'order_items.id')
-        .select(['order_items.id', 'category', 'metal', 'weight_g', 'size', 'notes', 'photos.id as photoId'])
+        .select(['order_items.id', 'category', 'metal', 'weight_g', 'size', 'notes', 'rate', 'rate_unit', 'photos.id as photoId'])
         .where('order_id', '=', order.id)
         .orderBy('position')
         .execute();
       const known = new Set(before.map((i) => i.id));
-      if (input.items.some((i) => i.id !== null && !known.has(i.id))) {
+      const items = await withKnownNames(tx, input.items);
+      if (items.some((i) => i.id !== null && !known.has(i.id))) {
         throw new Refused(409, 'order_changed', 'This order was just changed on another device. Close it and open it again.');
       }
-      const shape = (i: { category: string; metal: string; weightMg: number | null; size: string; notes: string; photoId: number | null }) => ({
+      // An item keeps a metal type the owner has hidden since; a new or changed one can't pick it.
+      await checkMetals(tx, items, new Map(before.map((i) => [i.id, i.metal])));
+      const shape = (i: {
+        category: string;
+        metal: string;
+        weightMg: number | null;
+        size: string;
+        notes: string;
+        photoId: number | null;
+        rate: number | null;
+        rateUnit: string | null;
+      }) => ({
         category: i.category,
         metal: i.metal,
         weightMg: i.weightMg,
         size: i.size,
         notes: i.notes,
         photoId: i.photoId,
+        rate: i.rate,
+        rateUnit: i.rateUnit,
       });
-      const itemsBefore = before.map((i) => shape({ ...i, weightMg: i.weight_g === null ? null : gramsFromDecimal(i.weight_g) }));
-      const itemsAfter = input.items.map(shape);
-      const sameItems = JSON.stringify(itemsBefore) === JSON.stringify(itemsAfter) && input.items.every((i, n) => i.id === before[n]?.id);
+      const itemsBefore = before.map((i) =>
+        shape({
+          ...i,
+          weightMg: i.weight_g === null ? null : gramsFromDecimal(i.weight_g),
+          rate: i.rate === null ? null : paiseFromDecimal(i.rate),
+          rateUnit: i.rate_unit,
+        }),
+      );
+      const itemsAfter = items.map(shape);
+      const sameItems = JSON.stringify(itemsBefore) === JSON.stringify(itemsAfter) && items.every((i, n) => i.id === before[n]?.id);
 
       const changes: Record<string, { from: unknown; to: unknown }> = {};
       const compare = (field: string, from: unknown, to: unknown) => {
@@ -323,7 +394,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       };
       compare('deliveryDate', order.delivery_date, input.deliveryDate);
       compare('urgent', order.urgent, input.urgent);
-      compare('karigarId', order.karigar_id, input.karigarId);
+      compare('karigarId', order.karigar_id, karigarId);
       compare('notes', order.notes, input.notes);
       compare('estimate', paiseFromDecimal(order.estimate), input.estimate);
       // The final amount is set at hand-over; left out, it stays as it is.
@@ -336,7 +407,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         .set({
           delivery_date: input.deliveryDate,
           urgent: input.urgent,
-          karigar_id: input.karigarId,
+          karigar_id: karigarId,
           notes: input.notes,
           estimate: paiseToDecimal(paise(input.estimate)),
           ...(input.finalAmount !== undefined ? { final_amount: input.finalAmount === null ? null : paiseToDecimal(paise(input.finalAmount)) } : {}),
@@ -346,7 +417,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         .execute();
 
       if (!sameItems) {
-        const kept = input.items.flatMap((i) => (i.id === null ? [] : [i.id]));
+        const kept = items.flatMap((i) => (i.id === null ? [] : [i.id]));
         await tx
           .deleteFrom('order_items')
           .where('order_id', '=', order.id)
@@ -354,7 +425,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           .execute();
         // Positions are unique per order: move the kept items out of the way, then number them again.
         if (kept.length) await tx.updateTable('order_items').set({ position: sql`position + 100` }).where('order_id', '=', order.id).execute();
-        for (const [n, item] of input.items.entries()) {
+        for (const [n, item] of items.entries()) {
           const values = {
             position: n + 1,
             category: item.category,
@@ -362,6 +433,8 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
             weight_g: item.weightMg === null ? null : gramsToDecimal(mg(item.weightMg)),
             size: item.size,
             notes: item.notes,
+            rate: item.rate === null ? null : paiseToDecimal(paise(item.rate)),
+            rate_unit: item.rateUnit,
           };
           let itemId = item.id;
           if (itemId === null) itemId = (await tx.insertInto('order_items').values({ order_id: order.id, ...values }).returning('id').executeTakeFirstOrThrow()).id;
@@ -406,9 +479,10 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     const [items, payments, entries] = await Promise.all([
       db
         .selectFrom('order_items')
+        .innerJoin('metals', 'metals.id', 'order_items.metal')
         .leftJoin('photos', 'photos.order_item_id', 'order_items.id')
         .selectAll('order_items')
-        .select('photos.id as photoId')
+        .select(['photos.id as photoId', 'metals.name as metalName'])
         .where('order_id', '=', o.id)
         .orderBy('position')
         .execute(),
@@ -451,10 +525,13 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           position: i.position,
           category: i.category,
           metal: i.metal,
+          metalName: i.metalName,
           weightMg: i.weight_g === null ? null : gramsFromDecimal(i.weight_g),
           size: i.size,
           notes: i.notes,
           photoId: i.photoId,
+          rate: i.rate === null ? null : paiseFromDecimal(i.rate),
+          rateUnit: i.rate_unit,
         })),
         payments: payments.map((p) => ({
           id: p.id,

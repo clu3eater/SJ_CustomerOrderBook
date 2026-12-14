@@ -27,7 +27,7 @@ describe('a new order', () => {
     const parsed = newOrderSchema.parse(order());
     expect(parsed.mobile).toBe('9820144310');
     expect(parsed.name).toBe('Rakesh Mehta');
-    expect(parsed.items[0]).toEqual({ category: 'Ring', metal: 'g22', weightMg: 4500, size: '12', notes: 'Plain band', photoId: null }); // no photo taken
+    expect(parsed.items[0]).toEqual({ category: 'Ring', metal: 'g22', weightMg: 4500, size: '12', notes: 'Plain band', photoId: null, rate: null, rateUnit: null }); // no photo, no rate
   });
 
   it('needs only the mobile, name, one item and the delivery date', () => {
@@ -50,9 +50,33 @@ describe('a new order', () => {
     expect(newOrderSchema.safeParse(order({ items: [{ category: 'Ring', metal: 'g22', weightMg: 0, size: '', notes: '' }] })).success).toBe(false);
   });
 
-  it('refuses a metal or item type that is not on the list', () => {
-    expect(newOrderSchema.safeParse(order({ items: [{ category: 'Crown' as 'Ring', metal: 'g22', weightMg: null, size: '', notes: '' }] })).success).toBe(false);
-    expect(newOrderSchema.safeParse(order({ items: [{ category: 'Ring', metal: 'platinum' as 'g22', weightMg: null, size: '', notes: '' }] })).success).toBe(false);
+  it('takes any item name typed, tidied, and leaves the metal to the server', () => {
+    const typed = newOrderSchema.parse(order({ items: [{ category: '  nose   pin ', metal: 'g22', weightMg: null, size: '', notes: '' }] }));
+    expect(typed.items[0]!.category).toBe('Nose pin');
+    expect(firstError(order({ items: [{ category: '  ', metal: 'g22', weightMg: null, size: '', notes: '' }] }))).toMatchObject({ path: ['items', 0, 'category'], message: 'Pick or type what it is' });
+    expect(newOrderSchema.safeParse(order({ items: [{ category: 'x'.repeat(31), metal: 'g22', weightMg: null, size: '', notes: '' }] })).success).toBe(false);
+    // The owner's list of metal types lives in the database (RATE-1); the server checks the metal is on it.
+    expect(newOrderSchema.safeParse(order({ items: [{ category: 'Ring', metal: 'm5', weightMg: null, size: '', notes: '' }] })).success).toBe(true);
+    expect(firstError(order({ items: [{ category: 'Ring', metal: '', weightMg: null, size: '', notes: '' }] }))).toMatchObject({ path: ['items', 0, 'metal'], message: 'Pick the metal' });
+  });
+
+  it('records the rate an item is booked at, always with its unit (RATE-3)', () => {
+    const ring = { category: 'Ring', metal: 'g22', weightMg: null, size: '', notes: '' };
+    const booked = newOrderSchema.parse(order({ items: [{ ...ring, rate: 7_190_000, rateUnit: '10g' }] }));
+    expect(booked.items[0]).toMatchObject({ rate: 7_190_000, rateUnit: '10g' });
+    expect(firstError(order({ items: [{ ...ring, rate: 7_190_000 }] }))).toMatchObject({ path: ['items', 0, 'rate'], message: 'Type the rate again' });
+    expect(newOrderSchema.safeParse(order({ items: [{ ...ring, rate: null, rateUnit: '10g' }] })).success).toBe(false);
+    expect(newOrderSchema.safeParse(order({ items: [{ ...ring, rate: 0, rateUnit: '10g' }] })).success).toBe(false);
+    expect(newOrderSchema.safeParse(order({ items: [{ ...ring, rate: 7_190_000, rateUnit: 'tola' as '10g' }] })).success).toBe(false);
+  });
+
+  it('takes a karigar from the list or a new name typed, never both (D38)', () => {
+    expect(newOrderSchema.parse(order()).newKarigar).toBe('');
+    expect(newOrderSchema.parse(order({ newKarigar: ' suresh   kale ' })).newKarigar).toBe('Suresh kale');
+    expect(firstError(order({ karigarId: 3, newKarigar: 'Suresh' }))).toMatchObject({ path: ['karigarId'] });
+    // An old order already with a karigar (MIG-1) may name a new one.
+    expect(newOrderSchema.safeParse(order({ paperBook: true, stepNow: 'with_karigar', newKarigar: 'Suresh' })).success).toBe(true);
+    expect(firstError(order({ paperBook: true, stepNow: 'with_karigar' }))).toMatchObject({ path: ['karigarId'], message: 'Pick the karigar who has it' });
   });
 });
 
@@ -74,11 +98,13 @@ describe('editing an order and tapping a step (ORD-6, STA-1…4)', () => {
     expect(edit.items.map((i) => i.id)).toEqual([7, null]);
     expect(editOrderSchema.safeParse({ ...details, items: [] }).success).toBe(false);
     expect(editOrderSchema.safeParse({ ...details, items: [item] }).success).toBe(false); // id must be said, even if null
+    expect(editOrderSchema.safeParse({ ...details, newKarigar: 'Suresh', items: [{ ...item, id: 7 }] }).success).toBe(false); // karigarId 3 and a new one
   });
 
   it('a step tap names the step the screen showed; the karigar is only asked for when needed', () => {
-    expect(stepSchema.parse({ action: 'advance', from: 'booked' })).toEqual({ action: 'advance', from: 'booked', karigarId: null });
+    expect(stepSchema.parse({ action: 'advance', from: 'booked' })).toEqual({ action: 'advance', from: 'booked', karigarId: null, newKarigar: '' });
     expect(stepSchema.parse({ action: 'advance', from: 'booked', karigarId: 4 }).karigarId).toBe(4);
+    expect(stepSchema.parse({ action: 'advance', from: 'booked', newKarigar: 'suresh' }).newKarigar).toBe('Suresh');
     expect(stepSchema.safeParse({ action: 'advance' }).success).toBe(false);
     expect(stepSchema.safeParse({ action: 'late', from: 'booked' }).success).toBe(false); // Late is a flag, not a step
   });

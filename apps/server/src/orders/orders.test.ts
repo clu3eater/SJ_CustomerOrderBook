@@ -358,6 +358,61 @@ describe.skipIf(!url)('karigars, customers and new orders (KAR-1, ORD-1…4, ORD
     expect(await db.selectFrom('photos').select('id').where('order_item_id', 'is not', null).execute()).not.toEqual([]);
   });
 
+  const karigarNames = async () => (await call('GET', '/api/v1/karigars', asha)).body.karigars.map((k: { name: string }) => k.name);
+
+  it('staff can type a new karigar or item name on an order; both join their lists with the save (D38)', async () => {
+    const res = await call('POST', '/api/v1/orders', asha, slip({
+      newKarigar: '  suresh   kale ',
+      items: [
+        { category: ' nose  pin', metal: 'g22', weightMg: null, size: '', notes: '' },
+        { category: 'RING', metal: 'g22', weightMg: null, size: '', notes: '' },
+      ],
+    }));
+    expect(res.status).toBe(201);
+    const page = (await call('GET', `/api/v1/orders/${res.body.order.orderNo}`, asha)).body.order;
+    expect(page.karigar).toMatchObject({ name: 'Suresh kale', phone: '' });
+    // A typed name that is on the list takes the list's spelling.
+    expect(page.items.map((i: { category: string }) => i.category)).toEqual(['Nose pin', 'Ring']);
+
+    expect(await karigarNames()).toContain('Suresh kale');
+    const names = (await call('GET', '/api/v1/item-names', asha)).body.names;
+    expect(names.slice(0, 2)).toEqual(['Ring', 'Chain']); // the usual items first
+    expect(names.filter((n: string) => n.toLowerCase() === 'nose pin')).toEqual(['Nose pin']);
+    expect(names.filter((n: string) => n === 'Ring')).toHaveLength(1);
+
+    // Typed again in another case, both are the ones already on the list.
+    const again = await call('POST', '/api/v1/orders', asha, slip({ newKarigar: 'SURESH KALE', items: [{ category: 'NOSE PIN', metal: 'g22', weightMg: null, size: '', notes: '' }] }));
+    const second = (await call('GET', `/api/v1/orders/${again.body.order.orderNo}`, asha)).body.order;
+    expect(second.karigar.id).toBe(page.karigar.id);
+    expect(second.items[0].category).toBe('Nose pin');
+    expect((await karigarNames()).filter((n: string) => n.toLowerCase() === 'suresh kale')).toHaveLength(1);
+
+    // Picked from the list and typed as new at once is refused.
+    expect((await call('POST', '/api/v1/orders', asha, slip({ karigarId: ramesh, newKarigar: 'Suresh' }))).body).toMatchObject({ error: 'invalid', path: ['karigarId'] });
+  });
+
+  it('sending to a karigar, or editing the order, can name a new karigar too (D38)', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }))).body.order;
+    expect((await step(asha, orderNo, 'advance', 'booked', { newKarigar: 'mahesh' })).body).toEqual({ status: 'with_karigar' });
+    expect((await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order.karigar).toMatchObject({ name: 'Mahesh' });
+
+    const before = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    const edited = await call('PUT', `/api/v1/orders/${orderNo}`, asha, {
+      deliveryDate: before.deliveryDate,
+      urgent: before.urgent,
+      karigarId: null,
+      newKarigar: 'Dinesh',
+      notes: before.notes,
+      estimate: before.estimate,
+      items: before.items.map(({ id, category, metal, weightMg, size, notes }: Record<string, unknown>) => ({ id, category, metal, weightMg, size, notes })),
+    });
+    expect(edited.body).toEqual({ changed: true });
+    const after = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    expect(after.karigar).toMatchObject({ name: 'Dinesh' });
+    expect(after.history[0].details.changes.karigarId).toEqual({ from: before.karigar.id, to: after.karigar.id });
+    expect(await karigarNames()).toEqual(expect.arrayContaining(['Mahesh', 'Dinesh']));
+  });
+
   it('an order that does not exist is a plain "not found"', async () => {
     expect((await call('GET', '/api/v1/orders/999', asha)).body).toMatchObject({ error: 'not_found' });
     expect((await call('GET', '/api/v1/orders/abc', asha)).status).toBe(404);

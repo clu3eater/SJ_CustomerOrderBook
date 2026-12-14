@@ -82,7 +82,7 @@ export function App() {
       page = <KarigarScreen key={shown.karigarId} karigarId={shown.karigarId} />;
       break;
     case 'today':
-      page = <TodayScreen who={me.data.name} isOwner={me.data.role === 'owner'} />;
+      page = <TodayScreen who={me.data.name} isOwner={me.data.role === 'owner'} offline={offline} />;
       break;
   }
 

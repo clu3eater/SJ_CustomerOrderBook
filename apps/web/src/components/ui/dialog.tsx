@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react';
 import { cn } from '@/lib/cn';
 
 /*
- * Dialogs are the one floating layer: a 1 px ink border on a flat scrim, no shadow.
+ * Dialogs float: a rounded white panel with the menu shadow, on a scrim.
  * Focus stays inside, Esc closes, and focus goes back to the button that opened it.
  */
 export const Dialog = DialogPrimitive.Root;
@@ -14,23 +14,32 @@ export const DialogClose = DialogPrimitive.Close;
 export const overlayClass = 'fixed inset-0 z-(--z-dialog) bg-scrim';
 export const contentClass = cn(
   'fixed top-1/2 left-1/2 z-(--z-dialog) grid w-[min(calc(100%-32px),520px)] -translate-x-1/2 -translate-y-1/2 gap-4',
-  'max-h-[calc(100dvh-32px)] overflow-y-auto border border-ink bg-surface p-6 text-ink',
+  'max-h-[calc(100dvh-32px)] overflow-y-auto rounded-panel bg-surface p-6 text-ink shadow-menu',
 );
 
 export function DialogContent({
   className,
   children,
   closeLabel = 'Close',
+  onEscapeKeyDown,
   ...props
 }: ComponentProps<typeof DialogPrimitive.Content> & { closeLabel?: string }) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className={overlayClass} />
-      <DialogPrimitive.Content className={cn(contentClass, className)} {...props}>
+      <DialogPrimitive.Content
+        className={cn(contentClass, className)}
+        onEscapeKeyDown={(e) => {
+          // Esc in a pick-or-type field (ComboField) with its list open closes the list, not the dialog.
+          if (e.target instanceof Element && e.target.closest('[cmdk-root]')?.querySelector('[cmdk-list]')) e.preventDefault();
+          onEscapeKeyDown?.(e);
+        }}
+        {...props}
+      >
         {children}
         <DialogPrimitive.Close
           aria-label={closeLabel}
-          className="absolute top-3 right-3 grid size-(--control-h) place-content-center text-ink-2 hover:bg-surface-2 hover:text-ink"
+          className="absolute top-3 right-3 grid size-(--control-h) place-content-center rounded-control text-ink-2 hover:bg-surface-2 hover:text-ink"
         >
           <X aria-hidden className="size-[18px]" strokeWidth={1.5} />
         </DialogPrimitive.Close>

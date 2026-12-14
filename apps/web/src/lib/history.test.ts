@@ -17,8 +17,8 @@ describe('an order\'s history in shop words', () => {
   it('says what happened to the order', () => {
     expect(words(line('created', { items: 1 }, null, 'booked'))).toBe('Order entered');
     expect(words(line('created', { items: 3 }, null, 'booked'))).toBe('Order entered, 3 items');
-    expect(words(line('created', { items: 1, paperBook: true }, null, 'booked'))).toBe('Entered from the paper book');
-    expect(words(line('created', { items: 2, paperBook: true }, null, 'with_karigar'))).toBe('Entered from the paper book, at With karigar');
+    expect(words(line('created', { items: 1, paperBook: true }, null, 'booked'))).toBe('Entered as an old order');
+    expect(words(line('created', { items: 2, paperBook: true }, null, 'with_karigar'))).toBe('Entered as an old order, at With karigar');
     expect(words(line('step', { action: 'advance', karigarId: 3 }, 'booked', 'with_karigar'))).toBe('Sent to Ramesh');
     expect(words(line('step', { action: 'advance', karigarId: 9 }, 'booked', 'with_karigar'))).toBe('Sent to the karigar');
     expect(words(line('step', { action: 'advance' }, 'with_karigar', 'ready'))).toBe('Marked Ready');

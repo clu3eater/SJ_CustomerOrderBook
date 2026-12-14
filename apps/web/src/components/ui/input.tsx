@@ -15,7 +15,7 @@ export function Input({ className, prefix, suffix, align = 'start', ...props }: 
   return (
     <div
       className={cn(
-        'flex h-(--field-h) items-center border border-field bg-surface text-input text-ink',
+        'flex h-(--field-h) items-center rounded-control border border-field bg-surface text-input text-ink',
         'focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus',
         'has-[input[aria-invalid=true]]:border-danger has-[input[aria-invalid=true]]:ring-1 has-[input[aria-invalid=true]]:ring-danger has-[input[aria-invalid=true]]:ring-inset',
         'has-[input:disabled]:opacity-45',

@@ -161,7 +161,7 @@ function PaymentForm({ order, onDone }: { order: Order; onDone: () => void }) {
     <form onSubmit={onSubmit} noValidate className="grid gap-4">
       <DialogTitle>{cancelled ? 'Money back' : 'Add payment'}</DialogTitle>
       <DialogDescription>
-        Order {order.orderNo}, {order.customer.name}.
+        For {order.customer.name}.
       </DialogDescription>
       {!cancelled && paid > 0 && <ChoiceChips aria-label="Money in or back" choices={DIRECTIONS} value={direction} onValueChange={setDirection} />}
       <MoneyInput label={back ? 'Amount given back' : 'Amount'} value={amount} onValueChange={setAmount} hint={hint} error={issues.amount} required />
@@ -227,7 +227,7 @@ export function HandOverForm({ order, offline, onClose }: { order: Order; offlin
       { path: '/hand-over', body: checked.data },
       {
         onSuccess: () => {
-          toast(`Order ${order.orderNo}: handed over to ${first}.`);
+          toast(`Handed over to ${first}.`);
           onClose();
         },
         onError: (error) => {

@@ -22,29 +22,32 @@
 3. **As the work happens,** anyone taps the next step: **Booked → With karigar → Ready → Delivered**. Every device updates straight away.
 4. **When it's Ready,** the app shows the customer's number to call.
 5. **The customer comes back with the slip.** Search their mobile number or name, see what's due, take the balance, tap Delivered.
-6. **Each morning, you open Today:** due today, late, ready to collect, money due.
+6. **Each morning, you open Today:** type in today's metal rates from the rate board, then see what's due today, what's late, what's ready to collect and who owes money.
 
 ## What's in it
 
 | Part | What it does |
 |---|---|
-| **Today** | What's due today and tomorrow, what's late, what's ready to collect, who owes money. A big **New order** button |
-| **New order** | Customer (mobile + name), items (what it is, metal, rough weight, size, photo), delivery date, karigar, estimated amount, advance. A photo taken on the iPad is kept with its order and backed up with it |
+| **Today** | Today's metal rates at the top, with how much each moved since the last rate. Then what's due today and tomorrow, what's late, what's ready to collect, who owes money. A big **New order** button |
+| **Metal rates** | Each morning you or your staff type today's rate for each metal from the rate board (no internet needed). Each metal's rate is written its own way: gold per 10 g, silver per kg. You can add a metal type (Platinum, Gold 20K…) in Settings, and hide one you no longer use. Every rate keeps who typed it and when |
+| **New order** | Customer (mobile + name), items (what it is, metal, the rate it was booked at, rough weight, size, photo), delivery date, karigar, estimated amount, advance. What it is and the karigar are picked from a list, or typed when they aren't on it: the new name joins the list once the order is saved. A photo taken on the iPad is kept with its order and backed up with it. The booking rate fills in from today's rate and can be changed; it's only a record: the app doesn't work out the price |
 | **Order** | The steps as a big progress bar, one tap to move on, or back one to fix a mistake. On hold. The money: total, paid, due. Add a payment or give money back. Hand over: the final price and the last payment, then Delivered, in one step. Who did what and when |
 | **Orders** | One search box (mobile, name or order number) and simple filters |
 | **Customers** | Their orders and what they owe |
 | **Karigars** | Which orders each karigar has now, and which are late |
 | **Staff** | Each person signs in with their name and a 4-digit PIN |
 | **Backups** | Automatic and locked (encrypted), every hour, kept on the shop PC. Tested every week by restoring one. You see "Backups OK" on Today |
-| **Old orders** | Before go-live, the open orders from the paper book are entered with the same New order screen, from any device. The owner switches on **Entering the paper book** in Settings: each order then starts at the step it has reached, and its advance shows as paid before go-live. The owner switches it off on the go-live day |
+| **Old orders** | Before go-live, the orders that are already open are entered with the same New order screen, from any device. The owner switches on **Entering old orders** in Settings: each order then starts at the step it has reached, and its advance shows as paid before go-live. The owner switches it off on the go-live day |
 
 ## Who can do what
 
 | | Staff | Owner |
 |---|---|---|
 | New orders, steps, payments, assign karigar, edit details | Yes | Yes |
+| Type today's metal rates | Yes | Yes |
+| Add a new karigar or item name by typing it on an order | Yes | Yes |
 | Cancel an order, undo a payment, reopen a delivered order | No | Yes |
-| Staff, PINs, karigar list, backups | No | Yes |
+| Staff, PINs, metal types, change or remove karigars, backups | No | Yes |
 
 ## Where it runs
 
@@ -59,14 +62,16 @@
 
 ## How it looks
 
-- **Colours:** a deep burgundy menu, warm ivory pages and a touch of antique gold to show where you are. Light and dark versions.
-- **Style:** clean, calm and orderly, with big clear numbers for money and dates, and nothing decorative to get in the way.
-- **Easy to read:** large enough to read at the counter, with big buttons on the iPad. Late orders are always marked with words and a sign, not only a colour.
+- **Name and logo:** the app is called **SJ Order Book**. Your swan logo is its icon on the computers, the iPad and in the browser, and sits at the top of the menu with "Shahane Jewellers" under the name.
+- **Colours:** a deep maroon menu down the side, like the cloth cover of the old order book, and white cards on a light grey page. Maroon also marks the main buttons and urgent orders. Today's rate sits beside the Today title like a printed price board, each rise in green and each fall in red. Light and dark versions.
+- **Order numbers** show only on the order itself, in search, and right after saving a new order (to write on the slip). Everywhere else orders go by the customer's name.
+- **Style:** plain and calm: each part of a screen sits in its own white card, with big clear numbers for money and dates, and nothing decorative to get in the way. One clear font, stored in the app, so no internet is needed.
+- **Easy to read:** large enough to read at the counter, with big buttons on the iPad. Late orders always say how late in words ("6 days late"), never only a colour.
 
 ## Not included
 
 - Billing, invoices, GST bills, printing.
-- Gold rates and price calculation.
+- Price calculation, and rates fetched from the internet.
 - Old gold valuation.
 - Karigar metal accounts.
 - Design catalogue.

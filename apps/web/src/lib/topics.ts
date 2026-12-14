@@ -17,6 +17,10 @@ const TOPIC_QUERIES: Record<string, QueryKey[]> = {
   settings: [['settings']],
   // The owner's "Backups OK" line, after each backup or restore test (BAK-4).
   backups: [['backups']],
+  // The owner's metal types: the pickers, today's rate strip and the metal names on orders (RATE-1).
+  metals: [['metals'], ['rates'], ['orders']],
+  // Today's rates, typed in on any device (RATE-2).
+  rates: [['rates']],
 };
 
 export function queriesFor(topics: string[]): QueryKey[] {

@@ -74,7 +74,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 
 ## Status
 
-**Now: M5, go-live.** M0 finished 12 Dec 2026, M1, M2 (apart from timing a slip entry on the iPad), M3 and M4 (apart from the owner trying a day on Today) on 12 Dec 2026.
+**Now: M5, go-live.** M0 finished 12 Dec 2026, M1, M2 (apart from timing a slip entry on the iPad), M3 and M4 (apart from the owner trying a day on Today) on 12 Dec 2026. M5's software (backups, paper book entry, the shop PC installer, safe updates) was built and tested on a Windows 10 Home VM by 14 Dec 2026. **Next: Visit 2 and Visit 3 at the shop.**
 
 - [x] Git repository, npm workspaces, strict TypeScript, Vitest
 - [x] `packages/domain`: money (paise), weights (mg), metals and item types, order steps (including back one step), money due, Indian business dates. 78 tests, including the PDF's worked example
@@ -83,6 +83,7 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 - [x] Shop Visit 1, 11 Dec 2026
 - [x] Scope simplified to the plain order book (PRD v2.0, D20–D24)
 - [x] Design system decided: Royal Burgundy palette, Swiss modernism, Tailwind + shadcn/ui (D27, D28). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)
+- [x] Look changed to soft cards in maroon (D36, 14 Dec 2026), built into every screen. Still to show the owner at Visit 2
 - [x] Design-system page with every screen in light and dark, checked for contrast and keyboard use, published as the private artifact "JCOMS design system" ([prototype/design-system.html](../prototype/design-system.html))
 - [x] Design foundations in `apps/web`: tokens, Inter stored locally, Tailwind + shadcn/ui, the shared parts, the app frame, the app icon, the `#/design` reference page, and the contrast and no-raw-colour tests. Parts that belong to one screen come with it (DESIGN_SYSTEM.md §12)
 - [ ] Show the design-system page to the owner
@@ -149,7 +150,12 @@ Estimates assume one developer working full-time. Weeks are working weeks.
 
 **M5 progress:**
 
-- [x] Entering the paper book (MIG-1, MIG-2), 13 Dec 2026: the owner's switch in Settings; while it's on, New order on every device shows a note, **Step now** (Booked, With karigar, Ready) and "Advance already paid", which is marked "paid before go-live". Switching it off refuses forms still open from before
+- [x] Entering old orders (MIG-1, MIG-2), 13 Dec 2026, called "Entering the paper book" until 14 Dec (D37): the owner's switch in Settings; while it's on, New order on every device shows a note, **Step now** (Booked, With karigar, Ready) and "Advance already paid", which is marked "paid before go-live". Switching it off refuses forms still open from before
+- [x] Pick or type (D38), 14 Dec 2026: on New order, Edit details and Send to karigar, "What" and the karigar are picked from a list or typed; a new name joins the list with the save, so staff can add karigars. "Other" is gone from the items. Migration 0007 lets an item be any name up to 30 letters. Checked in a headless Edge against a throwaway server: the whole list on a tap, "Add …" for a new name, a name typed in another case becomes the listed one, the new names on both lists after saving, and Esc closes only the list in the Send to karigar box
+- [x] Owner PIN reset (AUTH-4), 14 Dec 2026: "Reset owner PIN.cmd" in the package (administrator) asks for the new PIN twice, starts the order book if needed, and has the installed server's `owner-pin.mjs` save it: the owner unlocked and signed out everywhere. Tests in `auth.test.ts`, and the bundled command tried on the laptop against the test database (a bad PIN refused, the owner reset, their sessions ended)
+- [ ] On the Windows 10 VM, follow the guide's "Everyday account without administrator rights" step (a Shop admin account, the everyday one made Standard User), then try "Reset owner PIN.cmd" and an update from the everyday account: Windows should ask for the Shop admin password
+- [x] Metal rates (RATE-1…4, D39), 14 Dec 2026: the owner's metal types in Settings (add one with how its rate is written, per gram, per 10 g or per kg; hide one no longer used), today's rates typed by anyone on Today and shown at the top with the change since the last rate, and each item's booking rate filled in from today's rate on New order (not while entering old orders), shown on the order page. Migration 0008; rates are insert-only. Tests in `rates.test.ts`; checked in a headless Edge at PC, iPad and phone sizes, light and dark, which also caught the Metal list showing Gold 24K while the form held 22K (fixed: the list is now controlled)
+- [ ] Show the rate strip and the booking rate to the owner (Visit 2): does the shop write gold per 10 g and silver per kg, and which metals does it need?
 - [x] An order with an advance and no estimate no longer says "Refund due": Due reads "Set at hand-over" until a final amount is set; Refund due only once the amount is settled (PAY-2, PAY-6)
 - [x] Checked in Edge with two devices, 13 Dec 2026: the owner switched it on and the iPad's New order changed straight away without a reload; With karigar without a karigar was refused under the karigar field; the order saved at With karigar, Late, with "Entered from the paper book, at With karigar" and "Advance ₹8,000, Cash, paid before go-live"; switched off, New order went back to normal
 - [x] Backups on the shop PC (BAK-1…4, D34), 13 Dec 2026: `pg_dump` of the database, with its records counted from the same moment, kept encrypted by restic in one folder (`JCOMS_BACKUP_DIR`) with the shop certificates. At start if the last copy is over an hour old, every hour, and at stop (capped at 15 s). Every week the latest copy is restored into a spare database (`…_restore_check`) and its records counted against the copy; old copies thinned to hourly for 2 days, daily for 2 months, weekly for a year, then monthly. The owner sees "Backups OK, last copy …" on Today and in Settings (with Back up now), or a warning on top of Today when a copy failed, is over 2 hours old or the weekly check failed
@@ -189,16 +195,28 @@ Everything checked out. Findings:
 
 Show the working app on the laptop to the owner and staff. Let them enter an order from a real slip, move it along, and take a payment. Anything that confuses them gets simplified before go-live.
 
-### Visit 3 — Install and go-live (M5, about 1 day, plus data entry)
+### Visit 3 — Install and go-live (M5, about half a day, plus data entry)
 
-1. Install the database and the server on the shop PC; set the fixed address on the router and give it to the server (`JCOMS_TLS_IPS`), so the shop certificate always includes it; open the firewall for the shop network only.
-2. Restore a backup made on the laptop onto the shop PC, which also proves the restore works on a different PC.
-3. Check the hourly backups run and the first weekly restore test passes; hand the owner the sealed backup password (D34: backups stay on the shop PC).
-4. Set up the other 2 PCs (trust the shop certificate, then install from Edge) and the iPad (trust the certificate in Settings, then add to home screen). Each device gets the certificate from `/shop-certificate.crt` on the shop PC; check its fingerprint against the one the server logs.
-5. Put the "Start order book" icon on the shop PC's desktop (D31) and show the owner and staff: click it each morning, and the other devices work once it says Ready.
-6. Add the owner, staff and their PINs, and the karigar list.
-7. Enter the open paper orders with the New order screen. Roughly 100–300 orders at under a minute each is about 2–5 hours of typing: start a few days before go-live, sharing the work across all 4 devices.
-8. Show the staff the app, then run alongside the paper book for a short time.
+The official set-up. Nothing from the laptop or the test VM goes to the shop: the installer starts the shop PC fresh, with an empty database (orders from 1001), its own certificate and its own backup password. The laptop stays the place where updates are built. Printed step by step, with checkboxes, a daily card and a sign-off sheet: [JCOMS-shop-setup-guide.pdf](JCOMS-shop-setup-guide.pdf) (source [shop-setup-guide.html](shop-setup-guide.html); print it again with headless Edge after changing it).
+
+**Before going:**
+- Build the package from a commit: `npm run package` gives `dist/shop/JCOMS-<date>-<commit>.zip`, with no `-changed` in its name. Copy it to a USB stick.
+- Bring the shop PC's Windows administrator password, the router's login, an envelope for the backup password, the iPad's passcode and the karigar list.
+- Agree with the owner whether this is the real start or a trial. Order numbers never skip, so test orders use up numbers; to start again empty, uninstall with `--delete-data` and install again (about 15 minutes, and a new backup password).
+- Best with the owner there, on a day the shop is closed or 2–3 hours before opening. Visit 2 can be the first hour of the same day.
+
+**At the shop:**
+
+1. **The shop PC first:** check Windows 10 is on 22H2 and enrol it in the free security updates (ESU, D33); reserve its current address on the router (DHCP reservation), so the other devices always find it at the same address; set its network to **Private**; set Windows Update's active hours over shop hours; turn on Device encryption if the PC has it. Last, add a **Shop admin** account (administrator, password kept by the owner) and make the everyday account a **Standard User**, so only the owner can install, update or reset the owner's PIN (AUTH-4).
+2. **Install:** unzip the package onto the desktop, double-click "Install order book.cmd", type the Shop admin password. Write the backup password on paper, seal it in the envelope and give it to the owner (BAK-5). Note the address it gives for the other devices (`https://<address>/`) and the certificate code it shows. The server's certificate always includes the PC's current addresses, so no address needs typing in.
+3. **The owner:** double-click "Start order book"; in Edge, set up the owner and their PIN. This only works on the shop PC itself.
+4. **The other 2 PCs:** in Edge, open `https://<address>/shop-certificate.crt` (Edge warns the first time: Advanced → Continue). Open the file → Install Certificate → Current User → Trusted Root Certification Authorities. Check its Thumbprint (Details tab) starts with the code from step 2. Close Edge completely, open `https://<address>/` and check the padlock, then ⋯ → Apps → Install this site as an app (D7).
+5. **The iPad,** on the shop's normal Wi-Fi (not a guest network, which keeps devices apart): in Safari, open `https://<address>/shop-certificate.crt` (Show Details → visit this website), allow the profile; Settings → Profile Downloaded → Install; Settings → General → About → Certificate Trust Settings → turn the JCOMS certificate on. Then open `https://<address>/` → Share → Add to Home Screen.
+6. **People and lists:** the owner adds the staff with their PINs, and the karigars; checks the metal types in Settings and types today's rates on Today. Sign in once on every device. Enter one order on the iPad and check it appears on the PCs straight away; time a real slip entry (under a minute, ORD-5).
+7. **Checks before leaving:** the owner's Settings shows "Backups OK"; Shut down the shop PC and switch it on again: the order book must stay stopped until "Start order book" is clicked (D35); show the owner and staff the morning routine: the shop PC's icon first, then the other devices work (D31).
+8. **The old orders** (open in the paper book): the owner turns on Settings → "Start entering old orders" (MIG-1). Roughly 100–300 orders at under a minute each is about 2–5 hours of typing: share it across all 4 devices over a few days, then switch it off.
+9. **Run alongside the paper book** for a short time (the pilot), then stop the paper book.
+10. **After the first week** (remotely or on the next visit): the weekly restore test has passed under the service's account (BAK-3), shown in the owner's Settings.
 
 ### Windows 10 Home on the shop PC
 
@@ -214,7 +232,7 @@ Show the working app on the laptop to the owner and staff. Let them enter an ord
 ### Updates after go-live
 
 The shop PC has internet (D18), so updates and support can be done **remotely**:
-- **The tool:** a remote-access tool installed at Visit 3, set so the owner approves each session (no unattended access). Still to choose (Q19).
+- **The tool:** a remote-access tool, set so the owner approves each session (no unattended access). Still to choose (Q19); not needed to install. Until it is chosen, updates are put in at the shop from a USB stick, the same way.
 - **The update itself:** the update runs the installer's safe update procedure: automatic backup first, then automatic roll-back if anything fails.
 - **The app stays offline:** it never needs the internet itself.
 

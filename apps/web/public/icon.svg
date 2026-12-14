@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <title>JCOMS</title>
-  <!-- Oxblood square, a gold ring with its stone. Colours from tokens.css: sidebar, dark-mode gold. -->
-  <rect width="512" height="512" fill="#542C36"/>
-  <g fill="none" stroke="#C9AF7E" stroke-width="28">
-    <circle cx="256" cy="306" r="116"/>
-    <path d="M256 98 L314 156 L256 214 L198 156 Z" stroke-linejoin="miter"/>
-  </g>
-</svg>

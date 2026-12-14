@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<title>Setting up the order book at the shop · JCOMS</title>
+<!--
+  The source of docs/JCOMS-shop-setup-guide.pdf: Visit 3 in docs/DEVELOPMENT_PLAN.md, written out step by step.
+  Change this file, then print it to PDF again (Edge: Print → Save as PDF, A4, no headers and footers).
+-->
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm; }
+  :root { --brand: #800000; --ink: #1d1b1a; --ink-2: #5d5753; --rule: #ddd6d1; --tint: #f6efec; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 10.5pt/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h1 { font-size: 30pt; font-weight: 700; letter-spacing: -0.02em; }
+  h2 { font-size: 16pt; font-weight: 700; margin: 0 0 3mm; padding-top: 1mm; }
+  h2 .n { display: inline-grid; place-items: center; width: 9mm; height: 9mm; margin-right: 3mm; border-radius: 50%; background: var(--brand); color: #fff; font-size: 12pt; vertical-align: 1px; }
+  h3 { font-size: 11.5pt; font-weight: 700; margin: 4mm 0 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  ol, ul { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0 0 1.4mm; }
+  li::marker { color: var(--brand); font-weight: 700; }
+  b { font-weight: 650; }
+  code, .ui { font: 600 9.5pt "Cascadia Mono", Consolas, monospace; background: var(--tint); padding: 0 1.2mm; border-radius: 1mm; white-space: nowrap; }
+  .ui { font-family: "Segoe UI", system-ui, sans-serif; font-size: 10pt; }
+  .meta { color: var(--ink-2); }
+  .time { float: right; font-size: 9.5pt; font-weight: 600; color: var(--ink-2); padding-top: 2mm; }
+  section { margin: 0 0 7mm; }
+  .page { break-before: page; }
+  .keep { break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 3mm; font-size: 9.8pt; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 0.3mm solid var(--rule); }
+  th { font-weight: 650; color: var(--ink-2); font-size: 9pt; border-bottom-color: var(--ink-2); }
+  td:first-child { width: 38%; }
+  .note { border-left: 1.2mm solid var(--brand); background: var(--tint); padding: 2.5mm 3.5mm; margin: 0 0 3mm; border-radius: 0 1.5mm 1.5mm 0; }
+  .note p:last-child { margin: 0; }
+  .warn { border-left-color: #b45309; background: #fdf4e7; }
+  .checks { list-style: none; padding: 0; margin: 2mm 0 3mm; border-top: 0.3mm solid var(--rule); }
+  .checks li { padding: 1.6mm 0 1.6mm 8mm; margin: 0; border-bottom: 0.3mm solid var(--rule); position: relative; }
+  .checks li::before { content: ""; position: absolute; left: 0; top: 2.1mm; width: 4mm; height: 4mm; border: 0.4mm solid var(--ink); border-radius: 0.8mm; }
+  .blank { display: inline-block; min-width: 45mm; border-bottom: 0.3mm solid var(--ink); }
+  .blank.wide { min-width: 80mm; }
+  /* Cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; }
+  .band { background: var(--brand); color: #fff; border-radius: 3mm; padding: 14mm 12mm 12mm; }
+  .band .kicker { font-size: 10pt; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; margin-bottom: 4mm; }
+  .band p { font-size: 13pt; margin: 4mm 0 0; opacity: 0.95; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin: 8mm 0; }
+  .fact { border: 0.3mm solid var(--rule); border-radius: 2mm; padding: 4mm 5mm; }
+  .fact h3 { margin: 0 0 1.5mm; font-size: 10pt; color: var(--brand); text-transform: uppercase; letter-spacing: 0.06em; }
+  .fact p { margin: 0; }
+  .toc { columns: 2; column-gap: 8mm; padding-left: 6mm; margin: 0; }
+  .toc li { break-inside: avoid; }
+  .cover footer { margin-top: auto; color: var(--ink-2); font-size: 9pt; border-top: 0.3mm solid var(--rule); padding-top: 3mm; }
+  /* Daily card */
+  .card { border: 0.8mm solid var(--brand); border-radius: 4mm; padding: 10mm 11mm; font-size: 13pt; line-height: 1.45; }
+  .card h2 { font-size: 22pt; color: var(--brand); margin-bottom: 6mm; }
+  .card h3 { font-size: 14pt; margin: 7mm 0 2mm; }
+  .card ol, .card ul { padding-left: 8mm; }
+  .card li { margin-bottom: 2.5mm; }
+  .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 10mm; }
+  .sign div { border-top: 0.3mm solid var(--ink); padding-top: 1.5mm; color: var(--ink-2); font-size: 9.5pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ Cover -->
+<div class="cover">
+  <div class="band">
+    <div class="kicker">JCOMS order book · Visit 3</div>
+    <h1>Setting up the order book at the shop</h1>
+    <p>Installing it on the shop PC, connecting the other PCs and the iPad, and going live. Step by step, with a box to tick at each check.</p>
+  </div>
+
+  <div class="facts">
+    <div class="fact">
+      <h3>Who this is for</h3>
+      <p>The person installing it (the developer). The owner should be there for steps 4, 7 and 8, and for the sign-off at the end.</p>
+    </div>
+    <div class="fact">
+      <h3>How long</h3>
+      <p>About half a day at the shop. Typing in the old orders takes another 2–5 hours, shared over a few days.</p>
+    </div>
+    <div class="fact">
+      <h3>When</h3>
+      <p>A day the shop is closed, or 2–3 hours before it opens. Not during shop hours.</p>
+    </div>
+    <div class="fact">
+      <h3>At the end</h3>
+      <p>The order book runs on the shop PC. The other 2 PCs and the iPad use it over the shop's Wi-Fi. Everyone can sign in, and the owner holds the sealed backup password.</p>
+    </div>
+  </div>
+
+  <h3>Contents</h3>
+  <ol class="toc">
+    <li>Before you go</li>
+    <li>Prepare the shop PC</li>
+    <li>Install the order book</li>
+    <li>Set up the owner</li>
+    <li>The other two PCs</li>
+    <li>The iPad</li>
+    <li>Staff, karigars and metal rates</li>
+    <li>Checks before you leave</li>
+    <li>Type in the old orders</li>
+    <li>The first weeks</li>
+    <li>Later: updates and starting again</li>
+    <li>If something goes wrong</li>
+    <li>Daily card for the shop</li>
+    <li>Sign-off sheet</li>
+  </ol>
+
+  <footer>14 December 2026. Follows Visit 3 in DEVELOPMENT_PLAN.md and the installer in the shop package. Nothing from the laptop goes to the shop: the installer starts the shop PC fresh, with an empty order book (the first order is 1001), its own certificate and its own backup password.</footer>
+</div>
+
+<!-- ============================================================ 1 -->
+<section class="page">
+  <h2><span class="n">1</span>Before you go</h2>
+
+  <h3>Build the install package on the laptop</h3>
+  <ol>
+    <li>Commit everything, and check that <code>npm run check</code> passes.</li>
+    <li>Run <code>npm run package</code>. It makes <code>dist\shop\JCOMS-&lt;date&gt;-&lt;commit&gt;.zip</code> (about the size of a film: it holds the database program and Node.js).</li>
+    <li>The file name must <b>not</b> contain <code>-changed</code>. That marks a test build made from uncommitted changes.</li>
+    <li>Copy the zip to a USB stick, and keep a copy on the laptop.</li>
+  </ol>
+
+  <h3>Bring with you</h3>
+  <ul class="checks">
+    <li>The USB stick with the package</li>
+    <li>The shop PC's Windows administrator password</li>
+    <li>The router's login, to keep the shop PC's address fixed</li>
+    <li>An envelope and a pen, for the backup password</li>
+    <li>The iPad's passcode</li>
+    <li>The karigar list: names, and phone numbers if the owner wants them</li>
+    <li>The names of the staff. Each person picks their own 4-digit PIN at the shop.</li>
+    <li>This guide, with its last two pages printed: the daily card and the sign-off sheet</li>
+  </ul>
+
+  <h3>Agree with the owner beforehand</h3>
+  <ul>
+    <li><b>Real start or a trial?</b> Order numbers never skip, so test orders use up numbers. Starting again empty after a trial takes about 15 minutes and gives a new backup password (see 11).</li>
+    <li><b>Who types in the old orders, and when</b> (step 9). Plan for 2–5 hours, shared across the 4 devices.</li>
+  </ul>
+
+  <h3>What the installer puts on the shop PC</h3>
+  <table>
+    <tr><th>What</th><th>Where, and what it means</th></tr>
+    <tr><td>The program</td><td><code>C:\Program Files\JCOMS</code>. Replaced by each update.</td></tr>
+    <tr><td>The shop's data</td><td><code>C:\ProgramData\JCOMS</code>: the database, the certificates, the backups, the logs and the settings. Only Windows, administrators and the order book itself can open it.</td></tr>
+    <tr><td>Two Windows services</td><td>The database and the order book. They are <b>started by hand</b> each morning with the desktop icon, never with Windows. Any signed-in Windows user can start them.</td></tr>
+    <tr><td>"Start order book" on the desktop</td><td>Starts the database, then the order book, then opens it in Edge.</td></tr>
+    <tr><td>The shop certificate</td><td>Trusted on the shop PC, so Edge shows a padlock and no warning. The other devices trust it in steps 5 and 6.</td></tr>
+    <tr><td>A firewall rule</td><td>Lets the shop's own network reach the order book (port 443, private networks only).</td></tr>
+    <tr><td>Windows' Fast startup</td><td>Switched off, so "Shut down" really stops the order book (and makes a backup copy). Uninstalling puts it back.</td></tr>
+    <tr><td>Microsoft's Visual C++ runtime</td><td>The database program needs it. It is a shared Windows part, so uninstalling leaves it.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 2 -->
+<section>
+  <span class="time">30–50 minutes</span>
+  <h2><span class="n">2</span>Prepare the shop PC</h2>
+  <p>The shop PC stays on Windows 10 Home (decision D33). It needs these before the install.</p>
+  <ol>
+    <li><b>Windows version.</b> Press <span class="ui">Windows key + R</span>, type <code>winver</code>, press Enter. It must say <b>Version 22H2</b>. If it doesn't, run Windows Update until it does, before anything else.</li>
+    <li><b>Free security updates (ESU).</b> Go to <span class="ui">Settings → Update &amp; Security → Windows Update</span> and click <b>Enroll now</b> under Extended Security Updates. Choose the free option. It may ask to sign in with a Microsoft account; use the owner's. This keeps security fixes coming until <b>12 October 2027</b>.</li>
+    <li><b>A fixed address.</b> Find the PC's address: <span class="ui">Settings → Network &amp; Internet → Properties → IPv4 address</span> (or type <code>ipconfig</code> in a Command Prompt). In the router's settings, <b>reserve that address</b> for this PC (often called a DHCP reservation). The other devices then always find the shop PC at the same address.</li>
+    <li><b>Private network.</b> On the same Properties page, set the network profile to <b>Private</b>. On a Public network the other devices can't connect.</li>
+    <li><b>Active hours.</b> <span class="ui">Windows Update → Change active hours</span>: cover the shop's opening hours, so Windows never restarts the PC during the day.</li>
+    <li><b>Device encryption</b>, if the PC offers it: <span class="ui">Settings → Update &amp; Security → Device encryption → On</span>. Not every PC has it. The backups are encrypted either way.</li>
+    <li><b>Everyday account without administrator rights.</b> Do this last. Then only someone with the owner's administrator password can install, update or reset the owner's PIN.
+      <ul>
+        <li><span class="ui">Settings → Accounts → Family &amp; other users → Add someone else to this PC</span> → "I don't have this person's sign-in information" → "Add a user without a Microsoft account". Name it <b>Shop admin</b> and give it a password.</li>
+        <li>Select <b>Shop admin</b> → <span class="ui">Change account type</span> → <b>Administrator</b>.</li>
+        <li>Sign out, sign in as Shop admin, and change the everyday account to <b>Standard User</b> the same way. Then sign back in to the everyday account.</li>
+        <li>The owner keeps the Shop admin password, not on the sign-off sheet. Windows asks for it when installing, updating or resetting the owner's PIN.</li>
+      </ul>
+    </li>
+  </ol>
+  <ul class="checks">
+    <li>Windows 10 version 22H2</li>
+    <li>Enrolled in ESU</li>
+    <li>Address reserved on the router: <span class="blank"></span></li>
+    <li>Network set to Private</li>
+    <li>Active hours set: <span class="blank"></span></li>
+    <li>Device encryption on, or not available on this PC</li>
+    <li>Everyday account is a Standard User; the owner keeps the Shop admin password</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 3 -->
+<section>
+  <span class="time">15 minutes</span>
+  <h2><span class="n">3</span>Install the order book</h2>
+  <ol>
+    <li>Copy the zip from the USB stick onto the desktop. Right-click it → <b>Extract All</b>. Don't run anything from inside the zip.</li>
+    <li>Open the extracted folder and double-click <b>Install order book.cmd</b>. When Windows asks for permission, type the <b>Shop admin</b> password.</li>
+    <li>A black window shows a tick for each step: the Windows version and free ports, the program copied, the data folder, the database, the tables and the backups.</li>
+    <li><b>The backup password.</b> It is shown in a box, <b>once only</b>:
+      <ul>
+        <li>Write it on paper exactly as shown, and check every character twice.</li>
+        <li>Seal it in the envelope. On the outside write: <i>"JCOMS backup password. Open only to restore a backup."</i> and today's date.</li>
+        <li>Give it to the owner to keep somewhere safe, away from the shop PC.</li>
+      </ul>
+      Without this password no backup can ever be restored on another PC. Then press Enter.</li>
+    <li>Note the two things it prints near the end:
+      <ul>
+        <li><b>The certificate code</b>: the 16 letters and digits after "This PC trusts the shop certificate". The other devices check it in step 5.</li>
+        <li><b>The address for the other devices</b>, such as <code>https://192.168.1.20/</code>. It should match the address you reserved in step 2.</li>
+      </ul></li>
+    <li>If it warns that the network is <b>Public</b>, set it to Private (step 2). There's no need to install again.</li>
+    <li>It ends with <b>"Done. The order book is running."</b> Press a key to close the window.</li>
+  </ol>
+  <ul class="checks">
+    <li>Backup password written down, sealed and given to the owner</li>
+    <li>Certificate code: <span class="blank"></span></li>
+    <li>Address for the other devices: <span class="blank wide"></span></li>
+  </ul>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="keep">
+  <span class="time">5 minutes, with the owner</span>
+  <h2><span class="n">4</span>Set up the owner</h2>
+  <ol>
+    <li>On the shop PC, double-click <b>Start order book</b> on the desktop. Edge opens the order book at <code>https://localhost/</code>.</li>
+    <li>The owner types their name and picks a 4-digit PIN. They should remember it and not tell anyone.</li>
+  </ol>
+  <div class="note"><p>This can only be done <b>on the shop PC itself</b>, and only once, while nobody else is set up. Anyone who opens the order book first on another device sees no set-up.</p></div>
+  <ul class="checks"><li>The owner is set up and signed in on the shop PC</li></ul>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="keep">
+  <span class="time">10 minutes each</span>
+  <h2><span class="n">5</span>The other two PCs</h2>
+  <p>Each PC must be on the shop's network. Do these steps on both.</p>
+  <ol>
+    <li><b>Get the certificate.</b> In Edge, open <code>https://&lt;address&gt;/shop-certificate.crt</code> using the address from step 3. The first time, Edge warns "Your connection isn't private": click <span class="ui">Advanced → Continue to … (unsafe)</span>. The file downloads.</li>
+    <li><b>Install it.</b> Open the downloaded file → <span class="ui">Install Certificate…</span> → <span class="ui">Current User</span> → Next → <span class="ui">Place all certificates in the following store</span> → Browse → <span class="ui">Trusted Root Certification Authorities</span> → OK → Next → Finish → <b>Yes</b> to the security warning.</li>
+    <li><b>Check it's the right one.</b> Open the file again → <span class="ui">Details</span> tab → <span class="ui">Thumbprint</span>. It must <b>start with the certificate code</b> from step 3. If it doesn't, stop: the address points to a different computer.</li>
+    <li><b>Close Edge completely</b> (every window). Open <code>https://&lt;address&gt;/</code> again. There should be a padlock and no warning.</li>
+    <li><b>Install it as an app:</b> <span class="ui">⋯ → Apps → Install this site as an app</span>. Pin it to the taskbar.</li>
+    <li>Sign in once. The PC stays signed in after that.</li>
+  </ol>
+  <ul class="checks">
+    <li>PC 2: certificate checked, padlock, app installed</li>
+    <li>PC 3: certificate checked, padlock, app installed</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="keep">
+  <span class="time">10 minutes</span>
+  <h2><span class="n">6</span>The iPad</h2>
+  <p>The iPad must be on the shop's <b>normal</b> Wi-Fi, not a guest network: a guest network keeps devices apart.</p>
+  <ol>
+    <li>In Safari, open <code>https://&lt;address&gt;/shop-certificate.crt</code>. Tap <span class="ui">Show Details → visit this website</span>, then <b>Allow</b> to download the profile.</li>
+    <li><span class="ui">Settings → Profile Downloaded → Install</span>. Enter the iPad's passcode and tap Install again.</li>
+    <li><span class="ui">Settings → General → About → Certificate Trust Settings</span>: turn on full trust for the JCOMS certificate.</li>
+    <li>In Safari, open <code>https://&lt;address&gt;/</code>. There should be no warning. Tap <span class="ui">Share → Add to Home Screen</span>.</li>
+    <li>Open the order book from the Home Screen and sign in once.</li>
+  </ol>
+  <ul class="checks"><li>iPad: certificate trusted, on the Home Screen, signed in</li></ul>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="keep">
+  <span class="time">25 minutes, with the owner</span>
+  <h2><span class="n">7</span>Staff, karigars and metal rates</h2>
+  <ol>
+    <li><b>Staff.</b> The owner opens <span class="ui">Settings → Staff</span> and adds each person. Each person types their own 4-digit PIN.</li>
+    <li><b>Karigars.</b> On the <span class="ui">Karigars</span> screen, the owner adds each karigar, with a phone number if wanted. A karigar who is missing can also be added later, by anyone, by typing the name on an order.</li>
+    <li><b>Metals.</b> In <span class="ui">Settings → Metals</span>, the owner checks the metal types and how each rate is written, as on the shop's rate board (gold per 10 g, silver per kg), and adds any that are missing.</li>
+    <li><b>Today's rates.</b> On <span class="ui">Today</span>, tap <span class="ui">Set today's rate</span> and type each rate from the rate board. From now on, someone does this every morning (see the daily card).</li>
+    <li><b>Sign in on every device</b> once. Devices stay signed in, and switching to another person takes two taps.</li>
+    <li><b>A real test.</b> Enter one order on the iPad from a real slip. Check it shows on both PCs straight away, without reloading. Time it: it should take under a minute.</li>
+  </ol>
+  <div class="note"><p><b>About test orders:</b> on a real start, a test order keeps its number. The owner can cancel it, which keeps it visible as Cancelled. On a trial it doesn't matter.</p></div>
+  <ul class="checks">
+    <li>All staff added and signed in on their device</li>
+    <li>Karigars added</li>
+    <li>Metal types checked and today's rates typed</li>
+    <li>Test order seen on every device; time to enter it: <span class="blank"></span></li>
+  </ul>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="keep">
+  <span class="time">15 minutes</span>
+  <h2><span class="n">8</span>Checks before you leave</h2>
+  <ul class="checks">
+    <li>The owner's <span class="ui">Settings</span> shows <b>"Backups OK"</b> with the time of the last copy.</li>
+    <li><b>Restart test:</b> shut down the shop PC (<span class="ui">Start → Power → Shut down</span>) and switch it on again. The other devices must show "Can't reach the shop PC" until <b>Start order book</b> is clicked, then work again.</li>
+    <li>The owner and staff have been shown the morning routine: the shop PC's icon first, then the other devices work.</li>
+    <li>The owner knows how to give someone a new PIN (<span class="ui">Settings → Staff</span>). Five wrong PINs in a row lock a name for 5 minutes, and a new PIN unlocks it at once.</li>
+    <li>The daily card (second-to-last page) is printed and kept by the shop PC.</li>
+    <li>The sign-off sheet (last page) is filled in and signed.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="keep">
+  <span class="time">2–5 hours, over a few days</span>
+  <h2><span class="n">9</span>Type in the old orders</h2>
+  <p>The orders already open in the paper book (about 100–300) go into the order book with the normal New order screen. A switch makes each one start at the step it has reached.</p>
+  <ol>
+    <li><b>The owner switches it on:</b> <span class="ui">Settings → Old orders → Start entering old orders</span>. Every device's New order then shows a note and two extra fields.</li>
+    <li>For each open order in the paper book, use <b>New order</b>: the customer, the items and the delivery date, then
+      <ul>
+        <li><b>Step now</b>: Booked, With karigar or Ready. With karigar needs the karigar's name.</li>
+        <li><b>Advance already paid</b>: it shows on the order as "paid before go-live", not as money taken today.</li>
+      </ul></li>
+    <li>After saving, <b>write the new order number next to the old order</b> in the paper book.</li>
+    <li>Share the work across all 4 devices. At under a minute each, 100–300 orders take 2–5 hours.</li>
+    <li><b>On the go-live day</b>, once every open order is in, the owner clicks <span class="ui">Switch off: old orders are done</span>. New orders then start at Booked again.</li>
+  </ol>
+  <ul class="checks">
+    <li>Old orders switched on: date <span class="blank"></span></li>
+    <li>Every open order typed in, and switched off: date <span class="blank"></span></li>
+  </ul>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="keep">
+  <h2><span class="n">10</span>The first weeks</h2>
+  <ul>
+    <li><b>Run both side by side for a short time.</b> Keep tracking orders the old way as well, and compare. Staff keep writing each order in the paper book first, as today, then enter it. The owner decides when the order book becomes the shop's record.</li>
+    <li><b>After the first week</b> (remotely or at the next visit), check that the owner's Settings shows the <b>weekly restore test passed</b>. It proves a backup can really be restored.</li>
+  </ul>
+  <ul class="checks"><li>Weekly restore test passed: date <span class="blank"></span></li></ul>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="keep">
+  <h2><span class="n">11</span>Later: updates and starting again</h2>
+  <h3>Updating to a new version</h3>
+  <ol>
+    <li>Build a new package on the laptop the same way (step 1).</li>
+    <li>At the shop, from a USB stick: extract it and double-click its <b>Install order book.cmd</b>. It sees the order book is already there and <b>updates</b> it. It makes a backup copy first and keeps all the data. If anything fails, it puts the old version back by itself.</li>
+    <li>Remote updates need a remote-access tool, which is still to be chosen. The owner approves each session. Until then, updates are done at the shop.</li>
+  </ol>
+  <h3>Starting again empty (after a trial only)</h3>
+  <div class="note warn"><p>This deletes <b>every order and every backup</b> on the shop PC.</p></div>
+  <ol>
+    <li>Open <b>Command Prompt as administrator</b> in the package folder and run <code>"Uninstall order book.cmd" --delete-data</code>. Type <b>YES</b> when it asks.</li>
+    <li>Install again (step 3). There is a new backup password: destroy the old envelope. Order numbers start at 1001 again.</li>
+    <li>The new install makes a <b>new certificate</b>. Remove the old JCOMS certificate from the other PCs and the iPad, then repeat steps 5 and 6.</li>
+  </ol>
+  <p class="meta">A plain double-click on "Uninstall order book.cmd" removes the program but <b>keeps</b> the shop's data in <code>C:\ProgramData\JCOMS</code>.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="page">
+  <h2><span class="n">12</span>If something goes wrong</h2>
+  <table>
+    <tr><th>What you see</th><th>What to do</th></tr>
+    <tr><td>"This needs administrator rights"</td><td>Start it with <b>Install order book.cmd</b> and type the Shop admin password when Windows asks.</td></tr>
+    <tr><td>"The package is incomplete"</td><td>Extract the whole zip into a folder first. Don't run it from inside the zip.</td></tr>
+    <tr><td>"Port 443 is already used by another program"</td><td>Another program on the PC is a web server. Find it and stop or remove it, then install again. Nothing was changed.</td></tr>
+    <tr><td>"… already holds a database from an earlier install"</td><td>An earlier install's data is still there, and nothing was changed. Keep it, or wipe it as in 11 if it was only a trial.</td></tr>
+    <tr><td>"only partly installed"</td><td>Nothing was changed. Note the message and ask the developer.</td></tr>
+    <tr><td>"The network is set to Public"</td><td>Set it to Private (step 2). There's no need to install again.</td></tr>
+    <tr><td>A device says "Can't reach the shop PC"</td><td>Is the shop PC on, and was <b>Start order book</b> clicked? Is the device on the shop's normal Wi-Fi, not the guest one? Is the shop PC's address still the reserved one?</td></tr>
+    <tr><td>A certificate warning in Edge or Safari</td><td>Repeat step 5 (PC) or step 6 (iPad). On a PC, close Edge completely afterwards.</td></tr>
+    <tr><td>"Windows refused to start the order book for this user"</td><td>The services need setting up again. Ask the developer.</td></tr>
+    <tr><td>"… did not start within 2 minutes"</td><td>Restart the PC and click <b>Start order book</b> again. If it happens again, ask the developer. The logs are in <code>C:\ProgramData\JCOMS\logs</code>.</td></tr>
+    <tr><td>A name is locked after wrong PINs</td><td>Wait 5 minutes, or the owner sets a new PIN in <span class="ui">Settings → Staff</span>.</td></tr>
+    <tr><td>The owner forgot their PIN</td><td>If the owner is still signed in on any device, they set a new PIN in <span class="ui">Settings → Staff</span>. Otherwise, on the shop PC, open the package folder (extract the zip again if it's gone), double-click <b>Reset owner PIN.cmd</b> and type the Shop admin password when Windows asks. The owner types the new PIN twice, is signed out on every device, then signs in with the new PIN.</td></tr>
+    <tr><td>Today shows a backup warning</td><td>Leave the order book running and look again after an hour. If the warning stays, ask the developer. <b>Don't open the backup envelope.</b></td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 13 Daily card -->
+<section class="page">
+  <div class="card">
+    <h2>The order book: every day</h2>
+    <h3>Every morning</h3>
+    <ol>
+      <li>Switch on the <b>shop PC</b>.</li>
+      <li>Double-click <b>Start order book</b> on its desktop, and wait until the order book opens.</li>
+      <li>Now the other PCs and the iPad work too.</li>
+      <li>On <b>Today</b>, tap <b>Set today's rate</b> and type each rate from the rate board.</li>
+    </ol>
+    <p>If a device says <b>"Can't reach the shop PC"</b>: the shop PC is off, or Start order book hasn't been clicked yet.</p>
+    <h3>Every evening</h3>
+    <ul>
+      <li>Shut down the shop PC the normal way: <b>Start → Power → Shut down</b>. The order book stops by itself and makes a backup copy.</li>
+    </ul>
+    <h3>Never</h3>
+    <ul>
+      <li>Switch off the shop PC at the wall while it is on.</li>
+      <li>Tell anyone your PIN.</li>
+      <li>Open the sealed backup envelope, unless restoring with the developer.</li>
+    </ul>
+    <h3>Need help?</h3>
+    <p>Call: <span class="blank wide"></span></p>
+  </div>
+</section>
+
+<!-- ============================================================ 14 Sign-off -->
+<section class="page">
+  <h2><span class="n">14</span>Sign-off sheet</h2>
+  <p class="meta">Keep this with the shop's papers. <b>Never write the backup password here.</b></p>
+  <table>
+    <tr><td>Date of install</td><td><span class="blank wide"></span></td></tr>
+    <tr><td>Package installed (zip name)</td><td><span class="blank wide"></span></td></tr>
+    <tr><td>Real start or trial</td><td><span class="blank wide"></span></td></tr>
+    <tr><td>Shop PC address</td><td><span class="blank wide"></span></td></tr>
+    <tr><td>Certificate code</td><td><span class="blank wide"></span></td></tr>
+    <tr><td>Staff added</td><td><span class="blank wide"></span><br><br><span class="blank wide"></span></td></tr>
+  </table>
+  <ul class="checks">
+    <li>Shop PC: Windows 22H2, ESU, fixed address, Private network, active hours, everyday account Standard</li>
+    <li>Backup password sealed and handed to the owner</li>
+    <li>Owner set up on the shop PC</li>
+    <li>PC 2 and PC 3: certificate checked, app installed, signed in</li>
+    <li>iPad: certificate trusted, on the Home Screen, signed in</li>
+    <li>Karigars added; metal types checked and today's rates typed</li>
+    <li>Test order seen on every device</li>
+    <li>"Backups OK" in Settings</li>
+    <li>Restart test passed: stays stopped until Start order book</li>
+    <li>Morning routine shown, and the daily card left by the shop PC</li>
+  </ul>
+  <div class="sign">
+    <div>Installed by: name and signature</div>
+    <div>Owner: name and signature</div>
+  </div>
+</section>
+
+</body>
+</html>

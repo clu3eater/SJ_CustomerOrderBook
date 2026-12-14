@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import { isIsoDate } from './dates';
-import { CATEGORIES, METALS, type MetalId } from './metals';
+import { MAX_MG, MAX_PAISE } from './limits';
+import { rateSchema, rateUnitSchema } from './metals';
 import { normaliseMobile } from './mobile';
+import { tidyName } from './names';
 import { PAYMENT_METHODS, type PaymentMethod } from './payments';
 import { STEPS, type OpenStep, type OrderStatus } from './status';
 
@@ -13,10 +15,7 @@ import { STEPS, type OpenStep, type OrderStatus } from './status';
  * Money and weights travel as whole paise and milligrams (Paise, Mg): never a float.
  */
 
-/** numeric(12,2): up to ₹9,99,99,99,999.99. */
-export const MAX_PAISE = 999_999_999_999;
-/** numeric(9,3): up to 999,999.999 g. */
-export const MAX_MG = 999_999_999;
+export { MAX_MG, MAX_PAISE } from './limits';
 
 const text = (max: number, what: string) =>
   z
@@ -43,7 +42,6 @@ export const isoDateSchema = z.string().refine(isIsoDate, 'Pick a date');
 
 const paiseSchema = z.number().int().min(0).max(MAX_PAISE, 'That amount is too large');
 const idSchema = z.number().int().positive();
-const METAL_IDS = METALS.map((m) => m.id) as [MetalId, ...MetalId[]];
 const METHOD_IDS = PAYMENT_METHODS.map((m) => m.id) as [PaymentMethod, ...PaymentMethod[]];
 
 /** A customer as kept on the customer page (CUS-1): notes such as ring size or a preferred finish. */
@@ -64,29 +62,61 @@ export const karigarSchema = z.object({
 });
 export type KarigarInput = z.input<typeof karigarSchema>;
 
+/**
+ * A karigar typed where one is picked, who isn't on the list yet: the save adds them to it (D38).
+ * '' when one was picked from the list, or none.
+ */
+const newKarigarSchema = z
+  .string()
+  .transform(tidyName)
+  .pipe(z.string().max(40, 'Keep the name to 40 letters or fewer'))
+  .default('');
+
 export const orderItemSchema = z.object({
-  category: z.enum(CATEGORIES, 'Pick what it is'),
-  metal: z.enum(METAL_IDS, 'Pick the metal'),
+  /** What it is (ORD-2): picked from the list or typed; a new name joins the list once saved (D38). */
+  category: z
+    .string()
+    .transform(tidyName)
+    .pipe(z.string().min(1, 'Pick or type what it is').max(30, 'Keep what it is to 30 letters or fewer')),
+  /** One of the owner's metal types (RATE-1); the server checks it is on the list. */
+  metal: z.string('Pick the metal').min(1, 'Pick the metal').max(20),
   /** Rough weight in mg, or null when not known yet. */
   weightMg: z.number().int().positive('Leave the weight empty if it isn\'t known').max(MAX_MG, 'That weight is too large').nullable(),
   size: text(30, 'the size'),
   notes: text(200, 'the notes'),
   /** The item's photo (D32), sent ahead while the order is typed; null when there is none. */
   photoId: idSchema.nullable().default(null),
+  /**
+   * The metal's rate the item is booked at (RATE-3), in paise for one `rateUnit`: today's rate
+   * filled in, or typed. null when not given. Only recorded; nothing is worked out from it.
+   */
+  rate: rateSchema.nullable().default(null),
+  /** The unit the rate was written in, as shown beside it; null exactly when there is no rate. */
+  rateUnit: rateUnitSchema.nullable().default(null),
 });
 export type OrderItemInput = z.input<typeof orderItemSchema>;
 
-const itemsOf = <T extends z.ZodType>(item: T) => z.array(item).min(1, 'Add at least one item').max(20, 'At most 20 items on one order');
+/** A rate always travels with its unit (RATE-3). */
+const rateWithUnit = (i: { rate: number | null; rateUnit: string | null }) => (i.rate === null) === (i.rateUnit === null);
+const rateWithUnitIssue = { path: ['rate'], message: 'Type the rate again' };
+
+const itemsOf = <T extends z.ZodType<{ rate: number | null; rateUnit: string | null }>>(item: T) =>
+  z.array(item.refine(rateWithUnit, rateWithUnitIssue)).min(1, 'Add at least one item').max(20, 'At most 20 items on one order');
 
 /** What can be changed on an order later (ORD-6): everything but the customer and the payments. */
 const details = {
   deliveryDate: isoDateSchema,
   urgent: z.boolean(),
   karigarId: idSchema.nullable(),
+  newKarigar: newKarigarSchema,
   notes: text(500, 'the notes'),
   /** The estimated total from the slip; 0 when not given (ORD-3). */
   estimate: paiseSchema,
 };
+
+/** A karigar is picked from the list or typed as a new one, never both. */
+const oneKarigar = (o: { karigarId: number | null; newKarigar: string }) => o.karigarId === null || o.newKarigar === '';
+const oneKarigarIssue = { path: ['karigarId'], message: 'Pick a karigar from the list or type a new one, not both' };
 
 /** The steps an order from the paper book can be at when it is entered (MIG-1). */
 export const PAPER_BOOK_STEPS = ['booked', 'with_karigar', 'ready'] as const satisfies readonly OpenStep[];
@@ -118,20 +148,23 @@ export const newOrderSchema = z
     message: 'Pick how the advance was paid',
   })
   .refine((o) => o.paperBook || o.stepNow === 'booked', { path: ['stepNow'], message: 'A new order starts at Booked' })
-  .refine((o) => o.stepNow !== 'with_karigar' || o.karigarId !== null, {
+  .refine((o) => o.stepNow !== 'with_karigar' || o.karigarId !== null || o.newKarigar !== '', {
     path: ['karigarId'],
     message: 'Pick the karigar who has it',
-  });
+  })
+  .refine(oneKarigar, oneKarigarIssue);
 export type NewOrderInput = z.input<typeof newOrderSchema>;
 export type NewOrder = z.output<typeof newOrderSchema>;
 
 /** Editing an order (ORD-6). Items keep their id, so a photo stays with its item; new items have id null. */
-export const editOrderSchema = z.object({
-  items: itemsOf(orderItemSchema.extend({ id: idSchema.nullable() })),
-  ...details,
-  /** Set at hand-over (PAY-3); left out to keep it as it is. */
-  finalAmount: paiseSchema.nullable().optional(),
-});
+export const editOrderSchema = z
+  .object({
+    items: itemsOf(orderItemSchema.extend({ id: idSchema.nullable() })),
+    ...details,
+    /** Set at hand-over (PAY-3); left out to keep it as it is. */
+    finalAmount: paiseSchema.nullable().optional(),
+  })
+  .refine(oneKarigar, oneKarigarIssue);
 export type EditOrderInput = z.input<typeof editOrderSchema>;
 export type EditOrder = z.output<typeof editOrderSchema>;
 
@@ -144,8 +177,9 @@ export const ORDER_STATUSES = [...STEPS, 'on_hold', 'cancelled'] as const satisf
 export const stepSchema = z.object({
   action: z.enum(['advance', 'back', 'hold', 'resume', 'cancel', 'reopen']),
   from: z.enum(ORDER_STATUSES),
-  /** Moving to With karigar asks which karigar when none is set (STA-2). */
+  /** Moving to With karigar asks which karigar when none is set (STA-2): one from the list, or a new name (D38). */
   karigarId: idSchema.nullable().default(null),
+  newKarigar: newKarigarSchema,
 });
 export type StepInput = z.input<typeof stepSchema>;
 

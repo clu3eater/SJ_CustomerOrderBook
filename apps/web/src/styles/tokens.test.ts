@@ -18,27 +18,29 @@ const PAIRS: [string, string, number][] = [
     ['success', bg, 4.5],
     ['warning', bg, 4.5],
     ['danger', bg, 4.5],
-    ['gold-ink', bg, 4.5],
+    ['brand-ink', bg, 4.5],
     ['focus', bg, 3],
     ['step-current', bg, 3],
+    ['mark', bg, 3],
   ]),
   ['field-border', 'surface', 3],
   ['field-border', 'page', 3],
   ['brand', 'page', 3],
+  ['brand', 'surface', 3],
   ['on-brand', 'brand', 4.5],
   ['on-brand', 'brand-hover', 4.5],
   ['on-success', 'success', 4.5],
-  ['sidebar-ink', 'sidebar', 4.5],
-  ['sidebar-ink-2', 'sidebar', 4.5],
-  ['sidebar-ink', 'sidebar-current', 4.5],
-  ['sidebar', 'sidebar-ink', 4.5], // the New order button on the menu
-  ['gold', 'sidebar', 3],
-  ['gold', 'sidebar-current', 3],
+  // the binding (the maroon menu): its text, its quieter text, and New order (binding on on-binding)
+  ['on-binding', 'binding', 4.5],
+  ['binding-ink-2', 'binding', 4.5],
+  ['on-binding', 'binding-hi', 4.5],
+  ['binding-ink-2', 'binding-hi', 4.5],
+  ['binding', 'on-binding', 4.5],
 ];
 
 describe('design tokens', () => {
   it('every colour token has a light and a dark value', () => {
-    expect(Object.keys(tokens).length).toBeGreaterThanOrEqual(20);
+    expect(Object.keys(tokens).length).toBeGreaterThanOrEqual(18);
   });
 
   for (const mode of ['light', 'dark'] as const) {
@@ -50,6 +52,13 @@ describe('design tokens', () => {
       it('the On hold chip text is readable on its tint', () => {
         const tint = mix(token('warning')[mode], 0.12, token('surface')[mode]);
         expect(contrast(token('warning')[mode], tint)).toBeGreaterThanOrEqual(4.5);
+      });
+
+      it('the With karigar and Ready pills are readable on their tints', () => {
+        const brandTint = mix(token('brand')[mode], 0.1, token('surface')[mode]);
+        expect(contrast(token('brand-ink')[mode], brandTint)).toBeGreaterThanOrEqual(4.5);
+        const successTint = mix(token('success')[mode], 0.12, token('surface')[mode]);
+        expect(contrast(token('success')[mode], successTint)).toBeGreaterThanOrEqual(4.5);
       });
 
       it('text on the Late note is readable', () => {

@@ -1,13 +1,13 @@
 import { formatMobile } from '@jcoms/domain';
 import { Money } from '@/components/jcoms/money';
-import { LateFlag, StepChip } from '@/components/jcoms/steps';
+import { LateFlag, StepChip, UrgentTag } from '@/components/jcoms/steps';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { shortDate } from '@/lib/format';
 import type { OrderListRow } from '@/lib/orders';
 
 /**
- * Orders as rows (OrderRow, docs/DESIGN_SYSTEM.md §9): number, customer and items, delivery date with
- * Late and Urgent, the step, and what is due. Ready orders show the mobile to call. A row opens its order.
+ * Orders as rows (OrderRow, docs/DESIGN_SYSTEM.md §9): customer (with Urgent) and items, delivery
+ * date with Late, the step, and what is due. Ready orders show the mobile to call. A row opens its order.
  * `showKarigar`: a column for who has it (the Orders screen).
  */
 export function OrderTable({
@@ -26,7 +26,6 @@ export function OrderTable({
     <Table>
       <thead>
         <tr>
-          <Th>Order</Th>
           <Th>{showCustomer ? 'Customer' : 'Items'}</Th>
           <Th>Delivery</Th>
           {showKarigar && <Th>Karigar</Th>}
@@ -39,27 +38,27 @@ export function OrderTable({
           const open_ = o.status !== 'delivered' && o.status !== 'cancelled';
           return (
             <Tr key={o.orderNo} tabIndex={0} className="cursor-pointer" onClick={() => open(o.orderNo)} onKeyDown={(e) => e.key === 'Enter' && open(o.orderNo)}>
-              <Td className="tabular-nums">
-                <a href={`#orders/${o.orderNo}`} className="font-semibold text-ink" tabIndex={-1}>
-                  {o.orderNo}
-                </a>
-              </Td>
               <Td>
                 {showCustomer ? (
                   <>
-                    <b>{o.customer}</b>
+                    <span className="flex flex-wrap items-center gap-x-2">
+                      <b>{o.customer}</b>
+                      {o.urgent && open_ && <UrgentTag />}
+                    </span>
                     <span className="block text-small text-ink-2">
                       {o.items}
                       {o.status === 'ready' && ` · ${formatMobile(o.mobile)}`}
                     </span>
                   </>
                 ) : (
-                  o.items
+                  <span className="flex flex-wrap items-center gap-x-2">
+                    <b>{o.items}</b>
+                    {o.urgent && open_ && <UrgentTag />}
+                  </span>
                 )}
               </Td>
               <Td className="whitespace-nowrap">
                 {shortDate(o.deliveryDate, today)}
-                {o.urgent && open_ && <span className="block text-small font-semibold text-brand">Urgent</span>}
                 <span className="block">
                   <LateFlag status={o.status} deliveryDate={o.deliveryDate} today={today} />
                 </span>
@@ -68,7 +67,7 @@ export function OrderTable({
               <Td>
                 <StepChip status={o.status} />
               </Td>
-              <Td numeric>{o.due !== 0 ? <Money value={o.due} /> : <span className="text-ink-2">—</span>}</Td>
+              <Td numeric>{o.due !== 0 ? <Money value={o.due} className="font-semibold" /> : <span className="text-ink-2">Nil</span>}</Td>
             </Tr>
           );
         })}
@@ -76,3 +75,4 @@ export function OrderTable({
     </Table>
   );
 }
+

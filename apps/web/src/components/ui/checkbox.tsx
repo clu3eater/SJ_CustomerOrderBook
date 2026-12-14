@@ -13,7 +13,7 @@ export function Checkbox({ label, className, ...props }: CheckboxProps) {
     <label className={cn('inline-flex min-h-(--field-h) items-center gap-2.5 text-body text-ink', className)}>
       <CheckboxPrimitive.Root
         className={cn(
-          'grid size-5 shrink-0 place-content-center border-[1.5px] border-field bg-surface text-on-brand',
+          'grid size-5 shrink-0 place-content-center rounded-[6px] border-[1.5px] border-field bg-surface text-on-brand',
           'data-[state=checked]:border-brand data-[state=checked]:bg-brand disabled:opacity-45',
         )}
         {...props}

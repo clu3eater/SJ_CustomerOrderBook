@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import {
+  itemNames,
   paise,
   subtractPaise,
   sumPaise,
-  type Category,
   type MetalId,
   type Mg,
   type OpenStep,
@@ -11,6 +11,7 @@ import {
   type OrderStatus,
   type Paise,
   type PaymentMethod,
+  type RateUnit,
 } from '@jcoms/domain';
 import { api } from '@/lib/api';
 
@@ -52,12 +53,18 @@ export interface OrderListRow {
 export interface OrderItem {
   id: number;
   position: number;
-  category: Category;
+  /** What it is: one of the usual items or a name typed on an order (ORD-2, D38). */
+  category: string;
   metal: MetalId;
+  /** The metal type's name now (the owner may have renamed it since). */
+  metalName: string;
   weightMg: Mg | null;
   size: string;
   notes: string;
   photoId: number | null;
+  /** The rate it was booked at, for one `rateUnit` (RATE-3); null when not given. */
+  rate: Paise | null;
+  rateUnit: RateUnit | null;
 }
 
 export interface OrderPayment {
@@ -152,6 +159,8 @@ export const orderKeys = {
   karigar: (id: number) => ['orders', 'karigar', id] as const,
   one: (orderNo: number) => ['orders', orderNo] as const,
   karigars: ['karigars'] as const,
+  // Changes only when an order is saved, so it reloads with every list of orders.
+  itemNames: ['orders', 'item-names'] as const,
   customers: (mobile: string) => ['customers', 'mobile', mobile] as const,
   customerList: ['customers', 'list'] as const,
   customer: (id: number) => ['customers', id] as const,
@@ -160,6 +169,13 @@ export const orderKeys = {
 export function useKarigars() {
   return useQuery({ queryKey: orderKeys.karigars, queryFn: () => api<{ karigars: Karigar[] }>('GET', '/karigars'), select: (d) => d.karigars });
 }
+
+/** The "What" list for items (ORD-2, D38): the usual items until it has loaded. */
+export function useItemNames(): string[] {
+  const query = useQuery({ queryKey: orderKeys.itemNames, queryFn: () => api<{ names: string[] }>('GET', '/item-names'), select: (d) => d.names });
+  return query.data ?? USUAL_ITEMS;
+}
+const USUAL_ITEMS = itemNames([]);
 
 export function useOrderList(show: OrderFilter) {
   return useQuery({

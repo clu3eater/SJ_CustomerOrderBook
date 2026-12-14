@@ -1,5 +1,5 @@
 import type { ColumnType } from 'kysely';
-import type { Category, MetalId, OpenStep, OrderStatus, PaymentMethod } from '@jcoms/domain';
+import type { MetalId, OpenStep, OrderStatus, PaymentMethod, RateUnit } from '@jcoms/domain';
 
 /**
  * Table types for Kysely. They mirror the migrations; change both together.
@@ -85,11 +85,38 @@ export interface OrderItemsTable {
   id: Id;
   order_id: number;
   position: number;
-  category: Category;
+  /** What it is: one of the usual items or a name typed on an order (ORD-2, D38, migration 0007). */
+  category: string;
+  /** One of the owner's metal types (0008). */
   metal: MetalId;
   weight_g: Decimal | null;
   size: Default<string>;
   notes: Default<string>;
+  /** The rate it was booked at, for one `rate_unit` (RATE-3, 0008); both null when not given. */
+  rate: Default<Decimal | null>;
+  rate_unit: Default<RateUnit | null>;
+}
+
+/** The owner's metal types (0008, RATE-1). Hidden ones stay on their orders. */
+export interface MetalsTable {
+  /** 'g24', 'g22', 'g18', 'silver', then 'm5', 'm6'… from PostgreSQL. */
+  id: ColumnType<MetalId, MetalId | undefined, never>;
+  name: string;
+  unit: RateUnit;
+  position: number;
+  hidden: Default<boolean>;
+  created_at: CreatedAt;
+}
+
+/** Today's rates as typed in (0008, RATE-2). Insert-only; the latest entry of a day counts. */
+export interface MetalRatesTable {
+  id: Id;
+  metal: Fixed<MetalId>;
+  rate: Fixed<Decimal>;
+  unit: Fixed<RateUnit>;
+  rate_date: Fixed<IsoDate>;
+  set_by: Fixed<number>;
+  set_at: CreatedAt;
 }
 
 export interface PaymentsTable {
@@ -180,4 +207,6 @@ export interface Database {
   photos: PhotosTable;
   settings: SettingsTable;
   backup_runs: BackupRunsTable;
+  metals: MetalsTable;
+  metal_rates: MetalRatesTable;
 }

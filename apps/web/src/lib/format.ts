@@ -15,6 +15,11 @@ export function shortDate(isoDate: string, today: string): string {
   return (isoDate.slice(0, 4) === today.slice(0, 4) ? DAY : DAY_YEAR).format(date).replace(',', '');
 }
 
+/** A moment's time of day, in the shop's time: "10:05". */
+export function timeOf(isoMoment: string): string {
+  return TIME.format(new Date(isoMoment));
+}
+
 /** A moment, in the shop's time: "Fri 11 Dec, 17:42". */
 export function dateTime(isoMoment: string, today: string): string {
   const at = new Date(isoMoment);
