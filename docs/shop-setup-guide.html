@@ -5,7 +5,7 @@
 <title>Setting up the order book at the shop · JCOMS</title>
 <!--
   The source of docs/JCOMS-shop-setup-guide.pdf: Visit 3 in docs/DEVELOPMENT_PLAN.md, written out step by step.
-  Change this file, then print it to PDF again (Edge: Print → Save as PDF, A4, no headers and footers).
+  Change this file, then print it to PDF again: node scripts/print-guide.mjs (headless Edge, A4, with the page footer).
 -->
 <style>
   @page { size: A4; margin: 16mm 16mm 18mm; }
@@ -89,7 +89,7 @@
     </div>
     <div class="fact">
       <h3>At the end</h3>
-      <p>The order book runs on the shop PC. The other 2 PCs and the iPad use it over the shop's Wi-Fi. Everyone can sign in, and the owner holds the sealed backup password.</p>
+      <p>The order book runs on the shop PC. The other 2 PCs and the iPad use it over the shop's Wi-Fi. Everyone can sign in, and the owner holds the sealed envelope with the backup password and the BitLocker key.</p>
     </div>
   </div>
 
@@ -111,7 +111,7 @@
     <li>Sign-off sheet</li>
   </ol>
 
-  <footer>14 December 2026. Follows Visit 3 in DEVELOPMENT_PLAN.md and the installer in the shop package. Nothing from the laptop goes to the shop: the installer starts the shop PC fresh, with an empty order book (the first order is 1001), its own certificate and its own backup password.</footer>
+  <footer>15 December 2026. Follows Visit 3 in DEVELOPMENT_PLAN.md and the installer in the shop package. Nothing from the laptop goes to the shop: the installer starts the shop PC fresh, with an empty order book (the first order is 1001), its own certificate and its own backup password.</footer>
 </div>
 
 <!-- ============================================================ 1 -->
@@ -131,7 +131,7 @@
     <li>The USB stick with the package</li>
     <li>The shop PC's Windows administrator password</li>
     <li>The router's login, to keep the shop PC's address fixed</li>
-    <li>An envelope and a pen, for the backup password</li>
+    <li>An envelope and a pen, for the backup password and the BitLocker recovery key</li>
     <li>The iPad's passcode</li>
     <li>The karigar list: names, and phone numbers if the owner wants them</li>
     <li>The names of the staff. Each person picks their own 4-digit PIN at the shop.</li>
@@ -160,16 +160,28 @@
 
 <!-- ============================================================ 2 -->
 <section>
-  <span class="time">30–50 minutes</span>
+  <span class="time">40–60 minutes</span>
   <h2><span class="n">2</span>Prepare the shop PC</h2>
-  <p>The shop PC stays on Windows 10 Home (decision D33). It needs these before the install.</p>
+  <p>The shop PC runs Windows 10 Pro (decision D41) and stays on Windows 10 (D33). It needs these before the install.</p>
   <ol>
-    <li><b>Windows version.</b> Press <span class="ui">Windows key + R</span>, type <code>winver</code>, press Enter. It must say <b>Version 22H2</b>. If it doesn't, run Windows Update until it does, before anything else.</li>
-    <li><b>Free security updates (ESU).</b> Go to <span class="ui">Settings → Update &amp; Security → Windows Update</span> and click <b>Enroll now</b> under Extended Security Updates. Choose the free option. It may ask to sign in with a Microsoft account; use the owner's. This keeps security fixes coming until <b>12 October 2027</b>.</li>
+    <li><b>Windows version.</b> Press <span class="ui">Windows key + R</span>, type <code>winver</code>, press Enter. It must say <b>Version 22H2</b>. If it doesn't, run Windows Update until it does, before anything else. The text below names the edition: it should be <b>Windows 10 Pro</b>.</li>
+    <li><b>Free security updates (ESU).</b> Go to <span class="ui">Settings → Update &amp; Security → Windows Update</span> and click <b>Enroll now</b> under Extended Security Updates. Choose the free option. It may ask to sign in with a Microsoft account; use the owner's. This keeps security fixes coming until <b>12 October 2027</b>.
+      <ul>
+        <li>Windows offers it only to an administrator account. The everyday account still is one until the last step below.</li>
+        <li>No <b>Enroll now</b> on 22H2 with every update installed? Look at <span class="ui">Settings → Accounts → Access work or school</span>. A PC joined to a company domain or managed by an IT company isn't offered ESU. Ask who set the PC up.</li>
+      </ul>
+    </li>
     <li><b>A fixed address.</b> Find the PC's address: <span class="ui">Settings → Network &amp; Internet → Properties → IPv4 address</span> (or type <code>ipconfig</code> in a Command Prompt). In the router's settings, <b>reserve that address</b> for this PC (often called a DHCP reservation). The other devices then always find the shop PC at the same address.</li>
     <li><b>Private network.</b> On the same Properties page, set the network profile to <b>Private</b>. On a Public network the other devices can't connect.</li>
     <li><b>Active hours.</b> <span class="ui">Windows Update → Change active hours</span>: cover the shop's opening hours, so Windows never restarts the PC during the day.</li>
-    <li><b>Device encryption</b>, if the PC offers it: <span class="ui">Settings → Update &amp; Security → Device encryption → On</span>. Not every PC has it. The backups are encrypted either way.</li>
+    <li><b>BitLocker.</b> It locks the disk, so a stolen PC doesn't give away customer details. <span class="ui">Control Panel → System and Security → BitLocker Drive Encryption</span> → <b>Turn on BitLocker</b> next to C:.
+      <ul>
+        <li>If it says the PC has no TPM (a security chip), leave it off. The backups are encrypted either way.</li>
+        <li><b>The recovery key.</b> Choose <b>Print the recovery key</b>. With no printer, write down the 48-digit key by hand and check every digit twice. Put it in the envelope but don't seal it: the backup password joins it in step 3. Without this key, a PC that asks for it (after a BIOS update or a hardware change) loses all its data and backups.</li>
+        <li>Choose <b>Encrypt entire drive</b> and <b>New encryption mode</b>, tick <b>Run BitLocker system check</b>, and restart when asked. It encrypts in the background; carry on.</li>
+        <li>On Windows 10 Home there is no BitLocker: use <span class="ui">Settings → Update &amp; Security → Device encryption</span> if it's there.</li>
+      </ul>
+    </li>
     <li><b>Everyday account without administrator rights.</b> Do this last. Then only someone with the owner's administrator password can install, update or reset the owner's PIN.
       <ul>
         <li><span class="ui">Settings → Accounts → Family &amp; other users → Add someone else to this PC</span> → "I don't have this person's sign-in information" → "Add a user without a Microsoft account". Name it <b>Shop admin</b> and give it a password.</li>
@@ -180,12 +192,12 @@
     </li>
   </ol>
   <ul class="checks">
-    <li>Windows 10 version 22H2</li>
+    <li>Windows 10 Pro, version 22H2</li>
     <li>Enrolled in ESU</li>
     <li>Address reserved on the router: <span class="blank"></span></li>
     <li>Network set to Private</li>
     <li>Active hours set: <span class="blank"></span></li>
-    <li>Device encryption on, or not available on this PC</li>
+    <li>BitLocker on and its recovery key in the envelope, or no TPM on this PC</li>
     <li>Everyday account is a Standard User; the owner keeps the Shop admin password</li>
   </ul>
 </section>
@@ -201,7 +213,7 @@
     <li><b>The backup password.</b> It is shown in a box, <b>once only</b>:
       <ul>
         <li>Write it on paper exactly as shown, and check every character twice.</li>
-        <li>Seal it in the envelope. On the outside write: <i>"JCOMS backup password. Open only to restore a backup."</i> and today's date.</li>
+        <li>Seal it in the envelope with the BitLocker recovery key from step 2. On the outside write: <i>"JCOMS backup password and BitLocker key. Open only to restore a backup or unlock the shop PC."</i> and today's date.</li>
         <li>Give it to the owner to keep somewhere safe, away from the shop PC.</li>
       </ul>
       Without this password no backup can ever be restored on another PC. Then press Enter.</li>
@@ -214,7 +226,7 @@
     <li>It ends with <b>"Done. The order book is running."</b> Press a key to close the window.</li>
   </ol>
   <ul class="checks">
-    <li>Backup password written down, sealed and given to the owner</li>
+    <li>Backup password written down, sealed with the BitLocker key and given to the owner</li>
     <li>Certificate code: <span class="blank"></span></li>
     <li>Address for the other devices: <span class="blank wide"></span></li>
   </ul>
@@ -346,7 +358,7 @@
   <div class="note warn"><p>This deletes <b>every order and every backup</b> on the shop PC.</p></div>
   <ol>
     <li>Open <b>Command Prompt as administrator</b> in the package folder and run <code>"Uninstall order book.cmd" --delete-data</code>. Type <b>YES</b> when it asks.</li>
-    <li>Install again (step 3). There is a new backup password: destroy the old envelope. Order numbers start at 1001 again.</li>
+    <li>Install again (step 3). There is a new backup password: destroy the old one, and seal the new one with the same BitLocker key in a new envelope. Order numbers start at 1001 again.</li>
     <li>The new install makes a <b>new certificate</b>. Remove the old JCOMS certificate from the other PCs and the iPad, then repeat steps 5 and 6.</li>
   </ol>
   <p class="meta">A plain double-click on "Uninstall order book.cmd" removes the program but <b>keeps</b> the shop's data in <code>C:\ProgramData\JCOMS</code>.</p>
@@ -369,7 +381,8 @@
     <tr><td>"… did not start within 2 minutes"</td><td>Restart the PC and click <b>Start order book</b> again. If it happens again, ask the developer. The logs are in <code>C:\ProgramData\JCOMS\logs</code>.</td></tr>
     <tr><td>A name is locked after wrong PINs</td><td>Wait 5 minutes, or the owner sets a new PIN in <span class="ui">Settings → Staff</span>.</td></tr>
     <tr><td>The owner forgot their PIN</td><td>If the owner is still signed in on any device, they set a new PIN in <span class="ui">Settings → Staff</span>. Otherwise, on the shop PC, open the package folder (extract the zip again if it's gone), double-click <b>Reset owner PIN.cmd</b> and type the Shop admin password when Windows asks. The owner types the new PIN twice, is signed out on every device, then signs in with the new PIN.</td></tr>
-    <tr><td>Today shows a backup warning</td><td>Leave the order book running and look again after an hour. If the warning stays, ask the developer. <b>Don't open the backup envelope.</b></td></tr>
+    <tr><td>Today shows a backup warning</td><td>Leave the order book running and look again after an hour. If the warning stays, ask the developer. <b>Don't open the sealed envelope.</b></td></tr>
+    <tr><td>The shop PC asks for a BitLocker recovery key when switched on</td><td>This happens after a BIOS update or a hardware change. The owner opens the envelope and types the 48-digit key; Windows then starts as normal. Seal both papers in a new envelope, and tell the developer.</td></tr>
   </table>
 </section>
 
@@ -393,7 +406,7 @@
     <ul>
       <li>Switch off the shop PC at the wall while it is on.</li>
       <li>Tell anyone your PIN.</li>
-      <li>Open the sealed backup envelope, unless restoring with the developer.</li>
+      <li>Open the sealed envelope, unless the shop PC asks for its BitLocker key or the developer is restoring a backup.</li>
     </ul>
     <h3>Need help?</h3>
     <p>Call: <span class="blank wide"></span></p>
@@ -403,7 +416,7 @@
 <!-- ============================================================ 14 Sign-off -->
 <section class="page">
   <h2><span class="n">14</span>Sign-off sheet</h2>
-  <p class="meta">Keep this with the shop's papers. <b>Never write the backup password here.</b></p>
+  <p class="meta">Keep this with the shop's papers. <b>Never write the backup password or the BitLocker key here.</b></p>
   <table>
     <tr><td>Date of install</td><td><span class="blank wide"></span></td></tr>
     <tr><td>Package installed (zip name)</td><td><span class="blank wide"></span></td></tr>
@@ -413,8 +426,8 @@
     <tr><td>Staff added</td><td><span class="blank wide"></span><br><br><span class="blank wide"></span></td></tr>
   </table>
   <ul class="checks">
-    <li>Shop PC: Windows 22H2, ESU, fixed address, Private network, active hours, everyday account Standard</li>
-    <li>Backup password sealed and handed to the owner</li>
+    <li>Shop PC: Windows 10 Pro 22H2, ESU, fixed address, Private network, active hours, BitLocker, everyday account Standard</li>
+    <li>Backup password and BitLocker key sealed and handed to the owner</li>
     <li>Owner set up on the shop PC</li>
     <li>PC 2 and PC 3: certificate checked, app installed, signed in</li>
     <li>iPad: certificate trusted, on the Home Screen, signed in</li>

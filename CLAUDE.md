@@ -6,9 +6,9 @@
 
 **Where it runs:**
 - **This laptop** is the developer's machine and stands in for the shop PC during development. Nothing here runs for real.
-- **The shop:** the app gets installed on the shop's own PC later (milestone M5). That PC runs **Windows 10 Home** (D14):
-  - never rely on Windows 11 or Pro-only features: BitLocker, Remote Desktop, Group Policy, Hyper-V, or winget being present;
-  - test anything Windows-specific on a Windows 10 setup.
+- **The shop:** the app gets installed on the shop's own PC later (milestone M5). That PC runs **Windows 10 Pro** (D41; D14 had said Home):
+  - still never rely on Windows 11 or Pro-only features (BitLocker, Remote Desktop, Group Policy, Hyper-V) or winget being present, so the app would run the same on a Home PC. BitLocker is only switched on by hand at Visit 3;
+  - test anything Windows-specific on a Windows 10 setup (the test VM is Home, which covers Pro).
 - **Devices:** 3 PCs and 1 iPad.
 - **Internet:** the shop has it, but it's used only for owner-approved remote updates. Backups stay on the shop PC (D34).
 - **Shop-only work** is listed in DEVELOPMENT_PLAN.md under "Work at the shop". If a task can only be done there, add it to that list and tell the user.
@@ -23,7 +23,7 @@
 | [docs/brand/sj-logo-original.png](docs/brand/sj-logo-original.png) | The shop's logo as the owner gave it. `node scripts/brand-icons.mjs` makes every icon and the menu's swan (`apps/web/src/assets/sj-mark.png`) from it, in headless Edge |
 | [docs/DESIGN_SYSTEM.md](docs/DESIGN_SYSTEM.md) | **The look** (D27, D36): colour tokens, layout rules, type, icons, step pills, shared parts, words |
 | [prototype/design-system.html](prototype/design-system.html) | The design system as a page: palette, parts and every screen in light and dark. Published as a private artifact. **Still shows D28's Swiss look**, not D36 |
-| [docs/JCOMS-shop-setup-guide.pdf](docs/JCOMS-shop-setup-guide.pdf) | The printed guide for Visit 3: installing at the shop, step by step, with the daily card and sign-off sheet. Source [docs/shop-setup-guide.html](docs/shop-setup-guide.html); keep the two in step |
+| [docs/JCOMS-shop-setup-guide.pdf](docs/JCOMS-shop-setup-guide.pdf) | The printed guide for Visit 3: installing at the shop, step by step, with the daily card and sign-off sheet. Source [docs/shop-setup-guide.html](docs/shop-setup-guide.html); keep the two in step: `node scripts/print-guide.mjs` reprints it in headless Edge |
 | [docs/technical-discovery-review.md](docs/technical-discovery-review.md) | Background only, mostly superseded. Don't treat it as current |
 | `Jewellery_Order_Management_Client_Review_v2.pdf` | The original wish list, since cut down by D20–D24. Read it with `pdftotext -layout` |
 | [prototype/index.html](prototype/index.html) | Clickable demo of the simple order book (PRD v2.0), one file, same as the published artifact. **Still in the earlier charcoal-and-brass look with IBM Plex**, not D28 |

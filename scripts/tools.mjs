@@ -3,7 +3,7 @@
 //
 //   npm run tools
 //
-// - WinSW: runs the Node.js server as a Windows service (Windows 10 Home has no other way to).
+// - WinSW: runs the Node.js server as a Windows service (Windows 10 has no built-in way to).
 //   The self-contained build, so nothing depends on which .NET the PC has.
 // - restic: encrypted, checked backups on the shop PC (BAK-1…5, D34).
 // - Node.js: just node.exe and its licence, the one version the shop PC runs (tested on Windows 10).

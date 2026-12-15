@@ -185,7 +185,7 @@ The laptop is for development only; the app never runs for real on it. These are
 ### Visit 1 — Site check ✅ done 11 Dec 2026
 
 Everything checked out. Findings:
-- **Shop PC:** Windows 10 Home. What that changes is under [Windows 10 Home on the shop PC](#windows-10-home-on-the-shop-pc).
+- **Shop PC:** noted as Windows 10 Home; on 15 Dec 2026 the developer learned it is **Windows 10 Pro** (D41). What that changes is under [Windows 10 Pro on the shop PC](#windows-10-pro-on-the-shop-pc).
 - **Devices:** 3 PCs (the main one + 2 others) and 1 iPad.
 - **Internet:** the shop PC has internet (D18).
 - **Orders:** about 8–10 new orders a day. That means roughly 100–300 open at go-live, if orders take 2–4 weeks.
@@ -201,14 +201,14 @@ The official set-up. Nothing from the laptop or the test VM goes to the shop: th
 
 **Before going:**
 - Build the package from a commit: `npm run package` gives `dist/shop/JCOMS-<date>-<commit>.zip`, with no `-changed` in its name. Copy it to a USB stick.
-- Bring the shop PC's Windows administrator password, the router's login, an envelope for the backup password, the iPad's passcode and the karigar list.
+- Bring the shop PC's Windows administrator password, the router's login, an envelope for the backup password and the BitLocker recovery key, the iPad's passcode and the karigar list.
 - Agree with the owner whether this is the real start or a trial. Order numbers never skip, so test orders use up numbers; to start again empty, uninstall with `--delete-data` and install again (about 15 minutes, and a new backup password).
 - Best with the owner there, on a day the shop is closed or 2–3 hours before opening. Visit 2 can be the first hour of the same day.
 
 **At the shop:**
 
-1. **The shop PC first:** check Windows 10 is on 22H2 and enrol it in the free security updates (ESU, D33); reserve its current address on the router (DHCP reservation), so the other devices always find it at the same address; set its network to **Private**; set Windows Update's active hours over shop hours; turn on Device encryption if the PC has it. Last, add a **Shop admin** account (administrator, password kept by the owner) and make the everyday account a **Standard User**, so only the owner can install, update or reset the owner's PIN (AUTH-4).
-2. **Install:** unzip the package onto the desktop, double-click "Install order book.cmd", type the Shop admin password. Write the backup password on paper, seal it in the envelope and give it to the owner (BAK-5). Note the address it gives for the other devices (`https://<address>/`) and the certificate code it shows. The server's certificate always includes the PC's current addresses, so no address needs typing in.
+1. **The shop PC first:** check it is Windows 10 Pro (D41) on 22H2 and enrol it in the free security updates (ESU, D33), from an administrator account; a PC joined to a company domain or managed by an IT company isn't offered them. Reserve its current address on the router (DHCP reservation), so the other devices always find it at the same address; set its network to **Private**; set Windows Update's active hours over shop hours; turn on **BitLocker** (if the PC has a TPM) and put its printed recovery key in the envelope. Last, add a **Shop admin** account (administrator, password kept by the owner) and make the everyday account a **Standard User**, so only the owner can install, update or reset the owner's PIN (AUTH-4).
+2. **Install:** unzip the package onto the desktop, double-click "Install order book.cmd", type the Shop admin password. Write the backup password on paper, seal it in the envelope with the BitLocker key and give it to the owner (BAK-5). Note the address it gives for the other devices (`https://<address>/`) and the certificate code it shows. The server's certificate always includes the PC's current addresses, so no address needs typing in.
 3. **The owner:** double-click "Start order book"; in Edge, set up the owner and their PIN. This only works on the shop PC itself.
 4. **The other 2 PCs:** in Edge, open `https://<address>/shop-certificate.crt` (Edge warns the first time: Advanced → Continue). Open the file → Install Certificate → Current User → Trusted Root Certification Authorities. Check its Thumbprint (Details tab) starts with the code from step 2. Close Edge completely, open `https://<address>/` and check the padlock, then ⋯ → Apps → Install this site as an app (D7).
 5. **The iPad,** on the shop's normal Wi-Fi (not a guest network, which keeps devices apart): in Safari, open `https://<address>/shop-certificate.crt` (Show Details → visit this website), allow the profile; Settings → Profile Downloaded → Install; Settings → General → About → Certificate Trust Settings → turn the JCOMS certificate on. Then open `https://<address>/` → Share → Add to Home Screen.
@@ -218,16 +218,18 @@ The official set-up. Nothing from the laptop or the test VM goes to the shop: th
 9. **Run alongside the paper book** for a short time (the pilot), then stop the paper book.
 10. **After the first week** (remotely or on the next visit): the weekly restore test has passed under the service's account (BAK-3), shown in the owner's Settings.
 
-### Windows 10 Home on the shop PC
+### Windows 10 Pro on the shop PC
+
+Visit 1 noted Windows 10 Home; the PC turned out to run **Pro** (D41, 15 Dec 2026). Pro has everything Home has, so nothing built or tested changes. The app still relies on no Pro-only feature, so it would run the same on a Home PC (a replacement PC, say).
 
 | What | Effect on the plan |
 |---|---|
-| **Security updates end 12 Oct 2027.** Only with the free consumer ESU enrolment, and only on version 22H2 | Go-live is around March–April 2027, so the PC would lose updates about 6 months later. **Decided (D33):** it stays on Windows 10. At Visit 3, make sure the PC is on 22H2 and enrolled in ESU |
+| **Security updates end 12 Oct 2027.** Only with the free consumer ESU enrolment, and only on version 22H2 | Go-live is around March–April 2027, so the PC would lose updates about 6 months later. **Decided (D33):** it stays on Windows 10. At Visit 3, make sure the PC is on 22H2 and enrolled in ESU. Pro qualifies, but enrolment is offered only from an administrator account, and not on a PC joined to a company domain (Active Directory or Microsoft Entra) or managed by an IT company (MDM), which Pro PCs set up by a vendor sometimes are |
 | **PostgreSQL 18's installer is officially tested on Windows Server only** | It is expected to work on desktop Windows, but we test it ourselves. The shop installer sets up PostgreSQL from its zip files and registers it as a service, so it doesn't depend on the official installer's checks |
 | **Node.js** | The installer bundles one fixed Node.js version, chosen after testing it on Windows 10. The code works on Node 24 or newer |
-| **No BitLocker** | Turn on Device Encryption if the PC supports it (Settings → Update & Security → Device encryption). Backups are encrypted either way |
-| **No Remote Desktop, no Group Policy** | Remote support uses a separate remote-access tool (see Updates below). Windows Update is controlled through active hours, set to cover shop hours |
-| **Testing before Visit 3** | The laptop runs Windows 11, so in M5 the installer is tested on a **Windows 10 Home 22H2 virtual machine** (VirtualBox, since Hyper-V isn't on Home editions) |
+| **BitLocker** | Turned on at Visit 3, so a stolen PC doesn't give away customer details (it needs a TPM; without one it stays off). Its recovery key is printed and sealed in the envelope with the backup password: if Windows ever asks for it (after a BIOS update or a hardware change) and nobody has it, the data and the backups on the same disk are lost (D34). Backups are encrypted either way |
+| **Remote Desktop and Group Policy** are there, but unused | Remote Desktop doesn't let the owner approve each session (D18) and would open the PC to the internet; remote support uses a separate remote-access tool (see Updates below). Windows Update is kept out of shop hours with active hours, which Home has too |
+| **Testing before Visit 3** | The laptop runs Windows 11, so in M5 the installer was tested on a **Windows 10 Home 22H2 virtual machine** (VirtualBox). Home has everything the installer uses, so that covers Pro |
 
 ### Updates after go-live
 
@@ -254,7 +256,7 @@ Say if you want any changed.
 | **React Hook Form + Zod** for forms | Handles the New order form's list of items without re-drawing on every key; Zod lives in `packages/domain` so the screens and the server check input with the same rules |
 | **Kysely migrations** | Already in use; listed in code (`migrate.ts`), so the shop build has nothing to find on disk |
 | **restic** 0.20.0 for backups (BAK-1…5, M5) | One program for encrypted, checked backups on the shop PC (D34); restores are easy to test |
-| **WinSW** 2.14.2 (self-contained build) to run the server as a Windows service | Windows 10 Home has no built-in way to run Node.js as a service; WinSW restarts it if it fails and keeps rolling logs. PostgreSQL uses its own `pg_ctl register` |
+| **WinSW** 2.14.2 (self-contained build) to run the server as a Windows service | Windows 10 has no built-in way to run Node.js as a service; WinSW restarts it if it fails and keeps rolling logs. PostgreSQL uses its own `pg_ctl register` |
 
 Confirmed 12 Dec 2026 (the four that were "to confirm at the start of M1").
 
