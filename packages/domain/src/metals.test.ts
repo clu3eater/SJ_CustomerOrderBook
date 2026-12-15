@@ -47,9 +47,9 @@ describe('the usual items', () => {
 });
 
 describe('payment methods', () => {
-  it('offers the five ways to pay, old gold included', () => {
-    expect(PAYMENT_METHODS.map((m) => m.label)).toEqual(['Cash', 'UPI', 'Card', 'Bank', 'Old gold']);
-    expect(paymentMethodLabel('old_gold')).toBe('Old gold');
+  it('offers the five ways to pay, URD (old metal taken in) included', () => {
+    expect(PAYMENT_METHODS.map((m) => m.label)).toEqual(['Cash', 'UPI', 'Card', 'Bank', 'URD']);
+    expect(paymentMethodLabel('old_gold')).toBe('URD'); // the id saved on payments stays as it was
     expect(isPaymentMethod('upi')).toBe(true);
     expect(isPaymentMethod('cheque')).toBe(false);
   });

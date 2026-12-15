@@ -132,7 +132,11 @@ export const newOrderSchema = z
     name: personName(60),
     items: itemsOf(orderItemSchema),
     ...details,
-    /** The advance taken now; 0 when none. */
+    /** The staff member who sold it (ORD-8, D42); null: whoever is saving it. */
+    salespersonId: idSchema.nullable().default(null),
+    /** URD: the amount agreed for old gold or silver taken in exchange (PAY-8, D43); 0 when none. */
+    urd: paiseSchema.default(0),
+    /** The advance taken now, apart from any URD; 0 when none. */
     advance: paiseSchema,
     advanceMethod: z.enum(METHOD_IDS).nullable(),
     advanceReference: text(40, 'the reference'),
@@ -161,6 +165,8 @@ export const editOrderSchema = z
   .object({
     items: itemsOf(orderItemSchema.extend({ id: idSchema.nullable() })),
     ...details,
+    /** The staff member who sold it (ORD-8); left out to keep it as it is. */
+    salespersonId: idSchema.optional(),
     /** Set at hand-over (PAY-3); left out to keep it as it is. */
     finalAmount: paiseSchema.nullable().optional(),
   })
@@ -182,6 +188,19 @@ export const stepSchema = z.object({
   newKarigar: newKarigarSchema,
 });
 export type StepInput = z.input<typeof stepSchema>;
+
+/**
+ * A note on an open order (STA-7, D44), mostly after calling the customer to collect: what they
+ * said, the day they said they'd come, or both. Notes are never changed; a newer one takes over.
+ */
+export const orderNoteSchema = z
+  .object({
+    text: text(200, 'the note'),
+    /** The day they said they'd come; null when they didn't say. */
+    comingOn: isoDateSchema.nullable().default(null),
+  })
+  .refine((n) => n.text !== '' || n.comingOn !== null, { path: ['text'], message: "Write what they said, or pick the day they'll come" });
+export type OrderNoteInput = z.input<typeof orderNoteSchema>;
 
 /** Photos are shrunk on the device before sending (D32): at most this many pixels on the long side. */
 export const PHOTO_MAX_SIDE = 1600;

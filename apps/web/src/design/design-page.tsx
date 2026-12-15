@@ -1,10 +1,11 @@
 import { findName, itemNames, mg, PAYMENT_METHODS, paise, type Mg, type Paise, type PaymentMethod } from '@jcoms/domain';
-import { CircleCheck, CirclePause, CircleX, ClockAlert, IndianRupee, Pencil, Phone, Undo2 } from 'lucide-react';
+import { CircleCheck, CirclePause, CircleX, ClockAlert, IndianRupee, MessageSquarePlus, Pencil, Phone, Undo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Money, Weight } from '@/components/jcoms/money';
 import { MobileInput, MoneyInput, WeightInput } from '@/components/jcoms/number-inputs';
 import { BackupNote } from '@/components/jcoms/backup-note';
 import { MoneySummary } from '@/components/jcoms/money-summary';
+import { LastNote } from '@/components/jcoms/order-note';
 import { OrderRows } from '@/components/jcoms/order-rows';
 import { PaymentList } from '@/components/jcoms/payment-list';
 import { PinPad, StaffTiles } from '@/components/jcoms/pin-pad';
@@ -372,6 +373,7 @@ export default function DesignPage() {
 
         <Part title="Money summary">
           <MoneySummary total={paise(6240000)} paid={paise(4400000)} />
+          <MoneySummary total={paise(10000000)} paid={paise(3000000)} urd={paise(2000000)} />
           <MoneySummary totalLabel="Cancelled order" total={paise(0)} paid={paise(500000)} cancelled />
           <MoneySummary totalLabel="Cancelled order" total={paise(0)} paid={paise(0)} cancelled />
           <MoneySummary totalLabel="Final amount" total={paise(1800)} paid={paise(1800)} />
@@ -380,7 +382,7 @@ export default function DesignPage() {
           <MoneySummary totalLabel="Final amount" total={paise(3000000)} paid={paise(3200000)} settled />
         </Part>
 
-        <Part title="Order rows: as listed, ready (the mobile to call), money due">
+        <Part title="Order rows: as listed, ready (the mobile to call, the newest note), money due">
           {(['default', 'ready', 'due'] as const).map((mode) => (
             <OrderRows
               key={mode}
@@ -388,8 +390,31 @@ export default function DesignPage() {
               today="2026-12-12"
               empty="Nothing late."
               orders={[
-                { orderNo: 1042, status: 'with_karigar', deliveryDate: '2026-12-09', urgent: true, customer: 'Priya Shah', mobile: '9820012345', items: 'Ring', karigar: 'Ramesh', due: paise(2200000) },
-                { orderNo: 1047, status: 'ready', deliveryDate: '2026-12-12', urgent: false, customer: 'Rakesh Mehta', mobile: '9820144310', items: 'Chain + 1 more', karigar: 'Anil', due: paise(4215000) },
+                { orderNo: 1042, status: 'with_karigar', deliveryDate: '2026-12-09', urgent: true, customer: 'Priya Shah', mobile: '9820012345', items: 'Ring', karigar: 'Ramesh', due: paise(2200000), lastNote: null },
+                {
+                  orderNo: 1047,
+                  status: 'ready',
+                  deliveryDate: '2026-12-12',
+                  urgent: false,
+                  customer: 'Rakesh Mehta',
+                  mobile: '9820144310',
+                  items: 'Chain + 1 more',
+                  karigar: 'Anil',
+                  due: paise(4215000),
+                  lastNote: { text: 'Will bring the old chain', comingOn: '2026-12-14', at: '2026-12-12T06:10:00Z' },
+                },
+                {
+                  orderNo: 1039,
+                  status: 'ready',
+                  deliveryDate: '2026-12-05',
+                  urgent: false,
+                  customer: 'Meena Joshi',
+                  mobile: '9822011122',
+                  items: 'Earrings',
+                  karigar: 'Ramesh',
+                  due: paise(0),
+                  lastNote: { text: 'No answer', comingOn: '2026-12-10', at: '2026-12-08T11:30:00Z' },
+                },
               ]}
             />
           ))}
@@ -402,6 +427,7 @@ export default function DesignPage() {
             onUndo={(p) => toast(`Undo the payment ${p.id}?`)}
             payments={[
               { id: 1, amount: paise(4000000), method: 'upi', reference: '4417', receivedOn: '2026-11-28', reverses: null, undone: false, beforeGoLive: true, at: '2026-11-28T12:12:00Z', by: 'Asha' },
+              { id: 6, amount: paise(2000000), method: 'old_gold', reference: '', receivedOn: '2026-11-28', reverses: null, undone: false, beforeGoLive: false, at: '2026-11-28T12:13:00Z', by: 'Asha' },
               { id: 2, amount: paise(500000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: null, undone: true, beforeGoLive: false, at: '2026-12-02T05:35:00Z', by: 'Ravi' },
               { id: 3, amount: paise(-500000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: 2, undone: false, beforeGoLive: false, at: '2026-12-02T10:40:00Z', by: 'Owner' },
               { id: 4, amount: paise(400000), method: 'cash', reference: '', receivedOn: '2026-12-02', reverses: null, undone: false, beforeGoLive: false, at: '2026-12-02T05:36:00Z', by: 'Ravi' },
@@ -410,8 +436,20 @@ export default function DesignPage() {
           />
         </Part>
 
-        <Part title="Notes, filters, empty list">
-          <Note icon={Phone}>Call Rakesh Mehta on 98201 44310 to collect.</Note>
+        <Part title="Notes (with Note the call, and the newest call note), filters, empty list">
+          <Note
+            icon={Phone}
+            action={
+              <Button onClick={() => toast('Note the call')}>
+                <MessageSquarePlus aria-hidden strokeWidth={1.5} />
+                Note the call
+              </Button>
+            }
+          >
+            Call Rakesh on 98201 44310 to collect.
+          </Note>
+          <LastNote note={{ text: 'Will bring the old chain', comingOn: '2026-12-14', at: '2026-12-12T06:10:00Z', by: 'Asha' }} today="2026-12-12" />
+          <LastNote note={{ text: 'No answer', comingOn: '2026-12-10', at: '2026-12-08T11:30:00Z', by: 'Kiran' }} today="2026-12-12" />
           <Note icon={CirclePause} tone="warning">
             On hold at With karigar. Tap Resume to carry on.
           </Note>

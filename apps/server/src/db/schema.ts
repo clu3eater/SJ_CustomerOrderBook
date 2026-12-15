@@ -22,7 +22,8 @@ type Fixed<T> = ColumnType<T, T, never>;
 type FixedDefault<T> = ColumnType<T, T | undefined, never>;
 
 export type StaffRole = 'owner' | 'staff';
-export type HistoryKind = 'created' | 'step' | 'edited' | 'payment' | 'payment_undone';
+/** 'note' (0010): what the customer said when called (STA-7). */
+export type HistoryKind = 'created' | 'step' | 'edited' | 'payment' | 'payment_undone' | 'note';
 
 export interface StaffTable {
   id: Id;
@@ -76,6 +77,8 @@ export interface OrdersTable {
   estimate: Default<Decimal>;
   final_amount: Decimal | null;
   from_paper_book: Default<boolean>;
+  /** Who sold it (ORD-8, 0009); left out on insert, PostgreSQL fills in `created_by`. */
+  salesperson_id: Default<number>;
   created_by: ColumnType<number, number, never>;
   created_at: CreatedAt;
   updated_at: Default<Date>;

@@ -102,18 +102,21 @@ export function StatRow({ children, className }: ComponentProps<'div'>) {
 }
 
 const NOTE_TONE = {
-  info: 'bg-surface-2 [&>svg]:text-ink',
-  warning: 'bg-warning-tint [&>svg]:text-warning',
-  danger: 'bg-danger-tint [&>svg]:text-danger',
+  info: 'bg-surface-2 [&>p>svg]:text-ink',
+  warning: 'bg-warning-tint [&>p>svg]:text-warning',
+  danger: 'bg-danger-tint [&>p>svg]:text-danger',
 } as const;
 
-/** One line that says what to do next, under the step bar. */
-export function Note({ icon: Icon, tone = 'info', children }: { icon: LucideIcon; tone?: keyof typeof NOTE_TONE; children: ReactNode }) {
+/** One line that says what to do next, under the step bar; `action`, a small button for it, sits at the right. */
+export function Note({ icon: Icon, tone = 'info', action, children }: { icon: LucideIcon; tone?: keyof typeof NOTE_TONE; action?: ReactNode; children: ReactNode }) {
   return (
-    <p className={cn('flex items-start gap-2 rounded-control px-3 py-2.5 text-ink', NOTE_TONE[tone])}>
-      <Icon aria-hidden className="mt-0.5 size-[18px] shrink-0" strokeWidth={1.5} />
-      <span>{children}</span>
-    </p>
+    <div className={cn('flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-control px-3 py-2.5 text-ink', NOTE_TONE[tone])}>
+      <p className="flex min-w-0 flex-[1_1_16rem] items-start gap-2">
+        <Icon aria-hidden className="mt-0.5 size-[18px] shrink-0" strokeWidth={1.5} />
+        <span>{children}</span>
+      </p>
+      {action}
+    </div>
   );
 }
 

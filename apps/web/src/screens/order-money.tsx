@@ -43,10 +43,10 @@ const DIRECTIONS = [
 ] as const;
 
 /** Refusals that mean the order on screen is out of date: reload it. */
-const STALE = new Set(['order_moved', 'not_ready', 'order_cancelled', 'already_undone', 'not_found']);
+const STALE = new Set(['order_moved', 'not_ready', 'order_cancelled', 'order_closed', 'already_undone', 'not_found']);
 
 /** One save for this order: its own key, kept only while a lost connection is retried. */
-function useOrderSave<T>(orderNo: number) {
+export function useOrderSave<T>(orderNo: number) {
   const queryClient = useQueryClient();
   const saveKey = useSaveKey();
   return useMutation({
@@ -63,13 +63,17 @@ function useOrderSave<T>(orderNo: number) {
 }
 
 /** A refusal that names a field goes under it; any other goes above the buttons. */
-const issuesFromRefusal = (error: unknown): Issues => {
+export const issuesFromRefusal = (error: unknown): Issues => {
   const path = error instanceof ApiError && Array.isArray(error.details.path) ? error.details.path.join('.') : '';
   return { [path || 'root']: error instanceof Error ? error.message : 'Something went wrong. Try again.' };
 };
 
+/** "Paid so far ₹30,000", or with URD "So far URD ₹20,000 and paid ₹10,000", as in the summary above it. */
+const soFar = (paid: Paise, urd: Paise) =>
+  urd !== 0 ? `So far URD ${formatINR(urd)} and paid ${formatINR(subtractPaise(paid, urd))}.` : `Paid so far ${formatINR(paid)}.`;
+
 export function MoneySection({ order, today, isOwner, offline }: { order: Order; today: string; isOwner: boolean; offline: boolean }) {
-  const { total, paid, settled } = orderMoney(order);
+  const { total, paid, urd, settled } = orderMoney(order);
   const [adding, setAdding] = useState(false);
   const [undoing, setUndoing] = useState<OrderPayment | null>(null);
   const undo = useOrderSave<unknown>(order.orderNo);
@@ -81,7 +85,7 @@ export function MoneySection({ order, today, isOwner, offline }: { order: Order;
 
   return (
     <Section title="Money">
-      <MoneySummary total={total} paid={paid} totalLabel={label} cancelled={cancelled} settled={settled} />
+      <MoneySummary total={total} paid={paid} urd={urd} totalLabel={label} cancelled={cancelled} settled={settled} />
       <PaymentList payments={order.payments} today={today} onUndo={isOwner && !offline ? setUndoing : undefined} />
       {canAdd && (
         <p className="mt-3">
@@ -117,7 +121,7 @@ export function MoneySection({ order, today, isOwner, offline }: { order: Order;
 
 /** Add payment, or Money back (PAY-1, PAY-6). Lives inside the dialog, so it starts empty each time. */
 function PaymentForm({ order, onDone }: { order: Order; onDone: () => void }) {
-  const { total, paid, due, settled } = orderMoney(order);
+  const { total, paid, urd, due, settled } = orderMoney(order);
   const cancelled = order.status === 'cancelled';
   // Only a settled amount can leave money to give back; paying beyond an estimate is not a refund.
   const refund = settled && due < 0 ? negatePaise(due) : paise(0);
@@ -149,10 +153,10 @@ function PaymentForm({ order, onDone }: { order: Order; onDone: () => void }) {
 
   const hint = back
     ? refund > 0
-      ? `Refund due ${formatINR(refund)}. Paid so far ${formatINR(paid)}.`
-      : `Paid so far ${formatINR(paid)}.`
+      ? `Refund due ${formatINR(refund)}. ${soFar(paid, urd)}`
+      : soFar(paid, urd)
     : !settled && total === 0
-      ? `No estimate: the amount is set at hand-over. Paid so far ${formatINR(paid)}.`
+      ? `No estimate: the amount is set at hand-over. ${soFar(paid, urd)}`
       : due > 0
         ? `Due ${formatINR(due)}.`
         : 'Nothing is due on this order.';

@@ -1,12 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { formatINR, newOrderSchema, normaliseMobile, PAPER_BOOK_STEPS, PAYMENT_METHODS, STATUS_LABEL, type NewOrder, type Paise } from '@jcoms/domain';
+import { formatINR, newOrderSchema, normaliseMobile, PAPER_BOOK_STEPS, PAYMENT_METHODS, STATUS_LABEL, URD_METHOD, type NewOrder, type Paise } from '@jcoms/domain';
 import { BookOpen, ChevronLeft } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Controller, FormProvider, useForm, useFormContext, useWatch, type Resolver } from 'react-hook-form';
 import { Note, PageHeader, Section } from '@/components/jcoms/layout';
 import { MobileInput, MoneyInput } from '@/components/jcoms/number-inputs';
 import { PhotoSending, SaveButton } from '@/components/jcoms/photo-picker';
-import { blankItem, DeliveryFields, EstimateField, ItemsFields, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
+import { blankItem, DeliveryFields, EstimateField, ItemsFields, SalespersonField, showSaveError, type OrderFormValues } from '@/components/jcoms/order-form';
 import { Button } from '@/components/ui/button';
 import { ChoiceChips } from '@/components/ui/choice-chips';
 import { Field } from '@/components/ui/field';
@@ -15,12 +15,14 @@ import { toast } from '@/components/ui/toaster';
 import { api } from '@/lib/api';
 import { useCustomersByMobile, type CustomerMatch } from '@/lib/orders';
 import { useSaveKey } from '@/lib/save-key';
+import { useMe } from '@/lib/session';
 import { useSettings } from '@/lib/settings';
 
-const METHODS = PAYMENT_METHODS.map((m) => ({ value: m.id, label: m.label }));
+// URD has its own amount beside the advance (PAY-8), so the advance is paid in money.
+const METHODS = PAYMENT_METHODS.filter((m) => m.id !== URD_METHOD).map((m) => ({ value: m.id, label: m.label }));
 const PAPER_STEPS = PAPER_BOOK_STEPS.map((s) => ({ value: s, label: STATUS_LABEL[s] }));
 
-const blank = (mobile = ''): OrderFormValues => ({
+const blank = (mobile = '', salespersonId: number | null = null): OrderFormValues => ({
   customerId: null,
   mobile,
   name: '',
@@ -31,6 +33,8 @@ const blank = (mobile = ''): OrderFormValues => ({
   newKarigar: '',
   notes: '',
   estimate: 0,
+  salespersonId,
+  urd: 0,
   advance: 0,
   advanceMethod: null,
   advanceReference: '',
@@ -52,10 +56,12 @@ export function NewOrderScreen({
   /** Opened from a customer's page: their number is filled in and they are picked. */
   forCustomer?: { customerId: number; mobile: string };
 }) {
+  // The salesperson starts as whoever is signed in here (ORD-8): one tap to pick someone else.
+  const me = useMe().data;
   const form = useForm<OrderFormValues, unknown, NewOrder>({
     // newOrderSchema drops each item's form-only `id`.
     resolver: zodResolver(newOrderSchema) as unknown as Resolver<OrderFormValues, unknown, NewOrder>,
-    defaultValues: blank(forCustomer?.mobile),
+    defaultValues: blank(forCustomer?.mobile, me?.id ?? null),
     mode: 'onTouched',
   });
   const saveKey = useSaveKey();
@@ -99,6 +105,7 @@ export function NewOrderScreen({
               <ItemsFields autoRate={!paperBook} />
             </div>
             <div className="grid gap-5">
+              <SalespersonField />
               {paperBook && <StepNowField />}
               <DeliveryFields today={today} />
               <MoneyFields paperBook={paperBook} />
@@ -246,7 +253,10 @@ function StepNowField() {
   );
 }
 
-/** The estimate and the advance with how it was paid (ORD-3). Both optional. */
+/**
+ * The estimate, URD (old metal taken in, PAY-8) and the advance with how it was paid (ORD-3).
+ * All optional; URD and the advance are saved as two payments.
+ */
 function MoneyFields({ paperBook }: { paperBook: boolean }) {
   const { control, register, formState } = useFormContext<OrderFormValues>();
   const advance = useWatch({ control, name: 'advance' });
@@ -257,6 +267,20 @@ function MoneyFields({ paperBook }: { paperBook: boolean }) {
     <Section title="Money">
       <div className="grid gap-4 tablet:grid-cols-2">
         <EstimateField />
+        <div className="max-tablet:hidden" />
+        <Controller
+          control={control}
+          name="urd"
+          render={({ field, fieldState }) => (
+            <MoneyInput
+              label={paperBook ? 'URD already taken' : 'URD taken'}
+              value={field.value ? (field.value as Paise) : null}
+              onValueChange={(v) => field.onChange(v ?? 0)}
+              hint="Old gold or silver given in exchange, at the amount agreed"
+              error={fieldState.error?.message}
+            />
+          )}
+        />
         <Controller
           control={control}
           name="advance"

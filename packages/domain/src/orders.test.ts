@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { editOrderSchema, handOverSchema, karigarSchema, MAX_PAISE, newOrderSchema, paymentSchema, stepSchema, type NewOrderInput } from './orders';
+import { editOrderSchema, handOverSchema, karigarSchema, MAX_PAISE, newOrderSchema, orderNoteSchema, paymentSchema, stepSchema, type NewOrderInput } from './orders';
 
 const order = (change: Partial<NewOrderInput> = {}): NewOrderInput => ({
   customerId: null,
@@ -78,6 +78,23 @@ describe('a new order', () => {
     expect(newOrderSchema.safeParse(order({ paperBook: true, stepNow: 'with_karigar', newKarigar: 'Suresh' })).success).toBe(true);
     expect(firstError(order({ paperBook: true, stepNow: 'with_karigar' }))).toMatchObject({ path: ['karigarId'], message: 'Pick the karigar who has it' });
   });
+
+  it('names the salesperson, or leaves it to whoever saves it (ORD-8)', () => {
+    expect(newOrderSchema.parse(order()).salespersonId).toBeNull();
+    expect(newOrderSchema.parse(order({ salespersonId: 4 })).salespersonId).toBe(4);
+    expect(newOrderSchema.safeParse(order({ salespersonId: 0 })).success).toBe(false);
+  });
+
+  it('takes URD apart from the advance, each optional, in whole paise (PAY-8)', () => {
+    expect(newOrderSchema.parse(order()).urd).toBe(0);
+    const both = newOrderSchema.parse(order({ urd: 2_000_000, advance: 500_000, advanceMethod: 'cash' }));
+    expect(both).toMatchObject({ urd: 2_000_000, advance: 500_000, advanceMethod: 'cash' });
+    // URD alone needs no "paid by": it is its own way of paying.
+    expect(newOrderSchema.safeParse(order({ urd: 2_000_000, advance: 0, advanceMethod: null })).success).toBe(true);
+    expect(newOrderSchema.safeParse(order({ urd: 100.5 })).success).toBe(false);
+    expect(newOrderSchema.safeParse(order({ urd: -1 })).success).toBe(false);
+    expect(newOrderSchema.safeParse(order({ urd: MAX_PAISE + 1 })).success).toBe(false);
+  });
 });
 
 describe('a karigar', () => {
@@ -99,6 +116,12 @@ describe('editing an order and tapping a step (ORD-6, STA-1…4)', () => {
     expect(editOrderSchema.safeParse({ ...details, items: [] }).success).toBe(false);
     expect(editOrderSchema.safeParse({ ...details, items: [item] }).success).toBe(false); // id must be said, even if null
     expect(editOrderSchema.safeParse({ ...details, newKarigar: 'Suresh', items: [{ ...item, id: 7 }] }).success).toBe(false); // karigarId 3 and a new one
+  });
+
+  it('changes the salesperson only when one is sent (ORD-8)', () => {
+    expect(editOrderSchema.parse({ ...details, items: [{ ...item, id: 7 }] }).salespersonId).toBeUndefined();
+    expect(editOrderSchema.parse({ ...details, salespersonId: 5, items: [{ ...item, id: 7 }] }).salespersonId).toBe(5);
+    expect(editOrderSchema.safeParse({ ...details, salespersonId: null, items: [{ ...item, id: 7 }] }).success).toBe(false);
   });
 
   it('a step tap names the step the screen showed; the karigar is only asked for when needed', () => {
@@ -124,5 +147,21 @@ describe('payments and the hand-over (PAY-1, PAY-3, PAY-6)', () => {
     expect(handOverSchema.safeParse({ ...hand, method: 'upi' }).success).toBe(true);
     expect(handOverSchema.safeParse({ ...hand, takingNow: 0 }).success).toBe(true); // they pay later
     expect(handOverSchema.safeParse({ ...hand, finalAmount: 3_400_000, method: 'cash' }).success).toBe(true);
+  });
+});
+
+describe('a note after calling the customer (STA-7)', () => {
+  it('takes what they said, the day they will come, or both', () => {
+    expect(orderNoteSchema.parse({ text: '  No answer ' })).toEqual({ text: 'No answer', comingOn: null });
+    expect(orderNoteSchema.parse({ text: '', comingOn: '2026-12-17' })).toEqual({ text: '', comingOn: '2026-12-17' });
+    expect(orderNoteSchema.parse({ text: 'Will bring the old chain', comingOn: '2026-12-17' }).comingOn).toBe('2026-12-17');
+  });
+
+  it('needs one of them, and refuses a long note or a bad date', () => {
+    const empty = orderNoteSchema.safeParse({ text: '   ', comingOn: null });
+    expect(empty.success).toBe(false);
+    expect(empty.error?.issues[0]).toMatchObject({ path: ['text'], message: "Write what they said, or pick the day they'll come" });
+    expect(orderNoteSchema.safeParse({ text: 'x'.repeat(201) }).success).toBe(false);
+    expect(orderNoteSchema.safeParse({ text: '', comingOn: '17/12/2026' }).success).toBe(false);
   });
 });

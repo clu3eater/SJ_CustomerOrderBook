@@ -8,6 +8,8 @@ import * as settings from './migrations/0005-settings';
 import * as backupRuns from './migrations/0006-backup-runs';
 import * as itemNames from './migrations/0007-item-names';
 import * as metalsRates from './migrations/0008-metals-rates';
+import * as salesperson from './migrations/0009-salesperson';
+import * as orderNotes from './migrations/0010-order-notes';
 
 /**
  * Every migration, in order. Listed here rather than read from a folder so the
@@ -22,6 +24,8 @@ const migrations: Record<string, Migration> = {
   '0006-backup-runs': backupRuns,
   '0007-item-names': itemNames,
   '0008-metals-rates': metalsRates,
+  '0009-salesperson': salesperson,
+  '0010-order-notes': orderNotes,
 };
 
 /** Brings the database up to date. Each migration runs in its own transaction. */

@@ -222,13 +222,15 @@ shadcn/ui parts live in `components/ui/` (restyled: soft corners, no edges on ca
 | **Set today's rates** (dialog) | One money field per shown metal, its unit inside the field, the last rate filled in and named under it ("Last: ₹78,100 on Sun 13 Dec") | — | Labels are the metal names; the first field is focused | Today |
 | **Booking rate** (RateField) | An item's booking rate: a MoneyInput with the metal's unit inside ("/10 g"), filled from today's rate | today's rate ("Today's rate" under it), changed ("Today's rate is ₹71,900 per 10 g"), not set today ("Today's rate isn't set yet. Type it, or leave it empty."), empty | — | New order, details |
 | **BackupNote** | The owner's backup line: "Backups OK, last copy …" quiet in small grey type, or a danger Note on top of Today that opens Settings | ok, warning | — | Today, Settings |
-| **MoneySummary** | Estimate or final amount, Paid, Due / Refund due / Fully paid | due, refund due (settled amounts only), fully paid, nothing owed, no estimate ("Set at hand-over"), paid over the estimate | — | Order |
+| **MoneySummary** | Estimate or final amount, URD (only when there is any), Paid (the rest), Due / Refund due / Fully paid | due, with URD, refund due (settled amounts only), fully paid, nothing owed, no estimate ("Set at hand-over"), paid over the estimate | — | Order |
 | **PaymentList** | Payments, with undone ones struck through and labelled "undone" | normal, undone | Undo is a text button for the owner only | Order |
 | **HistoryList** | Who did what and when | — | Newest first | Order |
 | **OrderRow** | One order in a short list: name and Urgent, what it is and where it is now, and one thing on the right (how late, Today or Tomorrow, the mobile, the amount owed) | late, soon, ready (the mobile is its own link to call), due | The whole row is one link | Today, Karigar |
 | **UrgentTag** | "Urgent" beside an open order's name | — | Text | Lists, Today |
 | **Wordmark** | The logo (D40): the gold swan from the shop's logo (`src/assets/sj-mark.png`) and "SJ Order Book" with "Shahane Jewellers" under it; the iPad and phone top bar leaves out the second line | on the binding (the swan straight on the maroon), on the page (sign-in: the swan in a `binding` square) | The swan has empty alt text: the name beside it says it | Frame, sign-in |
-| **Note** | One-line message under the step bar: "Call Priya on 98200 12345 to collect." | info, warning, danger | `role="status"` when it changes | Order |
+| **Note** | One-line message under the step bar: "Call Priya on 98200 12345 to collect.", with an optional small button at its right (**Note the call**), which drops under the words when narrow | info, warning, danger; with an action | `role="status"` when it changes | Order |
+| **LastNote**, **NoteLine** (STA-7) | The newest call note on an open order: the day they'll come first, in bold ("Coming Thu 17 Dec", "Coming today"), then what they said. LastNote sits under the step bar's Note with "Last note, Tue 15 Dec, 16:16 · Asha"; NoteLine is one small grey line under an order in a list, "Today: Coming Thu 17 Dec · Will bring the old chain", cut short with "…", never widening a table column | coming, passed ("Was coming Mon 14 Dec" in amber), words only, day only | The icon is hidden from screen readers; the words carry it | Order, Today (not Money due), Orders, Customer |
+| **Note the call** (dialog) | "What they said" (one line, up to 200 letters) and "Coming on (optional)": a date with quick picks Today, Tomorrow, In 2 days, In a week. Either is enough. Titled **Add a note** on an order that isn't Ready | empty (one of the two is needed), saving | Labels on both fields; the quick picks are one group | Order |
 | **FilterChips** | Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All, each with its count | unselected, selected | `aria-pressed` | Orders |
 | **EmptyState** | "Nothing late." | — | Plain sentence | All lists |
 | **PinPad**, **StaffTiles** | Sign in and switch staff | entering, wrong PIN | Digits typed on a keyboard work; Backspace deletes; Esc cancels | Frame |
@@ -293,6 +295,9 @@ Secondary buttons: **Back one step**, **Put on hold** (or **Resume**), and for t
 | Undo (a payment) | Delete, reverse, void |
 | Late | Overdue |
 | Karigar | Craftsman, vendor, assignee |
+| Salesperson (who sold it) | Sales rep, assigned to, handled by |
+| URD (old gold or silver taken in exchange, at the amount agreed) | Old gold, exchange, trade-in |
+| Note the call, Add a note, Coming Thu 17 Dec, Was coming … | Follow-up, log call, remark, ETA, visit date |
 | Hand over to customer | Complete, close, fulfil |
 | Save order, Save payment, Mark Ready | Submit, OK, Confirm |
 | Today's rate, Booking rate | Market rate, live rate, locked rate |

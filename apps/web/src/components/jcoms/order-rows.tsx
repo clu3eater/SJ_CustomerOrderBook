@@ -6,6 +6,7 @@ import { cn } from '@/lib/cn';
 import { shortDate } from '@/lib/format';
 import type { OrderListRow } from '@/lib/orders';
 import { EmptyState } from './layout';
+import { NoteLine } from './order-note';
 import { UrgentTag } from './steps';
 
 type Mode = 'default' | 'late' | 'soon' | 'ready' | 'due';
@@ -20,6 +21,9 @@ type Mode = 'default' | 'late' | 'soon' | 'ready' | 'due';
  * - `ready`: the mobile to call (a link of its own) and what's still to take.
  * - `due`: what is owed.
  * - `default`: Late or the delivery date, and what is due.
+ *
+ * An open order with a note (STA-7) shows the newest one under it, "Today: Coming Thu 17 Dec · Will bring
+ * the chain", except in `due`, which is about money.
  *
  * `karigar={false}`: the karigar's own page, where their name would only repeat.
  */
@@ -61,6 +65,7 @@ export function OrderRows({
                 {mode !== 'ready' && mode !== 'due' && where(o, karigar) && ` · ${where(o, karigar)}`}
                 {mode === 'due' && ` · ${shortDate(o.deliveryDate, today)}`}
               </div>
+              {o.lastNote && mode !== 'due' && o.status !== 'delivered' && o.status !== 'cancelled' && <NoteLine note={o.lastNote} today={today} className="mt-0.5" />}
             </div>
             <Right order={o} today={today} mode={mode} />
           </div>

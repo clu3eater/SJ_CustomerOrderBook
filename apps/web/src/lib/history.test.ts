@@ -37,6 +37,11 @@ describe('an order\'s history in shop words', () => {
     expect(words(line('payment', { amount: -1_000_000, method: 'cash' }))).toBe('Money back ₹10,000, Cash');
     expect(words(line('payment_undone', { amount: 500_000, method: 'cash' }))).toBe('Payment of ₹5,000 undone');
     expect(words(line('payment_undone', { amount: -500_000, method: 'cash' }))).toBe('Money back of ₹5,000 undone');
+    // URD, old metal taken in (PAY-8), with the advance or later.
+    expect(words(line('payment', { amount: 2_000_000, method: 'old_gold', advance: true }))).toBe('URD ₹20,000');
+    expect(words(line('payment', { amount: 2_000_000, method: 'old_gold', advance: true, beforeGoLive: true }))).toBe('URD ₹20,000, paid before go-live');
+    expect(words(line('payment', { amount: 300_000, method: 'old_gold' }))).toBe('URD ₹3,000');
+    expect(words(line('payment', { amount: -300_000, method: 'old_gold' }))).toBe('Money back ₹3,000, URD');
   });
 
   it('says what an edit changed, from what to what', () => {
@@ -54,8 +59,15 @@ describe('an order\'s history in shop words', () => {
     ).toBe('Delivery date Sun 20 Dec → Thu 24 Dec; Marked urgent; Estimate ₹32,000 → ₹35,000; Items changed');
     expect(words(line('edited', { changes: { karigarId: { from: null, to: 3 } } }))).toBe('Karigar: Ramesh');
     expect(words(line('edited', { changes: { karigarId: { from: 3, to: null } } }))).toBe('Karigar taken off');
+    expect(words(line('edited', { changes: { salesperson: { from: 'Asha', to: 'Kiran' } } }))).toBe('Salesperson: Kiran');
     expect(words(line('edited', { changes: { finalAmount: { from: 3_000_000, to: 3_100_000 } } }))).toBe('Final amount ₹30,000 → ₹31,000');
     expect(words(line('edited', { changes: { finalAmount: { from: null, to: 3_100_000 } } }))).toBe('Final amount set to ₹31,000');
     expect(words(line('edited', { changes: { finalAmount: { from: 3_100_000, to: null } } }))).toBe('Final amount taken off');
+  });
+
+  it('says what the customer said when called, and the day they will come (STA-7)', () => {
+    expect(words(line('note', { text: 'No answer', comingOn: null }))).toBe('Note: No answer');
+    expect(words(line('note', { text: 'Will bring the old chain', comingOn: '2026-12-14' }))).toBe('Note: Will bring the old chain · coming Mon 14 Dec');
+    expect(words(line('note', { text: '', comingOn: '2026-12-14' }))).toBe('Note: coming Mon 14 Dec');
   });
 });

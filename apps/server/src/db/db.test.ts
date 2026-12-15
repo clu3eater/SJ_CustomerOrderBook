@@ -60,6 +60,12 @@ describe.skipIf(!url)('database rules, enforced by PostgreSQL itself', () => {
     expect(b.order_no).toBe(1002);
   });
 
+  it('an order saved without a salesperson was sold by whoever entered it (ORD-8)', async () => {
+    const { id } = await newOrder();
+    expect(await db.selectFrom('orders').select(['salesperson_id', 'created_by']).where('id', '=', id).executeTakeFirstOrThrow()).toEqual({ salesperson_id: owner, created_by: owner });
+    await expect(sql`UPDATE orders SET salesperson_id = NULL WHERE id = ${id}`.execute(db)).rejects.toMatchObject({ code: '23502' }); // not null
+  });
+
   it('never lets an order change its number', async () => {
     const { id } = await newOrder();
     await expect(sql`UPDATE orders SET order_no = 1 WHERE id = ${id}`.execute(db)).rejects.toMatchObject({ code: 'JC003' });

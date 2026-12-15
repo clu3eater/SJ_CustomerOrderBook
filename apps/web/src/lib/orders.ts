@@ -4,6 +4,7 @@ import {
   paise,
   subtractPaise,
   sumPaise,
+  URD_METHOD,
   type MetalId,
   type Mg,
   type OpenStep,
@@ -48,6 +49,15 @@ export interface OrderListRow {
   /** Who it is with or for; null until one is picked. */
   karigar: string | null;
   due: Paise;
+  /** The newest note (STA-7), or null when there is none. */
+  lastNote: OrderNote | null;
+}
+
+/** A note on an order (STA-7, D44): what the customer said when called, the day they'll come, and when it was written. */
+export interface OrderNote {
+  text: string;
+  comingOn: string | null;
+  at: string;
 }
 
 export interface OrderItem {
@@ -83,7 +93,7 @@ export interface OrderPayment {
 
 export interface HistoryLine {
   id: string;
-  kind: 'created' | 'step' | 'edited' | 'payment' | 'payment_undone';
+  kind: 'created' | 'step' | 'edited' | 'payment' | 'payment_undone' | 'note';
   from: OrderStatus | null;
   to: OrderStatus | null;
   details: Record<string, unknown>;
@@ -104,6 +114,8 @@ export interface Order {
   finalAmount: Paise | null;
   createdAt: string;
   createdBy: string;
+  /** Who sold it (ORD-8): picked on New order, whoever entered it unless changed. */
+  salesperson: { id: number; name: string };
   customer: { id: number; name: string; mobile: string };
   karigar: Karigar | null;
   items: OrderItem[];
@@ -118,7 +130,10 @@ export interface Order {
  */
 export function orderMoney(order: Pick<Order, 'status' | 'estimate' | 'finalAmount' | 'payments'>): {
   total: Paise;
+  /** Everything paid, URD included. */
   paid: Paise;
+  /** The part of `paid` given as URD, old metal taken in (PAY-8); undone ones cancel out. */
+  urd: Paise;
   due: Paise;
   /**
    * Whether the total is final: cancelled, or a final amount set (at hand-over, PAY-3). Until then
@@ -128,9 +143,10 @@ export function orderMoney(order: Pick<Order, 'status' | 'estimate' | 'finalAmou
   settled: boolean;
 } {
   const paid = sumPaise(order.payments.map((p) => p.amount));
+  const urd = sumPaise(order.payments.filter((p) => p.method === URD_METHOD).map((p) => p.amount));
   const cancelled = order.status === 'cancelled';
   const total = cancelled ? paise(0) : (order.finalAmount ?? order.estimate);
-  return { total, paid, due: subtractPaise(total, paid), settled: cancelled || order.finalAmount !== null };
+  return { total, paid, urd, due: subtractPaise(total, paid), settled: cancelled || order.finalAmount !== null };
 }
 
 export interface TodayLists {

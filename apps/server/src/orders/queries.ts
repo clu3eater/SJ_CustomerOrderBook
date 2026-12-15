@@ -23,6 +23,14 @@ export interface OrderRow {
   /** Who it is with or for; null until one is picked. */
   karigar: string | null;
   due: ReturnType<typeof paiseFromDecimal>;
+  /** The newest note (STA-7): what the customer said when called, and the day they'll come. */
+  lastNote: LastNote | null;
+}
+
+export interface LastNote {
+  text: string;
+  comingOn: string | null;
+  at: string;
 }
 
 const ORDER_BY = {
@@ -52,12 +60,18 @@ export async function orderRows(
     first_item: string;
     item_count: string;
     due: string;
+    note: { text?: string; comingOn?: string | null } | null;
+    note_at: Date | null;
   }>`
     SELECT o.order_no, o.status, o.delivery_date, o.urgent, c.name AS customer, c.mobile, k.name AS karigar,
            (SELECT i.category FROM order_items i WHERE i.order_id = o.id ORDER BY i.position LIMIT 1) AS first_item,
            (SELECT count(*) FROM order_items i WHERE i.order_id = o.id) AS item_count,
-           ${DUE}::numeric(14, 2)::text AS due
+           ${DUE}::numeric(14, 2)::text AS due,
+           n.details AS note, n.at AS note_at
     FROM orders o JOIN customers c ON c.id = o.customer_id LEFT JOIN karigars k ON k.id = o.karigar_id
+    LEFT JOIN LATERAL (
+      SELECT h.details, h.at FROM order_history h WHERE h.order_id = o.id AND h.kind = 'note' ORDER BY h.id DESC LIMIT 1
+    ) n ON true
     WHERE ${where}
     ORDER BY ${ORDER_BY[orderBy]}
     LIMIT ${limit}`.execute(db);
@@ -71,6 +85,7 @@ export async function orderRows(
     items: Number(r.item_count) > 1 ? `${r.first_item} + ${Number(r.item_count) - 1} more` : r.first_item,
     karigar: r.karigar,
     due: paiseFromDecimal(r.due),
+    lastNote: r.note && r.note_at ? { text: r.note.text ?? '', comingOn: r.note.comingOn ?? null, at: r.note_at.toISOString() } : null,
   }));
 }
 

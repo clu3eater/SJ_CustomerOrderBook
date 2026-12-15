@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { businessDate, formatMobile, isOverdue, rateUnitLabel, STATUS_LABEL, type OrderStatus, type Step, type StepInput } from '@jcoms/domain';
-import { ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleX, ClockAlert, Info, PackageCheck, Phone, RotateCcw, Send, Undo2 } from 'lucide-react';
+import { ChevronLeft, CircleCheck, CirclePause, CirclePlay, CircleX, ClockAlert, Info, MessageSquarePlus, PackageCheck, Phone, RotateCcw, Send, Undo2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { EmptyState, Note, PageHeader, Section } from '@/components/jcoms/layout';
 import { Money, Weight } from '@/components/jcoms/money';
+import { LastNote } from '@/components/jcoms/order-note';
 import { PhotoThumb } from '@/components/jcoms/photo-picker';
 import { LateFlag, StepBar, StepChip } from '@/components/jcoms/steps';
 import { Button } from '@/components/ui/button';
@@ -15,16 +16,18 @@ import { toast } from '@/components/ui/toaster';
 import { api, ApiError } from '@/lib/api';
 import { dateTime, shortDate } from '@/lib/format';
 import { describeHistory } from '@/lib/history';
+import { lastNoteOf } from '@/lib/notes';
 import { orderKeys, useKarigars, useOrder, type Order } from '@/lib/orders';
 import { useSaveKey } from '@/lib/save-key';
 import type { Staff } from '@/lib/session';
 import { HandOverForm, MoneySection } from './order-money';
-
+import { NoteDialog } from './order-note';
 
 /** The order page (STA-1…6): the step bar and its buttons, items, money, details and history. */
 export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Staff; offline: boolean }) {
   const query = useOrder(orderNo);
   const karigars = useKarigars();
+  const [noting, setNoting] = useState(false);
 
   if (query.isPending) return null;
   if (query.isError) {
@@ -66,7 +69,7 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
       />
       <div className="grid items-start gap-5 pc:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid gap-5">
-          <StepSection order={order} today={today} isOwner={isOwner} offline={offline} karigarName={karigarName} />
+          <StepSection order={order} today={today} isOwner={isOwner} offline={offline} karigarName={karigarName} onNote={() => setNoting(true)} />
           <Section title="Items">
             <ul>
               {order.items.map((item) => (
@@ -92,7 +95,18 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
               ))}
             </ul>
           </Section>
-          <Section title="History" hint="Newest first">
+          <Section
+            title="History"
+            hint="Newest first"
+            action={
+              // Notes (STA-7): mostly after calling the customer, but any open order can take one.
+              !closed && (
+                <button type="button" disabled={offline} onClick={() => setNoting(true)} className="text-ink underline underline-offset-2 hover:text-brand-ink disabled:opacity-45">
+                  Add a note
+                </button>
+              )
+            }
+          >
             <ol>
               {order.history.map((line) => (
                 <li key={line.id} className="border-b border-rule py-2 last:border-b-0">
@@ -134,6 +148,7 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
               </Detail>
               <Detail label="Urgent">{order.urgent ? 'Yes' : 'No'}</Detail>
               <Detail label="Mobile">{formatMobile(order.customer.mobile)}</Detail>
+              <Detail label="Salesperson">{order.salesperson.name}</Detail>
               <Detail label="Entered">
                 {shortDate(order.bookedOn, today)} by {order.createdBy}
               </Detail>
@@ -142,6 +157,7 @@ export function OrderScreen({ orderNo, me, offline }: { orderNo: number; me: Sta
           </Section>
         </div>
       </div>
+      <NoteDialog order={order} today={today} open={noting && !closed} onClose={() => setNoting(false)} />
     </>
   );
 }
@@ -173,12 +189,15 @@ function StepSection({
   isOwner,
   offline,
   karigarName,
+  onNote,
 }: {
   order: Order;
   today: string;
   isOwner: boolean;
   offline: boolean;
   karigarName: (id: number) => string | undefined;
+  /** Opens Note the call (STA-7). */
+  onNote: () => void;
 }) {
   const queryClient = useQueryClient();
   const saveKey = useSaveKey();
@@ -206,6 +225,13 @@ function StepSection({
 
   const atStep: Step | null = status === 'on_hold' || status === 'cancelled' ? order.previousStep : status;
   const canBack = (status === 'with_karigar' || status === 'ready' || (status === 'delivered' && isOwner)) && !offline;
+  const lastNote = status !== 'delivered' && status !== 'cancelled' ? lastNoteOf(order.history) : null;
+  const noteCall = (
+    <Button disabled={offline} onClick={onNote}>
+      <MessageSquarePlus aria-hidden strokeWidth={1.5} />
+      Note the call
+    </Button>
+  );
 
   let main: ReactNode = null;
   if (status === 'booked') {
@@ -253,7 +279,10 @@ function StepSection({
   return (
     <section aria-label="Step" className="grid gap-5 rounded-card bg-surface p-4 tablet:p-5">
       <StepBar state={{ status, previousStep: order.previousStep }} notes={stepNotes(order, today, karigarName)} />
-      <NextNote order={order} today={today} atStep={atStep} />
+      <div className="grid gap-3 empty:hidden">
+        <NextNote order={order} today={today} atStep={atStep} noteCall={noteCall} />
+        {lastNote && <LastNote note={lastNote} today={today} />}
+      </div>
       {asking === 'hand_over' && status === 'ready' ? (
         <HandOverForm order={order} offline={offline} onClose={() => setAsking(null)} />
       ) : (
@@ -314,7 +343,8 @@ function stepNotes(order: Order, today: string, karigarName: (id: number) => str
   return notes;
 }
 
-function NextNote({ order, today, atStep }: { order: Order; today: string; atStep: Step | null }) {
+/** `noteCall` is the Note the call button, beside "Call … to collect". */
+function NextNote({ order, today, atStep, noteCall }: { order: Order; today: string; atStep: Step | null; noteCall: ReactNode }) {
   const name = order.customer.name.split(' ')[0];
   if (order.status === 'cancelled') return <Note icon={Info}>Cancelled. Payments stay on record.</Note>;
   if (order.status === 'on_hold') {
@@ -326,7 +356,7 @@ function NextNote({ order, today, atStep }: { order: Order; today: string; atSte
   }
   if (isOverdue(order.status, order.deliveryDate, today)) {
     return (
-      <Note icon={ClockAlert} tone="danger">
+      <Note icon={ClockAlert} tone="danger" action={order.status === 'ready' && noteCall}>
         Late: it was due on {shortDate(order.deliveryDate, today)}.
         {order.status === 'with_karigar' && order.karigar && ` ${order.karigar.name} has it.`}
         {order.status === 'ready' && ` Call ${name} on ${formatMobile(order.customer.mobile)} to collect.`}
@@ -335,7 +365,7 @@ function NextNote({ order, today, atStep }: { order: Order; today: string; atSte
   }
   if (order.status === 'ready') {
     return (
-      <Note icon={Phone}>
+      <Note icon={Phone} action={noteCall}>
         Call {name} on {formatMobile(order.customer.mobile)} to collect.
       </Note>
     );

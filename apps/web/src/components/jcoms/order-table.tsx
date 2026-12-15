@@ -1,5 +1,6 @@
 import { formatMobile } from '@jcoms/domain';
 import { Money } from '@/components/jcoms/money';
+import { NoteLine } from '@/components/jcoms/order-note';
 import { LateFlag, StepChip, UrgentTag } from '@/components/jcoms/steps';
 import { Table, Td, Th, Tr } from '@/components/ui/table';
 import { shortDate } from '@/lib/format';
@@ -7,7 +8,8 @@ import type { OrderListRow } from '@/lib/orders';
 
 /**
  * Orders as rows (OrderRow, docs/DESIGN_SYSTEM.md §9): customer (with Urgent) and items, delivery
- * date with Late, the step, and what is due. Ready orders show the mobile to call. A row opens its order.
+ * date with Late, the step, and what is due. Ready orders show the mobile to call, and open ones their
+ * newest note (STA-7). A row opens its order.
  * `showKarigar`: a column for who has it (the Orders screen).
  */
 export function OrderTable({
@@ -56,6 +58,8 @@ export function OrderTable({
                     {o.urgent && open_ && <UrgentTag />}
                   </span>
                 )}
+                {/* The newest note on an open order (STA-7). It takes the column's width without widening it. */}
+                {o.lastNote && open_ && <NoteLine note={o.lastNote} today={today} className="mt-0.5 w-0 min-w-full" />}
               </Td>
               <Td className="whitespace-nowrap">
                 {shortDate(o.deliveryDate, today)}

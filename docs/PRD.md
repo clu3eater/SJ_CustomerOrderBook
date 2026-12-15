@@ -57,9 +57,9 @@ It is **not** a billing system:
 
 | Screen | What's on it |
 |---|---|
-| **Today** | Today's metal rates at the top (RATE-2), then Due today and tomorrow · Late · Ready to collect · Money due. A big **New order** button |
-| **New order** | One page: customer, items, delivery date, karigar, amount and advance |
-| **Order** | The steps as a big progress bar (one tap to move on), which karigar has it, money (total / paid / due), add payment, history |
+| **Today** | Today's metal rates at the top (RATE-2), then Due today and tomorrow · Late · Ready to collect (with the newest call note) · Money due. A big **New order** button |
+| **New order** | One page: customer, salesperson, items, delivery date, karigar, amount, URD and advance |
+| **Order** | The steps as a big progress bar (one tap to move on), which karigar has it, money (total / URD / paid / due), add payment, **Note the call** and the newest note, history |
 | **Orders** | A search box plus filters: Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All |
 | **Customer** | Name, mobile, notes, their orders, total they owe |
 | **Karigars** | The karigar list; each one shows the orders they have now, with late ones highlighted |
@@ -73,13 +73,14 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| ORD-1 | Fields: customer (mobile + name), delivery date, Urgent yes/no, karigar (optional, can be set later), notes. The app gives each order its own number. There is no slip number field (D25). The staff member who entered the order is recorded automatically. | Must |
+| ORD-1 | Fields: customer (mobile + name), delivery date, Urgent yes/no, karigar (optional, can be set later), notes. The app gives each order its own number. There is no slip number field (D25). The staff member who entered the order is recorded automatically; the salesperson who sold it is picked (ORD-8). | Must |
 | ORD-2 | One or more items: what it is, picked from the list (Ring, Chain, Necklace, Bangles, Earrings, Mangalsutra, Bracelet, Pendant, Anklet) or typed. A typed name that isn't on the list joins it for every device once the order is saved; one that is, ignoring capitals and spaces, is that name (D38). Then the metal (from the owner's list, RATE-1), the rate it was booked at (RATE-3), approximate weight in grams (optional), size (optional), notes, photo (optional, from the iPad camera). | Must |
-| ORD-3 | Money: the estimated total as written on the slip, and the advance with how it was paid. Both optional (a repair may have no advance). | Must |
+| ORD-3 | Money: the estimated total as written on the slip, URD taken (PAY-8), and the advance with how it was paid. All optional (a repair may have no advance). | Must |
 | ORD-4 | Typing a known customer's mobile number fills in the name and shows their open orders. A new number creates the customer. A customer picked this way keeps their saved name: a new order never renames them, because families share numbers. | Must |
 | ORD-5 | Entering an order from a slip takes **under a minute**. | Must |
 | ORD-6 | Order details can be edited later (everything except the customer and payments); each edit is recorded in the history with what it was and what it is now. Once an order is delivered or cancelled, only the owner can edit it. | Must |
 | ORD-7 | Order numbers start at 1001 and run on with **no gaps**: a failed save or a power cut never skips a number, and an order never changes its number (D30). | Must |
+| ORD-8 | **Salesperson:** each order records the staff member who sold it (D42). New order shows everyone on the staff list as one-tap choices, starting with whoever is signed in, so the owner can enter a slip for someone else. It can be changed in Edit details, and the history says "Salesperson: Kiran". The order page shows it under Details, beside who entered it. Someone removed from the staff list stays on the orders they sold but can't be picked for new ones. Orders saved before this have the person who entered them. | Must |
 
 ### 5.2 Steps
 
@@ -91,24 +92,26 @@ Priority: **Must** (needed for go-live), **Should**, **Could**.
 | STA-4 | **On hold** (remembers the step it was at) and **Cancelled** (owner-only; the owner can reopen it). | Must |
 | STA-5 | **Late** shows automatically when the delivery date has passed and the order isn't delivered or cancelled. It's a flag, not a step. | Must |
 | STA-6 | Every change appears on every device straight away and is kept in the order's history with who and when. If two devices tap a step at the same moment, the order moves once and the other device is told "Someone just moved this order to …". | Must |
+| STA-7 | **Note the call** (D44): after calling a customer whose order is *Ready*, staff note what they said ("No answer", "Will bring the old chain"), the day they said they'd come (today, tomorrow, in 2 days, in a week, or any date up to a year ahead), or both. Any open order can take a note (*Add a note* under History). Notes go in the order's history with who and when, and are never changed; a newer one takes over. The newest shows under "Call … to collect" on the order, and under the order on Today and in the order lists (not under Money due), with the day it was written: "Today: Coming Thu 17 Dec · Will bring the old chain". Once that day has passed and the order is still open, it reads "Was coming …" in amber. | Must |
 
 ### 5.3 Money
 
 | ID | Requirement | Priority |
 |---|---|---|
-| PAY-1 | Add a payment at any time: amount, how it was paid (Cash, UPI, Card, Bank, Old gold), optional reference number. | Must |
+| PAY-1 | Add a payment at any time: amount, how it was paid (Cash, UPI, Card, Bank, URD), optional reference number. | Must |
 | PAY-2 | **Due = total − paid**, worked out automatically. The total is the final amount if entered, otherwise the estimate. With no estimate and no final amount yet, the order says Due "Set at hand-over". | Must |
 | PAY-3 | At delivery, a final amount can be entered if it differs from the estimate. **Hand over to customer** asks for the final amount (empty: the estimate stands), the money taken now (it starts at what is due) and how, then **Mark Delivered** saves all of it at once. Money may still be due after delivery; it stays on the order until paid. The final amount can be corrected later in Edit details (by the owner once delivered). | Must |
 | PAY-4 | Payments are **never edited or deleted**. The owner can undo a wrong one; it stays visible, struck through, labelled "undone by …". An undo can't itself be undone: enter the payment again instead. | Must |
 | PAY-5 | A payment can't be saved twice, even on a double tap or slow Wi-Fi. | Must |
 | PAY-6 | Money given back (e.g. on a cancelled order) is entered as a refund. If the customer paid more than the total, the order shows **Refund due**, but only once the total is settled (cancelled, or a final amount set); paying more than an estimate shows "Paid over the estimate" instead. Money back can't be more than was paid on the order. A cancelled order takes no new payments; the owner reopens it first. | Must |
 | PAY-7 | The app is the shop's only record of advances and dues. | Must |
+| PAY-8 | **URD:** old gold or silver a customer gives in exchange counts as paid, at the amount agreed with the customer (D43). The app doesn't value the metal (D24). New order takes URD and the advance as two amounts, the advance with how it was paid (Cash, UPI, Card, Bank); each is saved as its own payment, and the history says "URD ₹20,000". A later payment, or the money taken at the hand-over, can be URD too. The order's Money shows URD on its own line between the estimate and Paid, so Estimate − URD − Paid = Due. While entering old orders, URD already taken is marked "paid before go-live" like the advance. | Must |
 
 ### 5.4 Today, search and lists
 
 | ID | Requirement | Priority |
 |---|---|---|
-| TOD-1 | Today shows: due today and tomorrow, late, ready to collect, money due. Each line opens the order. *Late* is any open order past its delivery date (on hold too). *Due today or tomorrow* leaves out ready ones, which are under *Ready to collect* with the mobile to call. *Money due* shows the total and the five who owe most; a refund due on a cancelled order doesn't reduce it. The figures on top open the matching filter. | Must |
+| TOD-1 | Today shows: due today and tomorrow, late, ready to collect, money due. Each line opens the order. *Late* is any open order past its delivery date (on hold too). *Due today or tomorrow* leaves out ready ones, which are under *Ready to collect* with the mobile to call and the newest call note (STA-7). *Money due* shows the total and the five who owe most; a refund due on a cancelled order doesn't reduce it. The figures on top open the matching filter. | Must |
 | TOD-2 | The **New order** button is on every screen (F2 on the PCs). | Must |
 | SRCH-1 | One search box on every screen: mobile number, name or order number. Digits find order numbers that start with them (the exact number first) and, from 3 digits, mobiles that contain them (spaces ignored); anything else finds names that contain it, from 2 letters. Arrow keys and Enter open a result; **/** jumps to the box on the PCs. | Must |
 | LIST-1 | The order list has filters (Open, Late, Ready, Due this week, On hold, Delivered, Cancelled, All) and is sorted by delivery date: the nearest first for work in hand, the latest first for Delivered, Cancelled and All. Each filter shows its count. *Due this week* is open orders due in the next 7 days. A list shows up to 200; search finds the rest. | Must |
@@ -180,7 +183,7 @@ Nobody sees these, and the code never breaks them.
 | Printing of any kind | The customer gets the handwritten slip (D5, D20) |
 | Rates fetched from the internet | Today's rates are typed each morning from the shop's rate board (D39) |
 | Price calculator | Staff work out the estimate as they do today |
-| Old gold valuation | Old gold is a payment method with an amount |
+| Old gold valuation | URD (old gold or silver taken in exchange) is a payment at the amount agreed (PAY-8) |
 | Karigar metal issued/returned, labour payments | Later, only if asked |
 | Design catalogue | Later, only if asked |
 | Messages to customers (WhatsApp/SMS) | Staff call from the number shown (D5) |
@@ -191,7 +194,9 @@ Nobody sees these, and the code never breaks them.
 ## 8. Later, only if the shop asks (after go-live)
 
 Each would be a small milestone of its own:
-- **Simple reports:** orders per month, a list of money due with Excel export, karigar workload.
+- **Simple reports:** orders per month, orders per salesperson, a list of money due with Excel export, karigar workload.
+- **URD details:** the weight and purity of the old metal taken in, beside its amount.
+- **Call reminders:** a list of customers to call again (no answer, or a day they said they'd come that has passed), and sorting Ready to collect by that day.
 - **Karigar metal tracking:** metal issued and returned, and labour payments.
 - **Price calculator** and **old gold valuation**.
 - **Design catalogue.**
@@ -271,7 +276,7 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D23 | 2026-12-11 | **Two roles: Owner and Staff.** Staff sign in with name + 4-digit PIN |
 | D24 | 2026-12-11 | Price calculator, old gold valuation, karigar metal tracking, design catalogue and reports: **only if the shop asks, after go-live** |
 | D25 | 2026-12-11 | **No slip number** in the app. Orders are found by the customer's mobile number, name or the app's order number |
-| D26 | 2026-12-11 | **"Assigned to" means the karigar.** The staff member who entered the order is recorded automatically, but orders aren't assigned to staff |
+| D26 | 2026-12-11 | **"Assigned to" means the karigar.** The staff member who entered the order is recorded automatically, but orders aren't assigned to staff. **Since D42:** each order also names the salesperson who sold it |
 | D27 | 2026-12-11 | **Styling: Tailwind CSS v4 + shadcn/ui**, fully restyled (Radix underneath, Lucide icons). The design tokens are CSS variables; a development-only reference page in the app; no Figma library. Replaces the "plain CSS" option that was still to be confirmed |
 | D30 | 2026-12-12 | **Order numbers with no gaps** (ORD-7). The laptop checks showed that a plain database counter jumps after a power cut (1001, then 1034), which an owner could read as deleted orders. The number now comes from a counter moved on inside the same save |
 | D29 | 2026-12-12 | **HTTPS with the shop's own certificate.** The shop PC makes its own certificate authority once, limited to its own and private network addresses; each PC and the iPad trusts it once at set-up. The server certificate renews itself from it, so devices never need setting up again. Needed for installing from Edge and the iPad home screen |
@@ -288,5 +293,8 @@ PostgreSQL itself refuses any change or deletion of payments and history, and ch
 | D39 | 2026-12-14 | **Daily metal rates, and a booking rate on each item** (RATE-1…4), replacing D22. Each morning the owner or staff type today's rate for each metal from the shop's rate board; Today shows them at the top, with the change since the last rate. No internet: D18 is unchanged. Each metal's rate is written its own way (gold per 10 g, silver per kg), and the owner can add metal types in Settings. Each item on a new order records the rate it was booked at, filled in from today's rate and changeable. Recorded only: no price is worked out from it (the price calculator stays out, D24). Asked for by the developer |
 | D40 | 2026-12-14 | **The app is called SJ Order Book, with Shahane Jewellers' swan logo.** The shop's logo (a gold swan "S" with a "j", kept in `docs/brand/`) is the app's icon on the PCs, the iPad and in the browser tab, and sits beside the name in the menu and on the sign-in screen, with "Shahane Jewellers" under the name. JCOMS stays only as the code name: folders, Windows services, the firewall rule, the install package's file name and, for now, the name of the shop certificate. Asked for by the developer, with the shop's logo |
 | D41 | 2026-12-15 | **The shop PC runs Windows 10 Pro, not Home** (corrects D14, noted at Visit 1). The app doesn't change: it still relies on nothing that only Pro has, so it would run the same on a Home PC, and the installer tested on a Home PC covers Pro. Changes at Visit 3: confirm the edition with `winver`; **BitLocker** replaces Device encryption, so a stolen PC doesn't give away customer details, and its recovery key is sealed in the envelope with the backup password (without the key, a PC that asks for it after a BIOS update or a hardware change loses its data and the backups on the same disk, D34); the free security updates (D33) need a PC not joined to a company domain or managed by an IT company, enrolled from an administrator account. Remote Desktop and Group Policy stay unused: Remote Desktop doesn't let the owner approve each session (D18), and active hours already keep restarts out of shop hours. Reported by the developer |
+| D42 | 2026-12-15 | **Each order names its salesperson** (ORD-8): the staff member who sold it, picked on New order from the staff list, starting with whoever is signed in, and changeable in Edit details. It isn't always the person typing the slip in. Shown on the order page only; no list filter or report until asked (§8). Asked for by the shop after seeing the app |
+| D43 | 2026-12-15 | **URD on New order** (PAY-8): old gold or silver taken in exchange is typed as its own amount beside the advance, and both count as paid. "URD" replaces the payment method "Old gold" everywhere (the saved payments keep their method). Only the amount agreed is recorded: no weight, purity or valuation (D24; weight and purity listed in §8). The order's Money shows URD on its own line. Asked for by the shop after seeing the app |
+| D44 | 2026-12-15 | **Note the call** (STA-7): when an order is Ready and staff call the customer, they note what the customer said, the day they'll come, or both, on the order itself, not the customer page, since the call is about one order. One button beside "Call … to collect", one short text and an optional day with quick picks. Notes are history lines (kind `note`, migration 0010): insert-only, with who and when, never edited. The newest shows on the order, on Today's Ready to collect and in the order lists, including the customer page's. No reminders or call lists until asked (§8). Asked for by the shop after seeing the app |
 
 (D3, print templates, was superseded by D5.) Add new decisions here and in [project-summary.md](project-summary.md).

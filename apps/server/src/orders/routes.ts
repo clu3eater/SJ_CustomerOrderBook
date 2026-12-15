@@ -13,11 +13,14 @@ import {
   karigarSchema,
   mg,
   newOrderSchema,
+  orderNoteSchema,
   paiseFromDecimal,
   paiseToDecimal,
   paise,
   STATUS_LABEL,
   stepSchema,
+  URD_METHOD,
+  type PaymentMethod,
   type StatusError,
 } from '@jcoms/domain';
 import type { Database } from '../db/schema';
@@ -32,7 +35,8 @@ import { paperBookOn } from '../settings';
 
 /**
  * Karigars (KAR-1), customers (customers.ts), saving a new order
- * (ORD-1…3, ORD-7), its steps (STA-1…4), editing it (ORD-6) and reading it for the order page.
+ * (ORD-1…3, ORD-7), its steps (STA-1…4), notes after calling the customer (STA-7), editing it (ORD-6)
+ * and reading it for the order page.
  *
  * Money and weights leave and arrive as whole paise and milligrams.
  */
@@ -57,6 +61,13 @@ function checkDeliveryDate(deliveryDate: string, at: Date): void {
 async function checkKarigar(tx: Transaction<Database>, karigarId: number): Promise<void> {
   const karigar = await tx.selectFrom('karigars').select('id').where('id', '=', karigarId).where('active', '=', true).executeTakeFirst();
   if (!karigar) throw new Refused(409, 'karigar_gone', 'That karigar was just removed from the list. Pick another, or leave it for later.', { path: ['karigarId'] });
+}
+
+/** The salesperson picked (ORD-8): someone on the staff list now. Gives their name for the history. */
+async function checkSalesperson(tx: Transaction<Database>, staffId: number): Promise<string> {
+  const person = await tx.selectFrom('staff').select('name').where('id', '=', staffId).where('active', '=', true).executeTakeFirst();
+  if (!person) throw new Refused(409, 'salesperson_gone', 'That person was just removed from the staff list. Pick someone else.', { path: ['salespersonId'] });
+  return person.name;
 }
 
 /**
@@ -160,9 +171,9 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
 
   app.get('/api/v1/item-names', { preHandler: app.requireStaff }, async () => ({ names: await knownItemNames(db) }));
 
-  // ---- A new order from the slip (ORD-1…3). One save: the customer if new, a karigar typed as new,
-  // the order, its items, the advance as a payment, and the history lines. The number comes from
-  // PostgreSQL (ORD-7).
+  // ---- A new order from the slip (ORD-1…3, ORD-8). One save: the customer if new, a karigar typed as
+  // new, the order with its salesperson, its items, the URD and the advance as payments (PAY-8), and
+  // the history lines. The number comes from PostgreSQL (ORD-7).
 
   app.post('/api/v1/orders', { preHandler: app.requireStaff }, async (request, reply) => {
     const input = parse(newOrderSchema, request.body, reply);
@@ -170,6 +181,8 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     return app.save(request, reply, async ({ tx, staff, now: at, history, changed }) => {
       const today = businessDate(at);
       checkDeliveryDate(input.deliveryDate, at);
+      const salespersonId = input.salespersonId ?? staff.id;
+      if (input.salespersonId !== null) await checkSalesperson(tx, input.salespersonId);
       if (input.karigarId !== null) await checkKarigar(tx, input.karigarId);
       const karigarId = input.newKarigar ? await addKarigar(tx, input.newKarigar, changed) : input.karigarId;
       const items = await withKnownNames(tx, input.items);
@@ -208,6 +221,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           estimate: paiseToDecimal(paise(input.estimate)),
           status,
           from_paper_book: input.paperBook,
+          salesperson_id: salespersonId,
           created_by: staff.id,
         })
         .returning(['id', 'order_no'])
@@ -240,14 +254,19 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         details: input.paperBook ? { items: input.items.length, paperBook: true } : { items: input.items.length },
       });
 
-      if (input.advance > 0) {
+      // URD first, then the advance: two payments, so the order page shows each (PAY-8).
+      const taken: { amount: number; method: PaymentMethod; reference: string }[] = [
+        { amount: input.urd, method: URD_METHOD, reference: '' },
+        { amount: input.advance, method: input.advanceMethod!, reference: input.advanceReference },
+      ];
+      for (const { amount, method, reference } of taken.filter((t) => t.amount > 0)) {
         await tx
           .insertInto('payments')
           .values({
             order_id: order.id,
-            amount: paiseToDecimal(paise(input.advance)),
-            method: input.advanceMethod!,
-            reference: input.advanceReference,
+            amount: paiseToDecimal(paise(amount)),
+            method,
+            reference,
             received_on: today,
             before_go_live: input.paperBook,
             created_by: staff.id,
@@ -256,7 +275,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         await history({
           orderId: order.id,
           kind: 'payment',
-          details: { amount: input.advance, method: input.advanceMethod, advance: true, ...(input.paperBook && { beforeGoLive: true }) },
+          details: { amount, method, advance: true, ...(input.paperBook && { beforeGoLive: true }) },
         });
       }
 
@@ -318,6 +337,32 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     });
   });
 
+  // ---- A note on an open order (STA-7, D44): what the customer said when called, and the day
+  // they'll come. Kept in the order's history; the newest one shows on the order and in the lists.
+
+  app.post<{ Params: { no: string } }>('/api/v1/orders/:no/notes', { preHandler: app.requireStaff }, async (request, reply) => {
+    const input = parse(orderNoteSchema, request.body, reply);
+    if (!input) return;
+    const orderNo = Number(request.params.no);
+    return app.save(request, reply, async ({ tx, now: at, history, changed }) => {
+      const order = await tx
+        .selectFrom('orders')
+        .select(['id', 'status'])
+        .where('order_no', '=', Number.isInteger(orderNo) ? orderNo : -1)
+        .executeTakeFirst();
+      if (!order) throw notFound(orderNo);
+      if (!isOpen(order.status)) throw new Refused(409, 'order_closed', STEP_REFUSALS.order_closed);
+      if (input.comingOn !== null) {
+        const away = daysBetween(businessDate(at), input.comingOn);
+        if (away < 0) throw new Refused(400, 'invalid', 'Pick today or a later day.', { path: ['comingOn'] });
+        if (away > 366) throw new Refused(400, 'invalid', 'Check the day: it is more than a year away.', { path: ['comingOn'] });
+      }
+      await history({ orderId: order.id, kind: 'note', details: { text: input.text, comingOn: input.comingOn } });
+      changed('orders');
+      return { status: 201, body: { note: input } };
+    });
+  });
+
   // ---- Editing an order (ORD-6): everything but the customer and the payments. Each save that
   // changes something adds one history line saying what was and what is.
 
@@ -328,7 +373,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
     return app.save(request, reply, async ({ tx, staff, now: at, history, changed }) => {
       const order = await tx
         .selectFrom('orders')
-        .select(['id', 'status', 'previous_step', 'delivery_date', 'urgent', 'karigar_id', 'notes', 'estimate', 'final_amount'])
+        .select(['id', 'status', 'previous_step', 'delivery_date', 'urgent', 'karigar_id', 'notes', 'estimate', 'final_amount', 'salesperson_id'])
         .where('order_no', '=', Number.isInteger(orderNo) ? orderNo : -1)
         .forUpdate()
         .executeTakeFirst();
@@ -343,6 +388,15 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       if (karigarId === null && (order.status === 'with_karigar' || order.previous_step === 'with_karigar')) {
         throw new Refused(400, 'karigar_needed', 'The karigar has this order: pick who, or move it back a step first.', { path: ['karigarId'] });
       }
+      // Someone since removed from the staff list stays on the orders they sold, but can't be picked anew.
+      const salespersonId = input.salespersonId ?? order.salesperson_id;
+      const salesperson =
+        salespersonId === order.salesperson_id
+          ? null
+          : {
+              from: (await tx.selectFrom('staff').select('name').where('id', '=', order.salesperson_id).executeTakeFirstOrThrow()).name,
+              to: await checkSalesperson(tx, salespersonId),
+            };
 
       const before = await tx
         .selectFrom('order_items')
@@ -395,6 +449,8 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       compare('deliveryDate', order.delivery_date, input.deliveryDate);
       compare('urgent', order.urgent, input.urgent);
       compare('karigarId', order.karigar_id, karigarId);
+      // Kept by name, as staff have no list the history could look them up in.
+      if (salesperson) changes.salesperson = salesperson;
       compare('notes', order.notes, input.notes);
       compare('estimate', paiseFromDecimal(order.estimate), input.estimate);
       // The final amount is set at hand-over; left out, it stays as it is.
@@ -408,6 +464,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
           delivery_date: input.deliveryDate,
           urgent: input.urgent,
           karigar_id: karigarId,
+          salesperson_id: salespersonId,
           notes: input.notes,
           estimate: paiseToDecimal(paise(input.estimate)),
           ...(input.finalAmount !== undefined ? { final_amount: input.finalAmount === null ? null : paiseToDecimal(paise(input.finalAmount)) } : {}),
@@ -465,12 +522,14 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
       .innerJoin('customers', 'customers.id', 'orders.customer_id')
       .leftJoin('karigars', 'karigars.id', 'orders.karigar_id')
       .innerJoin('staff', 'staff.id', 'orders.created_by')
+      .innerJoin('staff as seller', 'seller.id', 'orders.salesperson_id')
       .select([
         'orders.id', 'orders.order_no', 'orders.status', 'orders.previous_step', 'orders.booked_on', 'orders.delivery_date',
         'orders.urgent', 'orders.notes', 'orders.estimate', 'orders.final_amount', 'orders.created_at',
         'customers.id as customer_id', 'customers.name as customer_name', 'customers.mobile as customer_mobile',
         'karigars.id as karigar_id', 'karigars.name as karigar_name', 'karigars.phone as karigar_phone',
         'staff.name as created_by',
+        'seller.id as salesperson_id', 'seller.name as salesperson_name',
       ])
       .where('orders.order_no', '=', orderNo)
       .executeTakeFirst();
@@ -518,6 +577,7 @@ export function registerOrders(app: FastifyInstance, { db, now }: { db: Kysely<D
         finalAmount: o.final_amount === null ? null : paiseFromDecimal(o.final_amount),
         createdAt: o.created_at.toISOString(),
         createdBy: o.created_by,
+        salesperson: { id: o.salesperson_id, name: o.salesperson_name },
         customer: { id: o.customer_id, name: o.customer_name, mobile: o.customer_mobile },
         karigar: o.karigar_id === null ? null : { id: o.karigar_id, name: o.karigar_name!, phone: o.karigar_phone! },
         items: items.map((i) => ({

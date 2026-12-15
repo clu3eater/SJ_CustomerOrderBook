@@ -422,4 +422,94 @@ describe.skipIf(!url)('karigars, customers and new orders (KAR-1, ORD-1…4, ORD
     const res = await app.inject({ method: 'GET', url: '/api/v1/orders/1001' });
     expect(res.statusCode).toBe(401);
   });
+
+  it('the salesperson is whoever saves the order, or the one picked; a change is in the history (ORD-8, D42)', async () => {
+    const people = (await call('GET', '/api/v1/sign-in', asha)).body.staff as { id: number; name: string }[];
+    const idOf = (name: string) => people.find((p) => p.name === name)!.id;
+
+    const own = (await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null }))).body.order;
+    expect((await call('GET', `/api/v1/orders/${own.orderNo}`, asha)).body.order).toMatchObject({ createdBy: 'Asha', salesperson: { id: idOf('Asha'), name: 'Asha' } });
+
+    // The owner types in the slip for an order Asha sold.
+    const forAsha = (await call('POST', '/api/v1/orders', owner, slip({ advance: 0, advanceMethod: null, salespersonId: idOf('Asha') }))).body.order;
+    const before = (await call('GET', `/api/v1/orders/${forAsha.orderNo}`, owner)).body.order;
+    expect(before).toMatchObject({ createdBy: 'Owner', salesperson: { name: 'Asha' } });
+
+    const edit = (cookie: string, change: object) =>
+      call('PUT', `/api/v1/orders/${forAsha.orderNo}`, cookie, {
+        deliveryDate: before.deliveryDate,
+        urgent: before.urgent,
+        karigarId: null,
+        notes: before.notes,
+        estimate: before.estimate,
+        items: before.items.map(({ id, category, metal, weightMg, size, notes }: Record<string, unknown>) => ({ id, category, metal, weightMg, size, notes })),
+        ...change,
+      });
+    expect((await edit(asha, { salespersonId: idOf('Asha') })).body).toEqual({ changed: false });
+    expect((await edit(asha, { salespersonId: idOf('Owner') })).body).toEqual({ changed: true });
+    const after = (await call('GET', `/api/v1/orders/${forAsha.orderNo}`, asha)).body.order;
+    expect(after.salesperson).toMatchObject({ name: 'Owner' });
+    expect(after.history[0]).toMatchObject({ kind: 'edited', by: 'Asha', details: { changes: { salesperson: { from: 'Asha', to: 'Owner' } } } });
+
+    // Someone removed from the staff list stays on what they sold, but can't be picked anew.
+    const kiran = (await call('POST', '/api/v1/staff', owner, { name: 'Kiran', pin: '3333' })).body.staff.id as number;
+    const sold = (await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null, salespersonId: kiran }))).body.order;
+    expect((await call('DELETE', `/api/v1/staff/${kiran}`, owner)).status).toBe(204);
+    expect((await call('GET', `/api/v1/orders/${sold.orderNo}`, asha)).body.order.salesperson).toMatchObject({ name: 'Kiran' });
+    const refused = await call('POST', '/api/v1/orders', asha, slip({ advance: 0, advanceMethod: null, salespersonId: kiran }));
+    expect(refused).toMatchObject({ status: 409, body: { error: 'salesperson_gone', path: ['salespersonId'] } });
+    expect((await edit(asha, { salespersonId: kiran })).body).toMatchObject({ error: 'salesperson_gone' });
+  });
+
+  it('URD and the advance are two payments, and together they count as paid (PAY-8, D43)', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ estimate: 10_000_000, urd: 2_000_000, advance: 500_000, advanceMethod: 'upi', advanceReference: '7781' }))).body.order;
+    const order = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order;
+    expect(order.payments).toMatchObject([
+      { amount: 2_000_000, method: 'old_gold', reference: '', by: 'Asha' },
+      { amount: 500_000, method: 'upi', reference: '7781', by: 'Asha' },
+    ]);
+    expect(order.history.filter((h: { kind: string }) => h.kind === 'payment').map((h: { details: object }) => h.details)).toEqual([
+      { amount: 500_000, method: 'upi', advance: true },
+      { amount: 2_000_000, method: 'old_gold', advance: true },
+    ]);
+    const row = (await call('GET', '/api/v1/orders?show=all', asha)).body.orders.find((o: { orderNo: number }) => o.orderNo === orderNo);
+    expect(row.due).toBe(10_000_000 - 2_000_000 - 500_000);
+
+    // URD alone: no "paid by" needed.
+    const urdOnly = (await call('POST', '/api/v1/orders', asha, slip({ urd: 1_500_000, advance: 0, advanceMethod: null }))).body.order;
+    expect((await call('GET', `/api/v1/orders/${urdOnly.orderNo}`, asha)).body.order.payments).toMatchObject([{ amount: 1_500_000, method: 'old_gold' }]);
+  });
+
+  it('a note after calling the customer goes in the history, and the newest shows in the lists (STA-7, D44)', async () => {
+    const { orderNo } = (await call('POST', '/api/v1/orders', asha, slip({ karigarId: ramesh, deliveryDate: '2026-12-12' }))).body.order;
+    expect((await call('POST', `/api/v1/orders/${orderNo}/step`, asha, { action: 'advance', from: 'booked' })).status).toBe(200);
+    expect((await call('POST', `/api/v1/orders/${orderNo}/step`, asha, { action: 'advance', from: 'with_karigar' })).status).toBe(200);
+    const readyRow = async () => (await call('GET', '/api/v1/today', asha)).body.ready.find((o: { orderNo: number }) => o.orderNo === orderNo);
+    expect((await readyRow()).lastNote).toBeNull();
+
+    const first = await call('POST', `/api/v1/orders/${orderNo}/notes`, asha, { text: '  No answer ', comingOn: null });
+    expect(first.status).toBe(201);
+    expect((await call('POST', `/api/v1/orders/${orderNo}/notes`, owner, { text: 'Will bring the old chain', comingOn: '2026-12-14' })).status).toBe(201);
+
+    // The newest note takes over; both stay in the history with who wrote them.
+    expect((await readyRow()).lastNote).toEqual({ text: 'Will bring the old chain', comingOn: '2026-12-14', at: clock.toISOString() });
+    const notes = (await call('GET', `/api/v1/orders/${orderNo}`, asha)).body.order.history.filter((h: { kind: string }) => h.kind === 'note');
+    expect(notes).toMatchObject([
+      { details: { text: 'Will bring the old chain', comingOn: '2026-12-14' }, by: 'Owner' },
+      { details: { text: 'No answer', comingOn: null }, by: 'Asha' },
+    ]);
+
+    // Something to say is needed; the day can't be past or a year off.
+    expect((await call('POST', `/api/v1/orders/${orderNo}/notes`, asha, { text: ' ', comingOn: null })).body).toMatchObject({ error: 'invalid', path: ['text'] });
+    const past = await call('POST', `/api/v1/orders/${orderNo}/notes`, asha, { text: '', comingOn: '2026-12-11' });
+    expect(past).toMatchObject({ status: 400, body: { path: ['comingOn'], message: 'Pick today or a later day.' } });
+    expect((await call('POST', `/api/v1/orders/${orderNo}/notes`, asha, { text: '', comingOn: '2027-12-14' })).status).toBe(400);
+    expect((await call('POST', `/api/v1/orders/${orderNo}/notes`, asha, { text: '', comingOn: '2026-12-12' })).status).toBe(201); // today is fine
+
+    // Once handed over, the order takes no more notes.
+    const handOver = { from: 'ready', finalAmount: null, takingNow: 0, method: null, reference: '' };
+    expect((await call('POST', `/api/v1/orders/${orderNo}/hand-over`, asha, handOver)).status).toBe(200);
+    expect((await call('POST', `/api/v1/orders/${orderNo}/notes`, asha, { text: 'Happy with it' })).body).toMatchObject({ error: 'order_closed' });
+    expect((await call('POST', '/api/v1/orders/999999/notes', asha, { text: 'x' })).status).toBe(404);
+  });
 });

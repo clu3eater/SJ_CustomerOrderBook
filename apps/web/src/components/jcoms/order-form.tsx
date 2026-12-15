@@ -15,6 +15,7 @@ import { Select } from '@/components/ui/select';
 import { ApiError } from '@/lib/api';
 import { useItemNames, useKarigars, type Karigar } from '@/lib/orders';
 import { todayRate, useMetals, useRateBoard, type Metal, type RateEntry } from '@/lib/rates';
+import { useSignInList } from '@/lib/session';
 
 /*
  * The parts of an order form that New order and Edit details share (ORD-1…3, ORD-6).
@@ -321,6 +322,42 @@ export function DeliveryFields({ today, current }: { today: string; current?: Ka
         <Field label="Notes for the whole order" error={formState.errors.notes?.message} className="tablet:col-span-2">
           {(c) => <Input {...c} {...register('notes')} autoComplete="off" />}
         </Field>
+      </div>
+    </Section>
+  );
+}
+
+/**
+ * Who sold it (ORD-8, D42): everyone on the staff list, one tap each. New order starts with whoever
+ * is signed in. `current` keeps someone since removed from the staff list on an order they sold.
+ */
+export function SalespersonField({ current }: { current?: { id: number; name: string } }) {
+  const { control, formState } = useFormContext<OrderFormValues>();
+  const signIn = useSignInList();
+  const labelId = useId();
+  const people = (signIn.data?.staff ?? []).map((s) => ({ value: String(s.id), label: s.name }));
+  if (current && !people.some((p) => p.value === String(current.id))) people.push({ value: String(current.id), label: current.name });
+  const error = formState.errors.salespersonId?.message;
+
+  return (
+    <Section title="Salesperson" hint="Who sold it">
+      <div className="flex flex-col gap-1.5">
+        <span id={labelId} className="sr-only">
+          Salesperson
+        </span>
+        <Controller
+          control={control}
+          name="salespersonId"
+          render={({ field }) => (
+            <ChoiceChips
+              aria-labelledby={labelId}
+              choices={people}
+              value={field.value == null ? undefined : String(field.value)}
+              onValueChange={(id) => field.onChange(Number(id))}
+            />
+          )}
+        />
+        {error && <p className="text-small text-danger">{error}</p>}
       </div>
     </Section>
   );

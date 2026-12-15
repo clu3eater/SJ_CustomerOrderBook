@@ -77,6 +77,16 @@ describe.skipIf(!url)('entering the paper book before go-live (MIG-1)', () => {
     expect(step.status).toBe(200);
   });
 
+  it('takes URD already taken as well, also before go-live (PAY-8)', async () => {
+    const res = await newOrder({ paperBook: true, stepNow: 'booked', urd: 2_500_000, advance: 1_000_000, advanceMethod: 'cash' });
+    expect(res.status).toBe(201);
+    const page = await orderPage(res.body.order.orderNo);
+    expect(page.order.payments).toMatchObject([
+      { amount: 2_500_000, method: 'old_gold', beforeGoLive: true },
+      { amount: 1_000_000, method: 'cash', beforeGoLive: true },
+    ]);
+  });
+
   it('needs the karigar for an order that is with one; Ready needs none', async () => {
     const res = await newOrder({ paperBook: true, stepNow: 'with_karigar' });
     expect(res.status).toBe(400);

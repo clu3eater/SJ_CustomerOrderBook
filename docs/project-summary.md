@@ -28,12 +28,12 @@
 
 | Part | What it does |
 |---|---|
-| **Today** | Today's metal rates at the top, with how much each moved since the last rate. Then what's due today and tomorrow, what's late, what's ready to collect, who owes money. A big **New order** button |
+| **Today** | Today's metal rates at the top, with how much each moved since the last rate. Then what's due today and tomorrow, what's late, what's ready to collect (with what each customer said when you last called), who owes money. A big **New order** button |
 | **Metal rates** | Each morning you or your staff type today's rate for each metal from the rate board (no internet needed). Each metal's rate is written its own way: gold per 10 g, silver per kg. You can add a metal type (Platinum, Gold 20K…) in Settings, and hide one you no longer use. Every rate keeps who typed it and when |
-| **New order** | Customer (mobile + name), items (what it is, metal, the rate it was booked at, rough weight, size, photo), delivery date, karigar, estimated amount, advance. What it is and the karigar are picked from a list, or typed when they aren't on it: the new name joins the list once the order is saved. A photo taken on the iPad is kept with its order and backed up with it. The booking rate fills in from today's rate and can be changed; it's only a record: the app doesn't work out the price |
-| **Order** | The steps as a big progress bar, one tap to move on, or back one to fix a mistake. On hold. The money: total, paid, due. Add a payment or give money back. Hand over: the final price and the last payment, then Delivered, in one step. Who did what and when |
+| **New order** | Customer (mobile + name), the salesperson who sold it (one tap; it starts as whoever is signed in), items (what it is, metal, the rate it was booked at, rough weight, size, photo), delivery date, karigar, estimated amount, URD and advance. **URD** is old gold or silver the customer gives in exchange: you type the amount agreed, and it counts as paid, like the advance; the app doesn't value the metal. What it is and the karigar are picked from a list, or typed when they aren't on it: the new name joins the list once the order is saved. A photo taken on the iPad is kept with its order and backed up with it. The booking rate fills in from today's rate and can be changed; it's only a record: the app doesn't work out the price |
+| **Order** | The steps as a big progress bar, one tap to move on, or back one to fix a mistake. On hold. The money: total, URD, paid, due. Add a payment (URD too) or give money back. Who sold it and who entered it. Hand over: the final price and the last payment, then Delivered, in one step. **Note the call:** when it's ready and you've called the customer, note what they said ("No answer", "Will come with her husband") and the day they said they'd come; the newest note shows on the order and on Today, and turns amber if that day passes and they haven't come. Who did what and when |
 | **Orders** | One search box (mobile, name or order number) and simple filters |
-| **Customers** | Their orders and what they owe |
+| **Customers** | Their orders, with the newest call note on each open one, and what they owe |
 | **Karigars** | Which orders each karigar has now, and which are late |
 | **Staff** | Each person signs in with their name and a 4-digit PIN |
 | **Backups** | Automatic and locked (encrypted), every hour, kept on the shop PC. Tested every week by restoring one. You see "Backups OK" on Today |
@@ -43,7 +43,7 @@
 
 | | Staff | Owner |
 |---|---|---|
-| New orders, steps, payments, assign karigar, edit details | Yes | Yes |
+| New orders, steps, payments, assign karigar, edit details (the salesperson too) | Yes | Yes |
 | Type today's metal rates | Yes | Yes |
 | Add a new karigar or item name by typing it on an order | Yes | Yes |
 | Cancel an order, undo a payment, reopen a delivered order | No | Yes |
@@ -73,7 +73,7 @@
 
 - Billing, invoices, GST bills, printing.
 - Price calculation, and rates fetched from the internet.
-- Old gold valuation.
+- Old gold valuation (URD is recorded as the amount agreed).
 - Karigar metal accounts.
 - Design catalogue.
 - WhatsApp/SMS, Hindi/Marathi, stock.
